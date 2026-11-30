@@ -50,4 +50,18 @@ php artisan migrate --env=testing # test branch (.env.testing)
 ```
 
 Tests that use `RefreshDatabase` rebuild the test branch's schema once per run and wrap each test in a transaction.
-Because Neon is remote (around 190 ms per query from local development), keep database tests focused.
+Because Neon is remote (around 190 ms per query from local development), a database test run takes about 1.5 minutes,
+most of it the schema rebuild. Keep database tests focused.
+
+## Database constraint tests
+
+`tests/Feature/Database/InventoryConsistencyTest.php` checks the rules PostgreSQL enforces itself (see
+`docs/ARCHITECTURE.md` §2). Each statement expected to fail runs in a savepoint and must fail with a specific SQLSTATE:
+`23505` unique, `23514` check, `23503` foreign key, and `23001` for `ON DELETE RESTRICT`. That way a test can't pass
+because of some unrelated error.
+
+## Keeping connection details out of output
+
+Laravel's `QueryException` messages include the database host. When sharing test output (for example in AI chat
+transcripts), filter it, and run `scripts/export-transcripts.mjs`, which redacts Neon hosts, endpoint IDs and
+connection URLs automatically.

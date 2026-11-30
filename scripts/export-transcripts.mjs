@@ -51,10 +51,17 @@ function isInside(child, parent) {
 // ---------- redaction ----------
 // Applied to Markdown only. Raw JSONL copies are kept unredacted (outside the repo).
 const REDACTIONS = [
+  // First, so the email rule below can't split "user:password@host" and leave the username behind.
+  [/\b[a-z][a-z0-9+.-]*:\/\/[^\s:@\/]+:[^\s@\/]+@[^\s"']+/gi, "[REDACTED-CONNECTION-URL]"],
   [/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[REDACTED-EMAIL]"],
   [/\bsk-ant-[A-Za-z0-9_-]{10,}/g, "[REDACTED-API-KEY]"],
   [/\b(?:ghp|gho|ghu|ghs|github_pat)_[A-Za-z0-9_]{20,}/g, "[REDACTED-GITHUB-TOKEN]"],
   [/\bBearer\s+[A-Za-z0-9._~+/=-]{16,}/g, "Bearer [REDACTED]"],
+  // Database connection details: URLs with credentials, Neon hosts and endpoint IDs,
+  // and the "Host: …" context Laravel adds to QueryException messages.
+  [/\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.neon\.tech\b/gi, "[REDACTED-DB-HOST]"],
+  [/\bep-[a-z]+-[a-z]+-[a-z0-9]{6,}\b/gi, "[REDACTED-DB-ENDPOINT]"],
+  [/\bHost: [^,)\s]+/g, "Host: [REDACTED]"],
   // NAME_TOKEN=value, "api_key": "value", PASSWORD: value, ...
   [/\b([A-Za-z0-9_]*(?:TOKEN|SECRET|PASSWORD|PASSWD|API_?KEY|PRIVATE_?KEY)[A-Za-z0-9_]*)(["']?\s*[=:]\s*["']?)([^\s"',]{6,})/gi, "$1$2[REDACTED]"],
 ];

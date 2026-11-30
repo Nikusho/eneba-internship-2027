@@ -23,81 +23,69 @@ Browser ──► Render web service (Docker, one origin)
 
 ## 2. Data model
 
-### Entities
+Implemented in `database/migrations/2026_12_01_*` and `app/Models`. All money is **integer cents** in a single
+currency (EUR). Every rule below that says *(DB)* is enforced by PostgreSQL itself, not only by application code.
+
+### Tables
 
 **Catalog**
 ```
-platforms        id · name · slug (unique)                         Steam, PlayStation, Xbox, Nintendo…
-regions          id · name · code · slug (unique)                  Global, Europe, North America…
-genres           id · name · slug (unique)
-product_genre    product_id → products · genre_id → genres          PK (product_id, genre_id)
+platforms        id · name (unique) · slug (unique)                Steam, PlayStation, Xbox, Nintendo…
+regions          id · name (unique) · code (unique) · slug (unique) Global, Europe, North America…
+genres           id · name (unique) · slug (unique)
+product_genre    product_id → products (cascade) · genre_id → genres (cascade)    PK (product_id, genre_id)
 
-products         id
-                 slug (unique)               "elden-ring-pc-steam-global"
-                 title                       "Elden Ring (PC) Steam Key"
-                 search_text                 normalised title: lowercase, accents removed (set by the app)
+products         id · slug (unique) · title
+                 search_text            lowercase, accent-free title; set by the Product model on save
                  description
-                 platform_id → platforms
-                 region_id   → regions
+                 platform_id → platforms (restrict) · region_id → regions (restrict)
                  publisher · developer · release_date
-                 retail_price_cents          reference price, used for deal discounts
-                 cover_image_url             placeholder until authorised assets are reviewed (D10)
-                 image_source_url · image_license
+                 retail_price_cents     > 0 (DB); reference price for deal discounts
+                 cover_image_url · image_source_url · image_license    (placeholders for now)
                  is_active · timestamps
-                 IDX: GIN (search_text gin_trgm_ops), platform_id, region_id, release_date
 ```
 
-**Marketplace**
+**Marketplace & inventory**
 ```
-sellers          id · name · slug (unique) · rating (0–5, 2 dp) · reviews_count · is_verified · timestamps
+sellers          id · name (unique) · slug (unique) · rating 0–5 (DB) · reviews_count ≥ 0 (DB) · is_verified
 
-offers           id
-                 product_id → products · seller_id → sellers
-                 price_cents (int) · currency (char 3, 'EUR')
-                 is_active · timestamps
-                 UNIQUE (product_id, seller_id)
+offers           id · product_id → products (restrict) · seller_id → sellers (restrict)
+                 price_cents > 0 (DB) · currency char(3) 'EUR' · is_active
+                 UNIQUE (product_id, seller_id)          one offer per seller per product
 
-product_keys     id
-                 offer_id → offers
-                 code                       fictional, e.g. "DEMO-7KQ2-XM4P-9TLA"
-                 status                     available | sold
-                 order_item_id → order_items, null
-                 sold_at                    timestamp, null
-                 UNIQUE (offer_id, code) · IDX (offer_id, status)
+product_keys     id · offer_id → offers (restrict)
+                 code (UNIQUE across all offers)          fictional, e.g. "DEMO-7KQ2-XM4P-9TLA"
+                 status 'available' | 'sold' (DB)
+                 order_item_id · sold_at
+                 FK (order_item_id, offer_id) → order_items (id, offer_id) (restrict)
 ```
 
 **Orders**
 ```
-users            Laravel default: id · name · email (unique) · password · timestamps
+orders           id · reference (ULID, unique; used in URLs) · user_id → users (restrict)
+                 status 'paid' (DB; only successful checkouts create orders)
+                 currency · subtotal_cents ≥ 0 · total_cents ≥ 0 (DB)
+                 payment_provider 'simulated' · payment_reference (unique) · paid_at
+                 idempotency_key (uuid) · request_hash (SHA-256 of the cart)
+                 UNIQUE (user_id, idempotency_key)
 
-orders           id
-                 reference (ULID, unique)    the identifier used in URLs; not guessable
-                 user_id → users
-                 status                      paid       (only successful checkouts create orders)
-                 currency · subtotal_cents · total_cents
-                 payment_provider            'simulated'
-                 payment_reference           e.g. "SIM-01JF…"
-                 idempotency_key             UNIQUE (user_id, idempotency_key)
-                 request_hash                hash of the cart sent, to detect a key reused with a different cart
-                 paid_at · timestamps
-
-order_items      id
-                 order_id → orders · offer_id → offers
-                 product_title · seller_name     copied at purchase time
-                 unit_price_cents · quantity · line_total_cents
+order_items      id · order_id → orders (cascade) · offer_id → offers (restrict)
+                 product_title · seller_name           copied at purchase time
+                 unit_price_cents > 0 · quantity > 0 (DB)
+                 line_total_cents = unit_price_cents × quantity (DB)
+                 UNIQUE (id, offer_id)                  target of the product_keys composite FK
 ```
 
 **Homepage**
 ```
-home_blocks      id · type (banner | best_sellers | deals) · title · position · is_active
-                 settings (json, e.g. {"limit": 8, "days": 30})
-
-banners          id · title · subtitle · cta_label · cta_url
-                 image_url · image_source_url · image_license
-                 position · is_active · starts_at · ends_at
+home_blocks      id · type 'banner' | 'best_sellers' | 'deals' (DB) · title · position · is_active
+                 settings (jsonb, e.g. {"limit": 8, "days": 30})
+banners          id · title · subtitle · cta_label · cta_url · image_url · image_source_url · image_license
+                 position · is_active · starts_at · ends_at (ends_at > starts_at, DB)
 ```
 
-Sessions use Laravel's `sessions` table, so a container restart on Render doesn't sign users out.
+Laravel's base tables (`users`, `sessions`, `cache`, `jobs`, …) come from the framework's migrations. Sessions use the
+`sessions` table in production, and files locally.
 
 ### Relationships
 
@@ -107,18 +95,55 @@ product  *─* genre                        (product_genre)
 product  1─* offer *─1 seller
 offer    1─* product_key
 user     1─* order 1─* order_item *─1 offer
-order_item 1─* product_key                (the keys delivered for that line)
+order_item 1─* product_key                (the keys delivered for that line; same offer, enforced by the DB)
 home_blocks: layout only; each block type reads its own source (banners table, orders, offers)
 ```
 
+### Delete behaviour
+
+| Foreign key | On delete | Why |
+|---|---|---|
+| products → platforms, regions | restrict | A platform or region can't disappear from under its products |
+| product_genre → products, genres | cascade | Link rows belong to the things they link |
+| offers → products, sellers | restrict | An offer may have order history |
+| orders → users | restrict | Order history is never lost by deleting a user |
+| order_items → orders | cascade | Items are part of their order, but see the next row |
+| product_keys → order_items | restrict | An order with delivered keys can't be deleted at all |
+| order_items → offers, product_keys → offers | restrict | Sold offers and inventory can't be orphaned |
+
+### Inventory consistency
+
+- **Stock is calculated, not stored:** it's the number of an offer's keys with `status = 'available'`
+  (`Offer::availableKeys()`, used with `withCount`). There's no counter that can drift out of sync with the keys.
+- **A key is either available or sold, never in between (DB):**
+  `available` ⇒ no `order_item_id` and no `sold_at`; `sold` ⇒ both are set.
+- **A sold key belongs to an order item for the same offer (DB):** the composite foreign key
+  `(order_item_id, offer_id) → order_items (id, offer_id)`. While `order_item_id` is NULL, Postgres doesn't check it.
+- **A key code exists only once (DB):** unique across all offers.
+- **Key codes are hidden from JSON by default** (`#[Hidden(['code'])]` on `ProductKey`). They are only shown,
+  deliberately, to the buyer on their own paid order.
+- **Left to the checkout code (§3) and its tests:** that the number of keys delivered for an order item equals its
+  `quantity`. A table constraint can't count rows in another table.
+
+### Indexes
+
+- **Every foreign key column has an index.** Postgres doesn't create these automatically. `offers.product_id` and
+  `product_genre.product_id` are covered by the leading column of their unique key or primary key.
+- `products.search_text`: **GIN trigram index** (`gin_trgm_ops`) for fuzzy search.
+- `product_keys (offer_id, id) WHERE status = 'available'`: **partial index** for stock counts and key allocation
+  (`… WHERE offer_id = ? AND status = 'available' ORDER BY id LIMIT n FOR UPDATE SKIP LOCKED`).
+- `products.release_date` for "newest" sorting, and `orders (user_id, created_at)` for order history.
+
 ### Design notes
 
-1. **A product is one edition of a game** (game + platform + region), as on Eneba. Platform and region are separate tables, so they work as ordinary filters. There's no separate games table; one could be added later with a `game_id` to link editions.
-2. **Stock is calculated, not stored:** it's the number of an offer's keys with `status = available`. There's no stock counter that can get out of sync with the keys.
-3. **No pending orders and no reservations.** Payment is a simulated action inside the checkout transaction (D6), so an order exists only once it has been paid for. That removes reservation expiry, cleanup jobs and the payments table.
-4. **`search_text`** is filled in by the application when a product is saved (lowercase, accents removed). Postgres's `unaccent()` can't be used directly in an index, so this avoids that problem.
-5. **Money** is stored as integer cents in a single currency (EUR).
-6. **Key codes** are fictional and stored in plain text. Encrypting them is on the optional list.
+1. **A product is one edition of a game** (game + platform + region), as on Eneba. A `game_id` could be added later
+   to link editions together.
+2. **No pending orders and no reservations.** Payment is a simulated action inside the checkout transaction (D6), so
+   an order exists only once it has been paid for.
+3. **`search_text`** is filled in by `Product::normalizeForSearch()` (lowercase, accents and punctuation removed).
+   The same function is applied to search queries, so both sides match.
+4. **Orders use a ULID `reference`** in URLs. The numeric `id` stays the primary key but is never exposed.
+5. **Key codes are fictional and stored in plain text.** Encrypting them is on the optional list.
 
 ## 3. Checkout: the atomic transaction (D6)
 
@@ -141,6 +166,7 @@ home_blocks: layout only; each block type reads its own source (banners table, o
    d. Simulated payment: always succeeds and returns a reference ("SIM-…"). No card data.
    e. INSERT the order (status paid, idempotency_key, request_hash) and its order_items.
    f. UPDATE the locked keys: status sold, order_item_id, sold_at.
+      (The database rejects a key whose offer differs from the order item's offer.)
    COMMIT
 
 3. If the INSERT in (e) hits the unique (user_id, idempotency_key) constraint
