@@ -4,6 +4,9 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -20,4 +23,31 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // One error format for the whole API: { message, code, errors? } (docs/API.md).
+        $exceptions->render(function (ValidationException $e, Request $request) {
+            if ($request->is('api/*')) {
+                return response()->json([
+                    'message' => $e->getMessage(),
+                    'code' => 'validation_failed',
+                    'errors' => $e->errors(),
+                ], $e->status);
+            }
+        });
+        $exceptions->render(function (HttpExceptionInterface $e, Request $request) {
+            if ($request->is('api/*')) {
+                $status = $e->getStatusCode();
+                $code = match ($status) {
+                    404 => 'not_found',
+                    405 => 'method_not_allowed',
+                    429 => 'too_many_requests',
+                    default => 'http_'.$status,
+                };
+
+                return response()->json([
+                    'message' => $e->getMessage() ?: Response::$statusTexts[$status] ?? 'Error',
+                    'code' => $code,
+                ], $status, $e->getHeaders());
+            }
+        });
     })->create();

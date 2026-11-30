@@ -1,0 +1,158 @@
+# Catalog API
+
+Public, read-only endpoints for the store, product pages and search. Everything is under `/api` and returns JSON.
+Checkout, orders and authentication endpoints are specified in `docs/ARCHITECTURE.md` §4 and will be documented here
+once implemented.
+
+## Conventions
+
+- **Money** is always integer cents with a `currency` (`EUR`): `4649` means €46.49.
+- **Products are identified by `slug`** (e.g. `elden-ring-steam-global`). A product is one edition: game + platform +
+  region. `title` is the game or edition name only. Show platform and region from their own fields.
+- **Lowest price** means the cheapest *active* offer *that has stock*. A product with nothing in stock has
+  `lowest_price_cents: null` and `in_stock: false`.
+- **Digital key codes are never returned** by any catalog endpoint (tested).
+- **Errors** always use one format:
+
+  ```json
+  { "message": "The selected sort is invalid.", "code": "validation_failed", "errors": { "sort": ["The selected sort is invalid."] } }
+  { "message": "Product not found.", "code": "not_found" }
+  ```
+
+  | Status | `code` |
+  |---|---|
+  | 404 | `not_found` |
+  | 422 | `validation_failed` (with `errors` per field) |
+  | 429 | `too_many_requests` |
+
+## `GET /api/products`
+
+The store listing. All parameters are optional and can be combined.
+
+| Parameter | Type | Description |
+|---|---|---|
+| `q` | string (≤ 100) | Search by name. Handles partial names, typos and accents (see [Search](#search)). |
+| `platform[]` | slug, repeatable | e.g. `platform[]=steam&platform[]=xbox`. Several values match **any** of them. |
+| `region[]` | slug, repeatable | e.g. `region[]=global` |
+| `genre[]` | slug, repeatable | Products with **any** of the given genres |
+| `price_min`, `price_max` | integer cents ≥ 0 | Bound the lowest in-stock price, so they also exclude out-of-stock products. `price_max` must be ≥ `price_min`. |
+| `in_stock` | `1` / `0` | `1`: only products with at least one in-stock offer |
+| `sort` | see below | Default: `relevance` when `q` is given, otherwise `bestselling` |
+| `page` | integer ≥ 1 | Default 1 |
+| `per_page` | 1–48 | Default 24 |
+
+Different filters combine with **AND**; several values of the same filter combine with **OR**.
+
+| `sort` | Order |
+|---|---|
+| `relevance` | Exact title, then title starts with the query, then a word starts with it, then closest typo match (needs `q`; otherwise falls back to `bestselling`) |
+| `bestselling` | Units sold, most first |
+| `price_asc` / `price_desc` | Lowest in-stock price. Out-of-stock products always come last |
+| `newest` | Release date, newest first |
+
+Every sort ends with a unique tie-breaker, so paging never shows a product twice or skips one.
+
+**Response** (Laravel's standard paginated format):
+
+```json
+{
+  "data": [
+    {
+      "slug": "elden-ring-steam-global",
+      "title": "Elden Ring",
+      "platform": { "name": "Steam", "slug": "steam" },
+      "region": { "name": "Global", "code": "GLOBAL", "slug": "global" },
+      "cover_image_url": null,
+      "release_date": "2022-02-25",
+      "currency": "EUR",
+      "retail_price_cents": 5999,
+      "lowest_price_cents": 4649,
+      "discount_percent": 23,
+      "in_stock": true,
+      "offers_in_stock": 3
+    }
+  ],
+  "links": { "first": "…", "last": "…", "prev": null, "next": "…" },
+  "meta": { "current_page": 1, "per_page": 24, "total": 37, "last_page": 2, "from": 1, "to": 24, "…": "…" }
+}
+```
+
+`cover_image_url` is `null` while product images are placeholders. The frontend renders a generated cover.
+
+## `GET /api/products/filters`
+
+Everything the filter panel needs, so the frontend hardcodes no options:
+
+```json
+{
+  "platforms": [{ "name": "Steam", "slug": "steam", "product_count": 17 }],
+  "regions": [{ "name": "Global", "slug": "global", "product_count": 20, "code": "GLOBAL" }],
+  "genres": [{ "name": "RPG", "slug": "rpg", "product_count": 14 }],
+  "price": { "currency": "EUR", "min_cents": 1219, "max_cents": 6629 },
+  "sorts": ["relevance", "bestselling", "price_asc", "price_desc", "newest"]
+}
+```
+
+`product_count` counts active products. `price` is the range of lowest in-stock prices.
+
+## `GET /api/products/{slug}`
+
+The product page: details plus every **active** offer. In-stock offers come first, cheapest first; out-of-stock
+offers come last.
+
+```json
+{
+  "data": {
+    "slug": "elden-ring-steam-global",
+    "title": "Elden Ring",
+    "description": "…",
+    "platform": { "name": "Steam", "slug": "steam" },
+    "region": { "name": "Global", "code": "GLOBAL", "slug": "global" },
+    "genres": [{ "name": "Action", "slug": "action" }],
+    "publisher": "Bandai Namco Entertainment",
+    "developer": "FromSoftware",
+    "release_date": "2022-02-25",
+    "cover_image_url": null,
+    "currency": "EUR",
+    "retail_price_cents": 5999,
+    "lowest_price_cents": 4649,
+    "discount_percent": 23,
+    "in_stock": true,
+    "offers": [
+      {
+        "id": 12,
+        "seller": { "name": "BudgetBytes", "slug": "budgetbytes", "rating": 3.9, "reviews_count": 640, "is_verified": false },
+        "price_cents": 4649,
+        "currency": "EUR",
+        "discount_percent": 23,
+        "stock": 6,
+        "in_stock": true
+      }
+    ]
+  }
+}
+```
+
+The offer `id` is what the cart and checkout use. An unknown or delisted slug returns `404` / `not_found`.
+
+## `GET /api/search/suggest?q=`
+
+Up to 8 best matches for the header search bar, in the same item format as the listing. `q` is required (2–100
+characters). Rate-limited to 60 requests per minute per client. For a full results page, use
+`/api/products?q=…` instead: it supports filters, sorting and paging.
+
+## Search
+
+Titles and queries are normalised the same way (`Product::normalizeForSearch`): lowercase, accents removed,
+punctuation removed. So `Pokémon`, `pokemon` and `POKÉMON` match alike, and `baldur's gate` matches
+`Baldur's Gate 3`.
+
+A product matches when either:
+1. **A word in its title starts with the query**: partial names. `witch` matches *The Witcher 3*. Because titles don't
+   include platform names, `witch` doesn't match every Nintendo **Switch** listing.
+2. **The query is a close typo** of part of the title: PostgreSQL `pg_trgm` `word_similarity ≥ 0.55`. `cyberpnk`
+   matches *Cyberpunk 2077*, and `hollow kinght` matches *Hollow Knight*.
+
+The 0.55 threshold was measured on the demo catalog. The weakest real typo scores 0.57, and the strongest wrong match
+scores 0.50 (`mario` vs *Marvel's Spider-Man 2*). `tests/Feature/Api/SearchTest.php` keeps both sides of that
+boundary covered.

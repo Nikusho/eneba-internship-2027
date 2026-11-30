@@ -50,8 +50,9 @@ php artisan migrate --env=testing # test branch (.env.testing)
 ```
 
 Tests that use `RefreshDatabase` rebuild the test branch's schema once per run and wrap each test in a transaction.
-Because Neon is remote (around 190 ms per query from local development), a database test run takes about 1.5 minutes,
-most of it the schema rebuild. Keep database tests focused.
+Database tests run against the demo data: `tests/TestCase.php` sets `$seed = true`, so the schema is rebuilt and
+`DatabaseSeeder` runs once per test run. Because Neon is remote (around 190 ms per query from local development), the
+full suite takes about 3.5 minutes. Run one file while working, e.g. `php artisan test tests/Feature/Api/SearchTest.php`.
 
 ## Database constraint tests
 

@@ -35,7 +35,9 @@ regions          id · name (unique) · code (unique) · slug (unique) Global, E
 genres           id · name (unique) · slug (unique)
 product_genre    product_id → products (cascade) · genre_id → genres (cascade)    PK (product_id, genre_id)
 
-products         id · slug (unique) · title
+products         id · slug (unique)
+                 title                  game/edition name only ("Pokémon Scarlet"); platform and region
+                                        come from their own columns, so they don't pollute search
                  search_text            lowercase, accent-free title; set by the Product model on save
                  description
                  platform_id → platforms (restrict) · region_id → regions (restrict)
@@ -145,6 +147,17 @@ home_blocks: layout only; each block type reads its own source (banners table, o
 4. **Orders use a ULID `reference`** in URLs. The numeric `id` stays the primary key but is never exposed.
 5. **Key codes are fictional and stored in plain text.** Encrypting them is on the optional list.
 
+### Demo data
+
+`php artisan db:seed` (development only so far) loads 38 products (37 active), 6 platforms, 4 regions, 12 genres,
+5 fictional sellers, about 100 offers, about 790 fictional `DEMO-XXXX-XXXX-XXXX` keys, the homepage blocks and banners,
+and 17 synthetic orders from 5 fictional `@example.test` buyers. The source is `database/seeders/data/catalog.php`.
+
+Seeding is **repeatable**: everything is upserted by its natural key, and key codes are deterministic, so a re-run
+only adds what's missing. Sold keys are never reset, and orders are never updated or deleted (demo orders are matched
+by a fixed idempotency key). `tests/Feature/Database/DemoSeederTest.php` checks this, including a real customer's order
+surviving a re-seed.
+
 ## 3. Checkout: the atomic transaction (D6)
 
 `POST /api/checkout` with an `Idempotency-Key` header (a UUID the SPA creates when the checkout page opens and reuses for retries):
@@ -182,6 +195,9 @@ home_blocks: layout only; each block type reads its own source (banners table, o
 The simulated payment sits behind a small `PaymentGateway` interface (`charge(amount): PaymentResult`), so a test-mode provider could replace it later without changing the checkout logic. A test-only gateway that always declines is used to check that a failed payment saves nothing.
 
 ## 4. REST API
+
+The catalog endpoints are implemented and documented in detail in **`docs/API.md`** (parameters, response
+shapes, search behaviour). The summary below is the full planned API.
 
 Everything is under `/api` and uses JSON. All errors share one format: `{ "message": string, "code": string, "errors"?: object }`. Lists are paginated with `?page` and `?per_page` (maximum 48). Prices are always in cents.
 

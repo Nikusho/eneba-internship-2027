@@ -183,7 +183,8 @@ class InventoryConsistencyTest extends TestCase
             ->whereRaw('? <% search_text', ['pokemn scarlet'])
             ->orderByRaw('word_similarity(?, search_text) desc', ['pokemn scarlet'])
             ->pluck('title');
-        $this->assertSame('Pokémon: Scarlet (Switch)', $hits->first());
+        $this->assertContains('Pokémon: Scarlet (Switch)', $hits);
+        $this->assertNotContains('Elden Ring (PC) Steam Key', $hits);
     }
 
     // ---- helpers ------------------------------------------------------------------------------
