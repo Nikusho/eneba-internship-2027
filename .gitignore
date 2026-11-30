@@ -29,3 +29,6 @@ Thumbs.db
 # AI session transcripts: keep raw/unreviewed exports out of the repo (see docs/TRANSCRIPTS.md)
 *.jsonl
 transcripts/
+
+# Local test settings (Neon test branch connection)
+.env.testing
