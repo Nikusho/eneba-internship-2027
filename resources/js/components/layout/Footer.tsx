@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Container } from '@/components/ui/Container';
 import { storeUrl, useCatalogFilters } from '@/lib/catalog';
+import { LinkSkeletons } from './LinkSkeletons';
 import { BROWSE_LINKS } from './navigation';
 
 /** Our own footer: real links only, plus the demo disclaimer. No payment or partner logos. */
@@ -19,11 +20,15 @@ export function Footer() {
                     ))}
                 </Column>
                 <Column title="Platforms">
-                    {(filters.data?.platforms ?? []).map((platform) => (
-                        <FooterLink key={platform.slug} to={storeUrl({ platform: platform.slug })}>
-                            {platform.name}
-                        </FooterLink>
-                    ))}
+                    {filters.data ? (
+                        filters.data.platforms.map((platform) => (
+                            <FooterLink key={platform.slug} to={storeUrl({ platform: platform.slug })}>
+                                {platform.name}
+                            </FooterLink>
+                        ))
+                    ) : (
+                        <LinkSkeletons count={6} failed={filters.isError} className="h-8" />
+                    )}
                 </Column>
                 <div className="sm:col-span-2">
                     <h2 className="mb-3 text-base font-extrabold">About this demo</h2>

@@ -18,7 +18,9 @@ Read this first when resuming. Details live in the linked docs.
 | Visual design requirements | ✅ Done: measured from eneba.com, approved (`docs/DESIGN.md`) |
 | Frontend foundation: tokens, Metropolis, app shell, header, navigation, footer | ✅ Done (day 3) |
 | Global search with suggestions (debounce, keyboard, loading/empty/error states) | ✅ Done (day 3) |
-| **Store page, then product page** | ⏭️ **Next**, after the visual review of the shell |
+| Store page: filters, sorting, pagination, search results, URL state, loading/empty/error states | ✅ Done (day 3) |
+| Product page: best offer, seller comparison, platform/region facts, responsive | ✅ Done (day 3) |
+| **Visual review of store and product pages**, then auth → cart and checkout | ⏭️ **Next** |
 | Auth, cart, checkout, order history | ⏳ Not started (API designed in `docs/ARCHITECTURE.md` §3–4) |
 | Homepage blocks (API + UI) | ⏳ Not started (tables and seed data exist) |
 | Docker image + Render deployment (production) | ⏳ Not started |

@@ -1,44 +1,16 @@
-import { X } from 'lucide-react';
-import { type ReactNode, useEffect, useRef } from 'react';
-import { Link, useLocation } from 'react-router';
+import type { ReactNode } from 'react';
+import { Link } from 'react-router';
+import { Drawer } from '@/components/ui/Drawer';
 import { storeUrl, useCatalogFilters } from '@/lib/catalog';
+import { LinkSkeletons } from './LinkSkeletons';
 import { BROWSE_LINKS } from './navigation';
 
-/**
- * Navigation drawer below the `lg` breakpoint. A native <dialog> opened with showModal():
- * the browser traps focus, closes it on Esc and returns focus to the menu button.
- */
+/** Navigation drawer below the `lg` breakpoint. */
 export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
-    const dialogRef = useRef<HTMLDialogElement>(null);
-    const location = useLocation();
     const filters = useCatalogFilters();
 
-    useEffect(() => {
-        const dialog = dialogRef.current;
-        if (!dialog) return;
-        if (open && !dialog.open) dialog.showModal();
-        if (!open && dialog.open) dialog.close();
-    }, [open]);
-
-    // Navigating closes the menu (closing an already closed menu does nothing).
-    // onClose is deliberately not a dependency: only a route change should trigger this.
-    useEffect(() => onClose(), [location]);
-
     return (
-        <dialog
-            ref={dialogRef}
-            onClose={onClose}
-            onClick={(event) => event.target === dialogRef.current && onClose()} // click on the backdrop
-            aria-label="Menu"
-            className="m-0 h-dvh max-h-none w-[min(320px,85vw)] max-w-none bg-surface-page text-fg backdrop:bg-surface-footer/70"
-        >
-            <div className="flex h-14 items-center justify-between border-b border-surface-nav px-5">
-                <span className="text-base font-extrabold">Menu</span>
-                <button type="button" onClick={onClose} className="-mr-2 flex size-11 items-center justify-center" aria-label="Close menu">
-                    <X className="size-6" />
-                </button>
-            </div>
-
+        <Drawer open={open} onClose={onClose} title="Menu">
             <nav aria-label="Mobile" className="space-y-6 px-5 py-5">
                 <Section title="Browse">
                     {BROWSE_LINKS.map((link) => (
@@ -48,22 +20,30 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => vo
                     ))}
                 </Section>
                 <Section title="Platforms">
-                    {(filters.data?.platforms ?? []).map((platform) => (
-                        <MenuLink key={platform.slug} to={storeUrl({ platform: platform.slug })}>
-                            {platform.name}
-                        </MenuLink>
-                    ))}
+                    {filters.data ? (
+                        filters.data.platforms.map((platform) => (
+                            <MenuLink key={platform.slug} to={storeUrl({ platform: platform.slug })}>
+                                {platform.name}
+                            </MenuLink>
+                        ))
+                    ) : (
+                        <LinkSkeletons count={6} className="h-11" />
+                    )}
                 </Section>
                 <Section title="Genres">
-                    {(filters.data?.genres ?? []).map((genre) => (
-                        <MenuLink key={genre.slug} to={storeUrl({ genre: genre.slug })}>
-                            {genre.name}
-                        </MenuLink>
-                    ))}
+                    {filters.data ? (
+                        filters.data.genres.map((genre) => (
+                            <MenuLink key={genre.slug} to={storeUrl({ genre: genre.slug })}>
+                                {genre.name}
+                            </MenuLink>
+                        ))
+                    ) : (
+                        <LinkSkeletons count={12} className="h-11" />
+                    )}
                 </Section>
                 {filters.isError && <p className="text-sm text-fg-secondary">Platforms and genres couldn’t be loaded.</p>}
             </nav>
-        </dialog>
+        </Drawer>
     );
 }
 

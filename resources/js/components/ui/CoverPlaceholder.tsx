@@ -37,7 +37,8 @@ export function CoverPlaceholder({ slug, title, size = 'card', className = '' }:
             {size === 'thumb' ? (
                 <span className="text-xs font-extrabold text-fg drop-shadow">{initials(title)}</span>
             ) : (
-                <span className="line-clamp-4 px-4 text-center text-lg font-extrabold text-fg drop-shadow-[0_2px_6px_rgb(0_0_0/0.5)]">
+                // Small on the 92px mobile covers, full size from md; long words wrap instead of being cut.
+                <span className="line-clamp-4 px-2 text-center text-xs font-extrabold [overflow-wrap:anywhere] text-fg drop-shadow-[0_2px_6px_rgb(0_0_0/0.5)] md:px-4 md:text-lg">
                     {title}
                 </span>
             )}

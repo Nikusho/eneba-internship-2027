@@ -6,6 +6,7 @@ import { Container } from '@/components/ui/Container';
 import { storeUrl, useCatalogFilters } from '@/lib/catalog';
 import { CategoriesMenu } from './CategoriesMenu';
 import { Logo } from './Logo';
+import { LinkSkeletons } from './LinkSkeletons';
 import { MobileMenu } from './MobileMenu';
 import { BROWSE_LINKS } from './navigation';
 
@@ -20,7 +21,9 @@ export function Header() {
     const searchPanelId = useId();
     const location = useLocation();
 
-    useEffect(() => setSearchOpen(false), [location]);
+    useEffect(() => {
+        setSearchOpen(false);
+    }, [location]);
 
     return (
         <header className="bg-surface-page">
@@ -73,6 +76,7 @@ function DesktopLinks() {
 
     return (
         <ul className="flex min-w-0 items-center gap-5 overflow-hidden">
+            {!filters.data && <LinkSkeletons count={6} failed={filters.isError} className="order-last h-[50px] shrink-0 [&>span]:!w-24" />}
             {links.map((link) => (
                 <li key={link.label} className="shrink-0">
                     <Link to={link.to} className="whitespace-nowrap hover:text-accent">

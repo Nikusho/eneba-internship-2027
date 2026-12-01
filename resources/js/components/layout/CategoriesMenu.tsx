@@ -15,7 +15,9 @@ export function CategoriesMenu() {
     const location = useLocation();
     const filters = useCatalogFilters();
 
-    useEffect(() => setOpen(false), [location]);
+    useEffect(() => {
+        setOpen(false);
+    }, [location]);
 
     useEffect(() => {
         if (!open) return;

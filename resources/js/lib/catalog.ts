@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { apiGet } from '@/lib/api';
 
 /** Types for the catalog API (docs/API.md). Money is always integer cents. */
@@ -20,6 +20,29 @@ export type ProductListItem = {
     offers_in_stock: number;
 };
 
+export type Offer = {
+    id: number;
+    seller: { name: string; slug: string; rating: number; reviews_count: number; is_verified: boolean };
+    price_cents: number;
+    currency: string;
+    discount_percent: number;
+    stock: number;
+    in_stock: boolean;
+};
+
+export type ProductDetail = Omit<ProductListItem, 'offers_in_stock'> & {
+    description: string;
+    genres: NamedOption[];
+    publisher: string | null;
+    developer: string | null;
+    offers: Offer[]; // in stock first, cheapest first (API order)
+};
+
+export type Paginated<T> = {
+    data: T[];
+    meta: { current_page: number; last_page: number; per_page: number; total: number; from: number | null; to: number | null };
+};
+
 export type FilterOption = NamedOption & { product_count: number };
 
 export type CatalogFilters = {
@@ -30,12 +53,39 @@ export type CatalogFilters = {
     sorts: string[];
 };
 
-/** Filter options (platforms, regions, genres…). Shared by the navigation, menus and footer; fetched once. */
+export const SORT_LABELS: Record<string, string> = {
+    relevance: 'Relevance',
+    bestselling: 'Best selling',
+    price_asc: 'Price: low to high',
+    price_desc: 'Price: high to low',
+    newest: 'Newest',
+};
+
+/** Filter options (platforms, regions, genres…). Shared by navigation, menus, footer and the store; fetched once. */
 export function useCatalogFilters() {
     return useQuery({
         queryKey: ['catalog-filters'],
         queryFn: ({ signal }) => apiGet<CatalogFilters>('/products/filters', signal),
         staleTime: 5 * 60_000,
+    });
+}
+
+/** Store listing for an API query string (built by toApiQuery). Keeps the previous page visible while loading. */
+export function useProducts(apiQuery: string) {
+    return useQuery({
+        queryKey: ['products', apiQuery],
+        queryFn: ({ signal }) => apiGet<Paginated<ProductListItem>>(`/products?${apiQuery}`, signal),
+        placeholderData: keepPreviousData,
+        staleTime: 30_000,
+    });
+}
+
+export function useProduct(slug: string) {
+    return useQuery({
+        queryKey: ['product', slug],
+        queryFn: ({ signal }) => apiGet<{ data: ProductDetail }>(`/products/${encodeURIComponent(slug)}`, signal),
+        staleTime: 30_000,
+        retry: (count, error) => !(error instanceof Error && 'status' in error && error.status === 404) && count < 1,
     });
 }
 

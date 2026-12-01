@@ -1,9 +1,15 @@
-import { Outlet } from 'react-router';
+import { useEffect } from 'react';
+import { Outlet, useLocation } from 'react-router';
 import { Footer } from './Footer';
 import { Header } from './Header';
 
 /** Every page: skip link, demo notice, header, main content, footer. */
 export function AppShell() {
+    const { pathname } = useLocation();
+    useEffect(() => {
+        window.scrollTo({ top: 0 });
+    }, [pathname]);
+
     return (
         <div className="flex min-h-dvh flex-col">
             <a

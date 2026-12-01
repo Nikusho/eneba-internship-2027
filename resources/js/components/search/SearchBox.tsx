@@ -34,7 +34,9 @@ export function SearchBox({ autoFocus = false, onNavigate }: { autoFocus?: boole
 
     // Keep the input in sync with the query on the results page (e.g. after back/forward).
     const urlQuery = location.pathname === '/store' ? (searchParams.get('q') ?? '') : '';
-    useEffect(() => setValue(urlQuery), [urlQuery]);
+    useEffect(() => {
+        setValue(urlQuery);
+    }, [urlQuery]);
 
     const typed = value.trim();
     const term = useDebouncedValue(typed, DEBOUNCE_MS);
@@ -68,7 +70,9 @@ export function SearchBox({ autoFocus = false, onNavigate }: { autoFocus?: boole
             : [];
 
     // A new result set invalidates the highlighted option.
-    useEffect(() => setActive(-1), [term]);
+    useEffect(() => {
+        setActive(-1);
+    }, [term]);
 
     const status = !showPopup
         ? ''
