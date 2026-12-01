@@ -27,6 +27,7 @@ class HomeController extends Controller
                 'type' => $block->type,
                 'title' => $block->title,
                 'endpoint' => $this->endpointFor($block),
+                'see_all_url' => $this->seeAllUrlFor($block),
                 'settings' => $block->settings ?? (object) [],
             ])
             ->filter(fn ($block) => $block['endpoint'] !== null) // unknown types are skipped
@@ -81,6 +82,14 @@ class HomeController extends Controller
         $products = ProductCatalog::deals((int) ($validated['limit'] ?? 8))->with(['platform', 'region'])->get();
 
         return ProductListItemResource::collection($products)->response();
+    }
+
+    /** The block's "See all" link from its settings; only same-site paths ("/store?…"), never "//…" or "https://…". */
+    private function seeAllUrlFor(HomeBlock $block): ?string
+    {
+        $url = $block->settings['see_all_url'] ?? null;
+
+        return is_string($url) && str_starts_with($url, '/') && ! str_starts_with($url, '//') ? $url : null;
     }
 
     private function endpointFor(HomeBlock $block): ?string

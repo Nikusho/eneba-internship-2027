@@ -22,6 +22,9 @@ and nothing is hardcoded in it.
 | Best sellers | `GET /api/home/best-sellers?limit&days` | Paid orders: in-stock products ranked by **units sold in the last `days` days**, then by all-time units |
 | Deals | `GET /api/home/deals?limit` | Offers: in-stock products whose cheapest offer is furthest below the retail price |
 
+Each block also carries its **"See all" link** (`see_all_url`, from the block's `settings`). Only same-site paths are
+accepted, so even the link targets aren't in the frontend.
+
 The best-seller and deal blocks return the same product items as the store (`ProductListItemResource`), so the page
 reuses the store's `ProductCard`. Limits are validated (1–24, and `days` 1–365).
 

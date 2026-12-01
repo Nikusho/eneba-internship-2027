@@ -54,9 +54,9 @@ function Block({ block }: { block: HomeBlock }) {
         case 'banner':
             return <BannerBlock block={block} />;
         case 'best_sellers':
-            return <ProductRail block={block} seeAll={storeUrl({ sort: 'bestselling' })} />;
+            return <ProductRail block={block} />;
         case 'deals':
-            return <ProductRail block={block} seeAll={storeUrl({ sort: 'price_asc' })} />;
+            return <ProductRail block={block} />;
         default:
             return null;
     }
@@ -152,7 +152,7 @@ function railItemClass(index: number): string {
     return [index >= 6 ? 'max-md:hidden' : '', index >= 8 ? 'md:max-lg:hidden' : ''].join(' ');
 }
 
-function ProductRail({ block, seeAll }: { block: HomeBlock; seeAll: string }) {
+function ProductRail({ block }: { block: HomeBlock }) {
     const products = useHomeBlock<ProductBlockData>(block.endpoint);
     const count = block.settings.limit ?? 10;
 
@@ -161,7 +161,7 @@ function ProductRail({ block, seeAll }: { block: HomeBlock; seeAll: string }) {
 
     return (
         <section aria-labelledby={`block-${block.id}`}>
-            <RailHeading id={`block-${block.id}`} title={block.title} seeAll={seeAll} />
+            <RailHeading id={`block-${block.id}`} title={block.title} seeAll={block.see_all_url ?? undefined} />
             <ul className={RAIL_GRID}>
                 {products.data.data.map((product, index) => (
                     <li key={product.slug} className={railItemClass(index)}>

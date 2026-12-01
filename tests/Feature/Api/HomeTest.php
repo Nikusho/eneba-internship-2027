@@ -25,6 +25,9 @@ class HomeTest extends TestCase
         $this->assertSame('/api/home/best-sellers?days=30&limit=10', $blocks[1]['endpoint']);
         $this->assertSame('/api/home/deals?limit=10', $blocks[2]['endpoint']);
 
+        // "See all" targets come from the database too, so the frontend holds no link targets.
+        $this->assertSame([null, '/store?sort=bestselling', '/store?sort=price_asc'], array_column($blocks, 'see_all_url'));
+
         // Every endpoint the layout hands out actually works.
         foreach ($blocks as $block) {
             $this->getJson($block['endpoint'])->assertOk();
@@ -37,6 +40,14 @@ class HomeTest extends TestCase
         HomeBlock::where('type', 'best_sellers')->update(['is_active' => false]);
 
         $this->assertSame(['deals', 'banner'], $this->getJson('/api/home')->assertOk()->json('data.*.type'));
+    }
+
+    public function test_see_all_links_only_accept_same_site_paths(): void
+    {
+        HomeBlock::where('type', 'deals')->update(['settings' => ['limit' => 10, 'see_all_url' => 'https://evil.example/']]);
+        HomeBlock::where('type', 'best_sellers')->update(['settings' => ['limit' => 10, 'see_all_url' => '//evil.example/']]);
+
+        $this->assertSame([null, null, null], $this->getJson('/api/home')->json('data.*.see_all_url'));
     }
 
     // ---- banners ------------------------------------------------------------------------------

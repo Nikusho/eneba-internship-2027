@@ -9,6 +9,7 @@ export type HomeBlock = {
     type: string; // 'banner' | 'best_sellers' | 'deals'; unknown types are ignored by the page
     title: string;
     endpoint: string; // e.g. "/api/home/deals?limit=8"
+    see_all_url: string | null; // e.g. "/store?sort=bestselling"; null = no "See all" link
     settings: { limit?: number; days?: number };
 };
 
