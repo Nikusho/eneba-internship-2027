@@ -101,6 +101,43 @@ final class ProductCatalog
         return $query->orderBy('products.id')->limit($limit);
     }
 
+    /**
+     * Homepage best sellers: in-stock products that have sold, ranked by units sold in the last
+     * $days, then by all-time units. The second key keeps the block filled when recent sales are
+     * few (the demo orders age out of the window over time).
+     */
+    public static function bestSellers(int $days, int $limit): Builder
+    {
+        $recent = DB::table('order_items')
+            ->join('offers', 'offers.id', '=', 'order_items.offer_id')
+            ->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->where('orders.paid_at', '>=', now()->subDays($days))
+            ->groupBy('offers.product_id')
+            ->select('offers.product_id')
+            ->selectRaw('sum(order_items.quantity) as recent_units_sold');
+
+        return self::base()
+            ->leftJoinSub($recent, 'recent', 'recent.product_id', '=', 'products.id')
+            ->selectRaw('coalesce(recent.recent_units_sold, 0) as recent_units_sold')
+            ->whereNotNull('summary.lowest_price_cents')
+            ->where('sales.units_sold', '>', 0)
+            ->orderByDesc('recent_units_sold')
+            ->orderByDesc('units_sold')
+            ->orderBy('products.id')
+            ->limit($limit);
+    }
+
+    /** Homepage deals: in-stock products whose cheapest offer is furthest below the retail price. */
+    public static function deals(int $limit): Builder
+    {
+        return self::base()
+            ->whereNotNull('summary.lowest_price_cents')
+            ->whereColumn('summary.lowest_price_cents', '<', 'products.retail_price_cents')
+            ->orderByRaw('(products.retail_price_cents - summary.lowest_price_cents)::float / products.retail_price_cents desc')
+            ->orderBy('products.id')
+            ->limit($limit);
+    }
+
     /** Active products joined with their in-stock price summary and sales. */
     public static function base(): Builder
     {

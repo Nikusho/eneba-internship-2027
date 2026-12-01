@@ -16,8 +16,8 @@ class HomepageSeeder extends Seeder
     {
         $blocks = [
             ['type' => HomeBlock::TYPE_BANNER, 'title' => 'Featured', 'position' => 1, 'settings' => null],
-            ['type' => HomeBlock::TYPE_BEST_SELLERS, 'title' => 'Best sellers', 'position' => 2, 'settings' => ['limit' => 8, 'days' => 30]],
-            ['type' => HomeBlock::TYPE_DEALS, 'title' => 'Top deals', 'position' => 3, 'settings' => ['limit' => 8]],
+            ['type' => HomeBlock::TYPE_BEST_SELLERS, 'title' => 'Best sellers', 'position' => 2, 'settings' => ['limit' => 10, 'days' => 30]],
+            ['type' => HomeBlock::TYPE_DEALS, 'title' => 'Top deals', 'position' => 3, 'settings' => ['limit' => 10]],
         ];
         foreach ($blocks as $block) {
             HomeBlock::updateOrCreate(['type' => $block['type']], $block + ['is_active' => true]);

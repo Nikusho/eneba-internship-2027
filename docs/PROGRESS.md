@@ -1,6 +1,6 @@
 # Progress
 
-Checkpoint at the end of **day 3 (2 December 2026)**. Deadline: **7 December 2026** (internal target 6 December).
+Checkpoint on **day 3 (2 December 2026)**, after the homepage. Deadline: **7 December 2026** (internal target 6 December).
 Read this first when resuming. Details live in the linked docs.
 
 ## Where we are
@@ -22,7 +22,8 @@ Read this first when resuming. Details live in the linked docs.
 | Product page: best offer, seller comparison, platform/region facts, responsive | ✅ Done |
 | Authentication: register, log in, log out, account page, header and mobile menu entries | ✅ Done (`docs/AUTH.md`) |
 | Cart, atomic checkout (simulated payment), demo key delivery, order history | ✅ Done (`docs/CHECKOUT.md`) |
-| **Homepage blocks (API + UI)** | ⏭️ **Next** (tables and seed data exist) |
+| Homepage: banners, platform shortcuts, best sellers, deals (each block loads independently) | ✅ Done (`docs/HOMEPAGE.md`) |
+| **Visual review of the homepage**, then Docker + Render deployment | ⏭️ **Next** |
 | Docker image + Render deployment (production) | ⏳ Not started |
 | README, final transcript export, submission | ⏳ Day 7 |
 
@@ -41,7 +42,8 @@ Read this first when resuming. Details live in the linked docs.
 | `565aa95` | Frontend foundation, app shell and global search |
 | `4b108c6` | Store and product pages |
 | `5c7feb0` | Registration, login, logout and account page |
-| *(this commit)* | Cart, checkout and order history |
+| `f09fe46` | Cart, checkout and order history |
+| *(this commit)* | Homepage, description grammar, transcript personal-term redaction |
 
 ## Current architecture (summary)
 
@@ -84,7 +86,7 @@ Read this first when resuming. Details live in the linked docs.
 
 ## Test results
 
-**PHP: 112 tests, 6,093 assertions, all passing** against the Neon test branch (a full run takes about 8 minutes).
+**PHP: 126 tests, 6,282 assertions, all passing** against the Neon test branch (a full run takes about 5–8 minutes).
 
 | Suite | Covers |
 |---|---|
@@ -96,6 +98,8 @@ Read this first when resuming. Details live in the linked docs.
 | `Feature/Api/AuthTest` (14) | Register, validation, login, rate limit, generic errors, current user, logout |
 | `Feature/Api/CheckoutTest` (19) | Quote, paid order and key delivery, stale prices, stock, no double sale, idempotency, declined payment, order ownership |
 | `Feature/Api/CheckoutConcurrencyTest` (1) | Two real database sessions: SKIP LOCKED never shares or waits for a locked key |
+| `Feature/Api/HomeTest` (8) | Layout and its endpoints, block order and visibility, banner schedule, best sellers with all-time fallback, deals |
+| `Unit/SeedDescriptionTest` (6) | Description grammar ("an action…", "an RPG…") for every demo product |
 | Examples (2) | App boots, SPA route |
 
 **Browser checks** (headless Edge, real keyboard and mouse, desktop 1440 px and mobile 390 px):
@@ -106,6 +110,7 @@ Read this first when resuming. Details live in the linked docs.
 | Store and product | 40 + 27 |
 | Auth | 22 + 24 |
 | Cart and checkout | 25 + 26 |
+| Homepage (desktop + tablet + mobile) | 22 + 20 + 21 |
 
 All pass with no unexpected console errors. Layout shift is ≤ 0.03 on every page. The header's touch targets are
 44 px from 320 to 430 px wide.
@@ -131,11 +136,6 @@ All are recorded in `docs/REQUIREMENTS.md` (D1–D11), `docs/ARCHITECTURE.md`, `
 
 ## Remaining assignment requirements
 
-- **Homepage** (the landing page is a placeholder today):
-  - `GET /api/home` (layout from `home_blocks`) plus one endpoint per block: banners, best sellers, deals;
-  - the UI, built from the existing design system;
-  - one failing block must not break the page;
-  - best sellers must cope with demo order dates ageing out of the 30-day window.
 - **Deployment:**
   - Dockerfile;
   - Render web service in Frankfurt;
@@ -147,17 +147,15 @@ All are recorded in `docs/REQUIREMENTS.md` (D1–D11), `docs/ARCHITECTURE.md`, `
   exported and reviewed transcripts.
 
 **Small open items:**
-- **Seed descriptions say "a action…"** (grammar). Fixing it needs a seeder change and a re-seed of development.
 - **Leftover check data in development** (safe to leave; it's demo data):
   - inactive "Checkout Race Check" fixture products;
   - `e2e-…@example.test` users with orders. The database correctly refuses to delete delivered keys and order history.
 
-## Next step: homepage
+## Next step: deployment
 
-1. Homepage API: `GET /api/home` and the three block endpoints, with tests, including best sellers when no recent
-   sales exist.
-2. Homepage UI: banner carousel, best-seller and deal rails (reusing `ProductCard`), each block loaded independently.
-3. Then Docker + Render, the README, the final transcript export and submission.
+1. Visual review of the homepage.
+2. Dockerfile and Render web service (Frankfurt); production Neon branch migrated and seeded, **with approval**.
+3. End-to-end check on the public URL, the README, the final transcript export and submission.
 
 ## Resuming safely
 

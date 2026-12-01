@@ -2,7 +2,7 @@
 
 Public, read-only endpoints for the store, product pages and search. Everything is under `/api` and returns JSON.
 Authentication is documented in `docs/AUTH.md`. The cart quote, checkout and order endpoints are documented in
-`docs/CHECKOUT.md`.
+`docs/CHECKOUT.md`, and the homepage endpoints in `docs/HOMEPAGE.md`.
 
 ## Conventions
 

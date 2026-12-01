@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CheckoutController;
 use App\Http\Controllers\Api\HealthController;
+use App\Http\Controllers\Api\HomeController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ProductFilterController;
@@ -20,6 +21,12 @@ Route::get('/products/{slug}', [ProductController::class, 'show'])->name('api.pr
 Route::get('/search/suggest', SearchSuggestionController::class)
     ->middleware('throttle:60,1') // 60 requests per minute per client
     ->name('api.search.suggest');
+
+// Homepage: layout + one endpoint per block (docs/HOMEPAGE.md)
+Route::get('/home', [HomeController::class, 'layout'])->name('api.home');
+Route::get('/home/banners', [HomeController::class, 'banners'])->name('api.home.banners');
+Route::get('/home/best-sellers', [HomeController::class, 'bestSellers'])->name('api.home.best-sellers');
+Route::get('/home/deals', [HomeController::class, 'deals'])->name('api.home.deals');
 
 // Authentication (session cookie + CSRF; see docs/AUTH.md)
 Route::prefix('auth')->name('api.auth.')->group(function () {

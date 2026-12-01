@@ -39,7 +39,7 @@ class CatalogSeeder extends Seeder
                 'slug' => self::productSlug($title, $platform, $regions[$region]['code']),
                 'title' => $title,
                 'search_text' => Product::normalizeForSearch($title), // bulk insert skips model events
-                'description' => self::description($title, $row[3], $developer),
+                'description' => self::description($title, array_map(fn ($slug) => $genres[$slug]['name'], $row[3]), $developer),
                 'platform_id' => $platforms[$platform]['id'],
                 'region_id' => $regions[$region]['id'],
                 'publisher' => $publisher,
@@ -167,12 +167,31 @@ class CatalogSeeder extends Seeder
     }
 
     /** @param list<string> $genres */
-    private static function description(string $title, array $genres, string $developer): string
+    /**
+     * "Elden Ring is an action, RPG and open world game by FromSoftware. …"
+     *
+     * @param  list<string>  $genreNames  e.g. ['Action', 'RPG', 'Open World']
+     */
+    public static function description(string $title, array $genreNames, string $developer): string
     {
-        $genreText = Str::lower(implode(', ', array_map(fn ($g) => str_replace('-', ' ', $g), $genres)));
+        // Acronyms stay upper case ("RPG"); other genre names are lower case in a sentence.
+        $words = array_map(fn ($name) => ctype_upper(str_replace(' ', '', $name)) ? $name : Str::lower($name), $genreNames);
+        $list = count($words) > 1 ? implode(', ', array_slice($words, 0, -1)).' and '.end($words) : ($words[0] ?? 'video');
 
-        return "{$title} is a {$genreText} game by {$developer}. This is a demo listing: the digital key you receive "
-            .'is fictional and cannot be redeemed.';
+        return "{$title} is ".self::article($list)." {$list} game by {$developer}. This is a demo listing: the digital key "
+            .'you receive is fictional and cannot be redeemed.';
+    }
+
+    /** "a" or "an" by the sound of the next word: "an action", "a racing", "an RPG" ("ar-pee-gee"). */
+    public static function article(string $next): string
+    {
+        $first = strtok($next, ' ,') ?: $next;
+        if (ctype_upper($first)) {
+            // Acronyms are spelled out: letters whose names start with a vowel sound take "an".
+            return str_contains('AEFHILMNORSX', $first[0]) ? 'an' : 'a';
+        }
+
+        return str_contains('aeiou', Str::lower($first[0])) ? 'an' : 'a';
     }
 
     /**

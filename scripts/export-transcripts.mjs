@@ -65,9 +65,24 @@ const REDACTIONS = [
   // NAME_TOKEN=value, "api_key": "value", PASSWORD: value, ...
   [/\b([A-Za-z0-9_]*(?:TOKEN|SECRET|PASSWORD|PASSWD|API_?KEY|PRIVATE_?KEY)[A-Za-z0-9_]*)(["']?\s*[=:]\s*["']?)([^\s"',]{6,})/gi, "$1$2[REDACTED]"],
 ];
-function makeRedactor(enabled) {
+/**
+ * Personal terms (names, usernames…) from <out>/redact-terms.txt: one term per line, "#" for comments.
+ * The file lives next to the exports, outside the repository, so the terms never reach Git.
+ * Case-insensitive. Terms of up to 5 characters only match whole words ("Nika" not in "Veronika").
+ */
+function loadPersonalTerms(outDir) {
+  const file = path.join(outDir, "redact-terms.txt");
+  if (!fs.existsSync(file)) return [];
+  const escape = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return fs.readFileSync(file, "utf8").split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith("#"))
+    .sort((a, b) => b.length - a.length) // longest first, so "name.surname" wins over "name"
+    .map((t) => [new RegExp(t.length <= 5 ? `\\b${escape(t)}\\b` : escape(t), "gi"), "[REDACTED-PERSONAL]"]);
+}
+
+function makeRedactor(enabled, personalTerms = []) {
   if (!enabled) return (s) => s;
-  return (s) => REDACTIONS.reduce((acc, [re, rep]) => acc.replace(re, rep), s);
+  const rules = [...REDACTIONS, ...personalTerms];
+  return (s) => rules.reduce((acc, [re, rep]) => acc.replace(re, rep), s);
 }
 
 // ---------- transcript parsing (shared by export and verification) ----------
@@ -175,7 +190,7 @@ function toMarkdown(sessionId, entries, events, opts, redact) {
   out.push(`> transcript and cannot be exported (${meta.thinkingBlocks} reasoning block(s) present).`);
   if (opts.tools) out.push("> Tool calls and their outputs are included in collapsible sections.");
   if (meta.sidechain) out.push(`> ${meta.sidechain} subagent entries are not included in this file.`);
-  if (opts.redact) out.push("> Email addresses and secret-like values have been automatically redacted.");
+  if (opts.redact) out.push("> Email addresses, secret-like values, database connection details and listed personal terms have been automatically redacted.");
   out.push("");
 
   let turn = 0;
@@ -266,7 +281,9 @@ function main() {
   const mdDir = path.join(opts.out, "markdown");
   fs.mkdirSync(rawDir, { recursive: true });
   fs.mkdirSync(mdDir, { recursive: true });
-  const redact = makeRedactor(opts.redact);
+  const personalTerms = loadPersonalTerms(opts.out);
+  const redact = makeRedactor(opts.redact, personalTerms);
+  if (opts.redact) console.log(`Personal terms redacted: ${personalTerms.length} (from ${path.join(opts.out, "redact-terms.txt")})`);
 
   // 1. Preserve originals: copy new/grown transcripts into raw/. Never delete or shrink a copy.
   const sources = fs.existsSync(opts.source) ? fs.readdirSync(opts.source).filter((f) => f.endsWith(".jsonl")) : [];

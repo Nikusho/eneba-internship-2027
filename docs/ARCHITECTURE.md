@@ -218,9 +218,9 @@ The search results page reuses `/products?q=…&sort=relevance`.
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/home` | Block layout: `[{ id, type, title, endpoint }]`, in order |
+| GET | `/home` | Block layout: `[{ id, type, title, endpoint, settings }]`, in order. Implemented; see `docs/HOMEPAGE.md`. |
 | GET | `/home/banners` | Banner block: currently active banners |
-| GET | `/home/best-sellers` | Best-seller block: products ranked by units sold in the last N days |
+| GET | `/home/best-sellers` | Best-seller block: in-stock products ranked by units sold in the last N days, then all-time units (never empty) |
 | GET | `/home/deals` | Deals block: products with the biggest discount of their cheapest offer against the retail price |
 
 The SPA fetches `/home`, then each block's `endpoint` separately and in parallel. A block whose request fails is hidden.

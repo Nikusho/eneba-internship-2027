@@ -64,6 +64,14 @@ refuses to write anywhere inside the repo.
   file's header says how many reasoning blocks there were.
 - **Subagent conversations.** If any exist, the file header says so.
 
+### Redacting personal details
+
+Besides the built-in rules (emails, secrets, database connection details), the export redacts any terms listed in
+`redact-terms.txt` in the export folder, outside the repository: names, usernames and similar. Put one term per
+line; matching is case-insensitive, and terms of up to 5 characters only match whole words. Matches become
+`[REDACTED-PERSONAL]`. The check against the original transcript still runs, so redaction can't hide a missing
+message.
+
 ## Before submission
 
 1. Run the export: `node scripts/export-transcripts.mjs`. Every line must say `OK`, and it must end with

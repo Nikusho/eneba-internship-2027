@@ -4,7 +4,7 @@ import { AccountPage } from '@/pages/auth/AccountPage';
 import { LoginPage, RegisterPage } from '@/pages/auth/AuthPages';
 import { CartPage } from '@/pages/cart/CartPage';
 import { CheckoutPage } from '@/pages/cart/CheckoutPage';
-import { HomePage } from '@/pages/HomePage';
+import { HomePage } from '@/pages/home/HomePage';
 import { OrderPage, OrdersPage } from '@/pages/orders/OrderPages';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { ProductPage } from '@/pages/product/ProductPage';
