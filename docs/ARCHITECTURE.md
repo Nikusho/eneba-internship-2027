@@ -160,6 +160,8 @@ surviving a re-seed.
 
 ## 3. Checkout: the atomic transaction (D6)
 
+**Implemented in `app/Checkout/CheckoutService.php`. `docs/CHECKOUT.md` has the full explanation and test evidence.**
+
 `POST /api/checkout` with an `Idempotency-Key` header (a UUID the SPA creates when the checkout page opens and reuses for retries):
 
 ```
@@ -227,7 +229,7 @@ The SPA fetches `/home`, then each block's `endpoint` separately and in parallel
 
 | Method | Path | Purpose |
 |---|---|---|
-| POST | `/cart/quote` | Body `{ items: [{ offer_id, quantity }] }`. Returns current prices, available stock, totals and `problems[]` (out of stock, quantity reduced, offer unavailable). |
+| POST | `/cart/quote` | Body `{ items: [{ offer_id, quantity }] }`. Returns `lines[]` with current price, stock and a `problem` per line (`unavailable`, `out_of_stock`, `quantity_reduced`), plus `total_cents` and `has_problems`. Implemented; see `docs/CHECKOUT.md`. |
 
 ### Auth (Sanctum SPA, session cookie)
 
@@ -243,8 +245,8 @@ The SPA fetches `/home`, then each block's `endpoint` separately and in parallel
 
 | Method | Path | Purpose |
 |---|---|---|
-| POST | `/checkout` | Header `Idempotency-Key`. Body `{ items: [{ offer_id, quantity }], expected_total_cents }`. The atomic checkout (§3). **201** with the new paid order and its keys · **200** with the existing order for a repeated key · **409** `price_changed` / `insufficient_stock` with a fresh quote · **422** for invalid input or a key reused with a different cart. |
-| GET | `/orders` | The user's orders, newest first |
+| POST | `/checkout` | Header `Idempotency-Key`. Body `{ items: [{ offer_id, quantity }], expected_total_cents }`. The atomic checkout (§3). **201** with the new paid order and its keys · **200** with the existing order for a repeated key · **409** `cart_changed` / `price_changed` / `insufficient_stock` with a fresh `quote` · **402** `payment_declined` · **422** for invalid input, a missing key (`idempotency_key_missing`) or a key reused with a different cart (`idempotency_key_reused`). Implemented; see `docs/CHECKOUT.md`. |
+| GET | `/orders` | The user's orders, newest first, 10 per page, without key codes |
 | GET | `/orders/{reference}` | Order details with items and keys. Another user's order → 404. |
 
 ### System

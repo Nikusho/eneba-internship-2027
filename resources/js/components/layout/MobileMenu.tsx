@@ -19,6 +19,7 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => vo
                     {user.data ? (
                         <>
                             <MenuLink to="/account">My account</MenuLink>
+                            <MenuLink to="/orders">Your orders</MenuLink>
                             <li>
                                 <button
                                     type="button"

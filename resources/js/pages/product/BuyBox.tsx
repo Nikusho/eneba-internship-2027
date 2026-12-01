@@ -1,4 +1,5 @@
 import { BadgeCheck, Star } from 'lucide-react';
+import { AddToCartButton } from '@/components/cart/AddToCartButton';
 import type { ProductDetail } from '@/lib/catalog';
 import { formatPrice } from '@/lib/format';
 
@@ -6,7 +7,7 @@ import { formatPrice } from '@/lib/format';
  * The best (cheapest in-stock) offer, prominently (docs/DESIGN.md §4). The API already sorts
  * offers in stock first, cheapest first, so it is offers[0] when that one is in stock.
  * Text on surface-raised uses fg / fg-secondary / highlight / positive / accent only (contrast rule).
- * No "Buy now" or cart button yet: checkout is a later milestone.
+ * "Buy now" adds the best offer and opens the cart; the icon button only adds it.
  */
 export function BuyBox({ product }: { product: ProductDetail }) {
     const best = product.offers[0]?.in_stock ? product.offers[0] : undefined;
@@ -53,6 +54,10 @@ export function BuyBox({ product }: { product: ProductDetail }) {
                             <p className={best.stock <= 2 ? 'font-semibold text-accent' : 'text-fg-secondary'}>
                                 {best.stock <= 2 ? `Only ${best.stock} left` : `${best.stock} in stock`}
                             </p>
+                        </div>
+                        <div className="mt-5 flex gap-3">
+                            <AddToCartButton offerId={best.id} buyNow variant="primary" size="lg" className="flex-1" label={`Buy ${product.title} from ${best.seller.name}`} />
+                            <AddToCartButton offerId={best.id} iconOnly size="lg" className="w-14" label={`Add ${product.title} from ${best.seller.name} to cart`} />
                         </div>
                     </>
                 ) : (

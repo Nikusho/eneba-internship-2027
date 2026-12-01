@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router';
+import { ErrorBoundary } from './ErrorBoundary';
 import { Footer } from './Footer';
 import { Header } from './Header';
 
@@ -23,7 +24,9 @@ export function AppShell() {
             </p>
             <Header />
             <main id="content" tabIndex={-1} className="flex-1 outline-none">
-                <Outlet />
+                <ErrorBoundary resetKey={pathname}>
+                    <Outlet />
+                </ErrorBoundary>
             </main>
             <Footer />
         </div>

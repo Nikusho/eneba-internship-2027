@@ -6,6 +6,12 @@ export type User = { name: string; email: string; member_since: string | null };
 
 const USER_KEY = ['auth-user'];
 
+/** Another person may use this browser next: never keep one user's orders in the cache. */
+function forgetPrivateData(queryClient: ReturnType<typeof useQueryClient>) {
+    queryClient.removeQueries({ queryKey: ['orders'] });
+    queryClient.removeQueries({ queryKey: ['order'] });
+}
+
 /**
  * The current user: `User` when signed in, `null` when not, `undefined` while checking.
  * The session itself lives in an HttpOnly cookie; this only asks the server who we are.
@@ -23,7 +29,10 @@ export function useLogin() {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: (input: { email: string; password: string }) => apiSend<{ data: User }>('POST', '/auth/login', input),
-        onSuccess: ({ data }) => queryClient.setQueryData(USER_KEY, data),
+        onSuccess: ({ data }) => {
+            forgetPrivateData(queryClient);
+            queryClient.setQueryData(USER_KEY, data);
+        },
     });
 }
 
@@ -31,7 +40,10 @@ export function useRegister() {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: (input: { name: string; email: string; password: string }) => apiSend<{ data: User }>('POST', '/auth/register', input),
-        onSuccess: ({ data }) => queryClient.setQueryData(USER_KEY, data),
+        onSuccess: ({ data }) => {
+            forgetPrivateData(queryClient);
+            queryClient.setQueryData(USER_KEY, data);
+        },
     });
 }
 
@@ -40,7 +52,10 @@ export function useLogout() {
     return useMutation({
         mutationFn: () => apiSend<void>('POST', '/auth/logout'),
         // Signed out either way: if the session had already expired the server answers 401.
-        onSettled: () => queryClient.setQueryData(USER_KEY, null),
+        onSettled: () => {
+            forgetPrivateData(queryClient);
+            queryClient.setQueryData(USER_KEY, null);
+        },
     });
 }
 

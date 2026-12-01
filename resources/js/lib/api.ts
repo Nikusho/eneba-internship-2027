@@ -37,7 +37,7 @@ export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> 
  * A cross-site page can't read our cookie, so it can't forge this header.
  * If the token has expired (419), it is refreshed and the request retried once.
  */
-export async function apiSend<T>(method: 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
+export async function apiSend<T>(method: 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown, headers: Record<string, string> = {}): Promise<T> {
     if (!readXsrfToken()) await refreshCsrfCookie();
 
     const send = () =>
@@ -47,6 +47,7 @@ export async function apiSend<T>(method: 'POST' | 'PUT' | 'DELETE', path: string
                 Accept: 'application/json',
                 'Content-Type': 'application/json',
                 'X-XSRF-TOKEN': readXsrfToken(),
+                ...headers,
             },
             credentials: 'same-origin',
             body: body === undefined ? undefined : JSON.stringify(body),

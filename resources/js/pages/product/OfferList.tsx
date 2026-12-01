@@ -1,4 +1,5 @@
 import { BadgeCheck, Star } from 'lucide-react';
+import { AddToCartButton } from '@/components/cart/AddToCartButton';
 import type { Offer, ProductDetail } from '@/lib/catalog';
 import { formatCount, formatPrice } from '@/lib/format';
 
@@ -16,16 +17,16 @@ export function OfferList({ product }: { product: ProductDetail }) {
             </h2>
             <ul className="mt-4 space-y-2">
                 {product.offers.map((offer) => (
-                    <OfferRow key={offer.id} offer={offer} retailCents={product.retail_price_cents} best={offer.id === bestId} />
+                    <OfferRow key={offer.id} offer={offer} retailCents={product.retail_price_cents} best={offer.id === bestId} productTitle={product.title} />
                 ))}
             </ul>
         </section>
     );
 }
 
-function OfferRow({ offer, retailCents, best }: { offer: Offer; retailCents: number; best: boolean }) {
+function OfferRow({ offer, retailCents, best, productTitle }: { offer: Offer; retailCents: number; best: boolean; productTitle: string }) {
     return (
-        <li className={`grid grid-cols-[40px_1fr_auto] items-center gap-x-4 gap-y-1 bg-surface-row p-4 md:px-5 ${best ? 'outline outline-1 -outline-offset-1 outline-highlight' : ''}`}>
+        <li className={`grid grid-cols-[40px_1fr_auto] items-center md:grid-cols-[40px_1fr_auto_auto] gap-x-4 gap-y-1 bg-surface-row p-4 md:px-5 ${best ? 'outline outline-1 -outline-offset-1 outline-highlight' : ''}`}>
             <span aria-hidden="true" className="flex size-10 items-center justify-center bg-surface-raised text-base font-extrabold">
                 {offer.seller.name[0]}
             </span>
@@ -64,6 +65,11 @@ function OfferRow({ offer, retailCents, best }: { offer: Offer; retailCents: num
                     {!offer.in_stock ? 'Out of stock' : offer.stock <= 2 ? `Only ${offer.stock} left` : `${offer.stock} in stock`}
                 </p>
             </div>
+            {offer.in_stock && (
+                <div className="col-span-3 flex justify-end md:col-span-1 md:col-start-4 md:row-start-1">
+                    <AddToCartButton offerId={offer.id} className="w-full md:w-auto" size="lg" label={`Add ${productTitle} from ${offer.seller.name} to cart`} />
+                </div>
+            )}
         </li>
     );
 }

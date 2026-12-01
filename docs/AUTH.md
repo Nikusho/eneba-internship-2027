@@ -92,4 +92,4 @@ limited to 10 requests per minute per IP.
 
 ## Not included (yet)
 
-Email verification, password reset and "remember me". Order history will appear on the account page with checkout.
+Email verification, password reset and "remember me". (Order history is linked from the account page; see `docs/CHECKOUT.md`.)

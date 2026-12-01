@@ -1,12 +1,12 @@
 import { LogOut } from 'lucide-react';
 import { Navigate, useNavigate } from 'react-router';
-import { Button } from '@/components/ui/Button';
+import { Button, ButtonLink } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
 import { useLogout, useUser } from '@/lib/auth';
 import { formatDate } from '@/lib/format';
 import { useDocumentTitle } from '@/lib/hooks';
 
-/** /account: signed-in users only. Order history is added with checkout. */
+/** /account: signed-in users only. */
 export function AccountPage() {
     useDocumentTitle('My account');
     const user = useUser();
@@ -42,16 +42,20 @@ export function AccountPage() {
                         </>
                     )}
                 </dl>
-                <Button
-                    variant="outline"
-                    size="lg"
-                    className="mt-6"
-                    disabled={logout.isPending}
-                    onClick={() => logout.mutate(undefined, { onSettled: () => navigate('/', { replace: true }) })}
-                >
-                    <LogOut className="size-5" />
-                    Log out
-                </Button>
+                <div className="mt-6 flex flex-wrap gap-3">
+                    <ButtonLink to="/orders" size="lg">
+                        Your orders
+                    </ButtonLink>
+                    <Button
+                        variant="outline"
+                        size="lg"
+                        disabled={logout.isPending}
+                        onClick={() => logout.mutate(undefined, { onSettled: () => navigate('/', { replace: true }) })}
+                    >
+                        <LogOut className="size-5" />
+                        Log out
+                    </Button>
+                </div>
             </section>
         </Container>
     );

@@ -1,6 +1,7 @@
 import { Menu, Search, X } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { Link, useLocation } from 'react-router';
+import { CartButton } from '@/components/cart/CartButton';
 import { SearchBox } from '@/components/search/SearchBox';
 import { Container } from '@/components/ui/Container';
 import { storeUrl, useCatalogFilters } from '@/lib/catalog';
@@ -14,7 +15,7 @@ import { BROWSE_LINKS } from './navigation';
 /**
  * Desktop (lg+): 97px top row (logo + search) and a 50px navigation row (docs/DESIGN.md §2).
  * Below lg: one 56px row (menu, logo, search toggle); search opens as a full-width panel.
- * The account entry is on the right; no cart icon yet (checkout is the next milestone).
+ * Cart and account entries are on the right.
  */
 export function Header() {
     const [menuOpen, setMenuOpen] = useState(false);
@@ -30,8 +31,8 @@ export function Header() {
         <header className="bg-surface-page">
             {/* Below lg */}
             <div className="border-b border-surface-nav lg:hidden">
-                <div className="flex h-14 items-center gap-1 px-3">
-                    <button type="button" onClick={() => setMenuOpen(true)} className="flex size-11 items-center justify-center" aria-label="Open menu">
+                <div className="flex h-14 items-center px-2 sm:gap-1 sm:px-3">
+                    <button type="button" onClick={() => setMenuOpen(true)} className="flex size-11 shrink-0 items-center justify-center" aria-label="Open menu">
                         <Menu className="size-7" strokeWidth={1.75} />
                     </button>
                     <Logo />
@@ -41,10 +42,11 @@ export function Header() {
                         aria-expanded={searchOpen}
                         aria-controls={searchPanelId}
                         aria-label={searchOpen ? 'Close search' : 'Open search'}
-                        className="ml-auto flex size-11 items-center justify-center"
+                        className="ml-auto flex size-11 shrink-0 items-center justify-center"
                     >
                         {searchOpen ? <X className="size-7" strokeWidth={1.75} /> : <Search className="size-7" strokeWidth={1.75} />}
                     </button>
+                    <CartButton />
                     <MobileAccountButton />
                 </div>
                 <div id={searchPanelId} hidden={!searchOpen} className="px-5 pb-4">
@@ -60,7 +62,8 @@ export function Header() {
                     <div className="ml-5 w-full max-w-[550px]">
                         <SearchBox />
                     </div>
-                    <div className="ml-auto flex shrink-0 items-center">
+                    <div className="ml-auto flex shrink-0 items-center gap-5">
+                        <CartButton />
                         <DesktopAccountLinks />
                     </div>
                 </Container>

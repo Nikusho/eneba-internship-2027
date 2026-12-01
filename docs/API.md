@@ -1,8 +1,8 @@
 # Catalog API
 
 Public, read-only endpoints for the store, product pages and search. Everything is under `/api` and returns JSON.
-Checkout, orders and authentication endpoints are specified in `docs/ARCHITECTURE.md` §4 and will be documented here
-once implemented.
+Authentication is documented in `docs/AUTH.md`. The cart quote, checkout and order endpoints are documented in
+`docs/CHECKOUT.md`.
 
 ## Conventions
 

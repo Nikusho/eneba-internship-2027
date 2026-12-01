@@ -1,0 +1,137 @@
+# Cart and checkout
+
+Users pick a seller's offer, add it to the cart, change quantities, pay (simulated), receive their demo keys, and find
+them again in their order history. This document explains how that works and how it guarantees the three things that
+matter most:
+
+1. **A key is never sold twice**, even when buyers check out at the same moment.
+2. **An outdated price is never charged.**
+3. **Clicking "Pay" twice never creates two orders.**
+
+## The journey
+
+```
+Product page ──"Add to cart" / "Buy now"──► Cart (/cart) ──► Checkout (/checkout) ──"Pay"──► Order (/orders/{ref})
+                                              │                    │                              │
+                              POST /api/cart/quote        POST /api/checkout               GET /api/orders/{ref}
+                              (prices + stock)            (one transaction)                (keys, owner only)
+```
+
+| Step | What happens |
+|---|---|
+| **Add to cart** | Every in-stock seller row has "Add to cart". The best-price box has **Buy now** (adds and opens the cart) and an add-only icon button. The header badge counts the keys |
+| **Cart** (`/cart`) | Open to guests. Each line shows product, platform, region, seller, price and quantity (− / +, capped at stock and 10). Items can be removed. Prices come from the server, never from the browser |
+| **Sign in** | Checking out needs an account. Guests see "Log in to check out", and return to checkout after logging in or registering |
+| **Checkout** (`/checkout`) | A final review and one button: **"Pay €X (simulated)"**. No card details exist anywhere (decision D6) |
+| **Confirmation** (`/orders/{reference}`) | "Payment successful", with each key and a copy button. The cart is emptied |
+| **Order history** (`/orders`) | Linked from the account page and the mobile menu. Lists orders newest first; each opens the same order page with its keys |
+
+## Where things live
+
+**The cart is in the browser** (decision D11): `localStorage` holds only `[{ offer_id, quantity }]`, never prices.
+It survives reloads and stays in sync across tabs (`resources/js/lib/cart.ts`).
+
+**The server decides every price.** `POST /api/cart/quote` re-checks the cart on every change. For each line it returns
+the current price, the stock and a `problem` if something changed:
+- `unavailable`: the offer or product is no longer sold;
+- `out_of_stock`;
+- `quantity_reduced`: fewer keys are left than requested.
+
+The cart highlights those lines, and checkout stays blocked until the buyer has reviewed them.
+
+## The checkout transaction
+
+`POST /api/checkout` (signed in) sends:
+- `items`: the cart;
+- `expected_total_cents`: **the total the buyer is looking at**;
+- an **`Idempotency-Key`** header: a random UUID the checkout page creates **once per attempt**.
+
+`App\Checkout\CheckoutService` then does this:
+
+```
+0. Same Idempotency-Key used before by this user?
+     same cart → return that order (200)        different cart → 422 idempotency_key_reused
+
+BEGIN TRANSACTION
+1. Re-price the cart, locking the offer rows (FOR SHARE) so prices can't change mid-checkout.
+     anything unavailable / short of stock → 409 cart_changed (+ fresh quote)
+2. Server total ≠ expected_total_cents?  → 409 price_changed (+ fresh quote)
+3. For each line, lock the exact keys:
+     SELECT … FROM product_keys WHERE offer_id = ? AND status = 'available'
+     ORDER BY id LIMIT <quantity> FOR UPDATE SKIP LOCKED
+     fewer than needed → 409 insufficient_stock
+4. Charge the (simulated) payment            declined → 402, nothing saved
+5. Create the paid order and its items (prices and names copied onto the items)
+6. Mark the locked keys sold and link them to their order item
+COMMIT                                        → 201 with the order and its keys
+```
+
+Every refusal is thrown **inside** the transaction, so **anything that fails leaves no trace**: no order, no reserved
+keys, no payment.
+
+### How each guarantee is enforced
+
+**1. A key is never sold twice**
+- `FOR UPDATE SKIP LOCKED` (step 3): when two checkouts run at once, a key locked by one is **skipped** by the other.
+  They can never take the same key. The second buyer also gets an immediate answer instead of waiting.
+- The database itself backs this up (`docs/ARCHITECTURE.md` §2):
+  - a key is either `available` or `sold` with an order item;
+  - key codes are unique;
+  - a composite foreign key ensures a sold key belongs to an order item **of the same offer**.
+
+**2. An outdated price is never charged**
+- The browser never sends a price, only offer ids and quantities. The server re-prices everything (step 1).
+- The buyer's `expected_total_cents` must equal the server's total (step 2). If a seller changed the price after the
+  buyer saw it, **in either direction**, checkout refuses with 409 and returns the new total. The page shows it,
+  together with *"Prices changed… check it, then pay again"*.
+- The offer rows stay locked until the order is saved, so the price can't change between the check and the charge.
+
+**3. Clicking "Pay" twice never creates two orders**
+- The button is disabled while paying.
+- More importantly, **every request in one checkout attempt carries the same `Idempotency-Key`**:
+  - A repeat (double click, network retry, back-and-resubmit) finds the existing order and returns it with **200**
+    (step 0).
+  - Two identical requests at **exactly** the same moment both pass step 0, but the database's
+    `UNIQUE (user_id, idempotency_key)` lets only one insert succeed. The other gets a unique-constraint error, which
+    the service catches and answers with the winner's order.
+- A new key is made only for a genuinely new attempt, e.g. after a 409 price change, because the cart or total is then
+  different.
+
+### Ownership and privacy
+- **Orders:** `GET /api/orders` and `/api/orders/{reference}` only ever query the signed-in user's orders.
+  Someone else's order returns **404** (not 403), so references can't be probed. References are random ULIDs.
+- **Key codes** appear only on the order confirmation and the order detail page, for the buyer. They never appear in
+  the catalog, the cart quote or the order list (`ProductKey` hides `code` from JSON by default).
+- **Shared browsers:** cached order data is cleared on login and logout, so the next person on the same browser
+  doesn't see it.
+
+## Code map
+
+| Part | File |
+|---|---|
+| Quote (prices, stock, problems) | `app/Checkout/CartQuote.php` |
+| Checkout transaction | `app/Checkout/CheckoutService.php` |
+| Simulated payment | `app/Checkout/PaymentGateway.php` (interface), `SimulatedPaymentGateway.php` (bound in `AppServiceProvider`) |
+| Refusals (409 / 402 / 422) | `app/Checkout/CheckoutRejected.php` |
+| Endpoints | `app/Http/Controllers/Api/CheckoutController.php`, `OrderController.php`, `routes/api.php` |
+| Validation (1–20 lines, distinct offers, quantity 1–10) | `app/Http/Requests/CartRequest.php` |
+| Order JSON (keys only on request) | `app/Http/Resources/OrderResource.php` |
+| Browser cart, quote/checkout/order hooks, idempotency keys | `resources/js/lib/cart.ts` |
+| Pages | `resources/js/pages/cart/` (cart, checkout), `resources/js/pages/orders/` (confirmation, history) |
+| Buttons | `resources/js/components/cart/` (header cart badge, add to cart) |
+
+## Verification
+
+| Check | Result |
+|---|---|
+| `tests/Feature/Api/CheckoutTest.php` (19) | **Quote:** prices, stock, problems, no key codes, validation. **Checkout:** paid order with exactly the delivered keys and reduced stock; a raised price → 409, a lowered price → 409 too, nothing saved; more than the stock → 409; the last key can't be sold twice; the same key twice → one order; a key reused for another cart → 422; a declined payment → 402 with the keys released; unavailable offers. **Orders:** own orders only, other user → 404, guest → 401, keys only on the detail page |
+| `tests/Feature/Api/CheckoutConcurrencyTest.php` | Two **real database sessions**: while session B holds the last key, our checkout gets `insufficient_stock` **without waiting** (with `lock_timeout` set, any wait would be an explicit error). After B rolls back, the key sells exactly once |
+| Live parallel HTTP check (running app, separate cookie sessions) | **5 identical simultaneous requests → 1 order** (one 201, four 200s with the same order). **Raised price → 409 `price_changed`**, nothing charged. **8 simultaneous checkouts for 3 keys → exactly 3 succeed**, all keys distinct, the 5 others get 409 and no order. Another user's order → 404 |
+| Browser (desktop 1440 px and mobile 390 px) | Add to cart and the badge, Buy now, quantity − / +, remove, guest → register → back at checkout, **price change while on the checkout page**, **double-click on Pay → 1 request, 1 order**, keys with copy button, cart emptied, order history and detail. No unexpected console errors |
+
+## Limitations
+
+- **The payment always succeeds.** It's simulated (D6); `PaymentGateway` is the place to plug in a real provider's
+  test mode later. A declining gateway is used in the tests.
+- **No refunds or cancellations.** Orders are only ever created paid (`orders.status = 'paid'`).
+- **The cart is per browser**, not per account (D11). It doesn't follow the user to another device.

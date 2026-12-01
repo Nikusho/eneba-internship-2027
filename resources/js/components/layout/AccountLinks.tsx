@@ -42,7 +42,7 @@ export function MobileAccountButton() {
     const signedIn = Boolean(user.data);
 
     return (
-        <Link to={signedIn ? '/account' : '/login'} aria-label={signedIn ? 'My account' : 'Log in'} className="relative flex size-11 items-center justify-center">
+        <Link to={signedIn ? '/account' : '/login'} aria-label={signedIn ? 'My account' : 'Log in'} className="relative flex size-11 shrink-0 items-center justify-center">
             <UserRound className="size-7" strokeWidth={1.75} />
             {signedIn && <span aria-hidden="true" className="absolute top-2 right-2 size-2.5 rounded-full bg-highlight" />}
         </Link>

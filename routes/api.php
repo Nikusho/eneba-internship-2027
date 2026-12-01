@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CheckoutController;
 use App\Http\Controllers\Api\HealthController;
+use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ProductFilterController;
 use App\Http\Controllers\Api\SearchSuggestionController;
@@ -25,4 +27,12 @@ Route::prefix('auth')->name('api.auth.')->group(function () {
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('login');
     Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum')->name('logout');
     Route::get('/user', [AuthController::class, 'user'])->name('user'); // { data: user | null }
+});
+
+// Cart and checkout (docs/CHECKOUT.md)
+Route::post('/cart/quote', [CheckoutController::class, 'quote'])->middleware('throttle:60,1')->name('api.cart.quote');
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:20,1')->name('api.checkout');
+    Route::get('/orders', [OrderController::class, 'index'])->name('api.orders.index');
+    Route::get('/orders/{reference}', [OrderController::class, 'show'])->name('api.orders.show');
 });

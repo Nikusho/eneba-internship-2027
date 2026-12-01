@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Checkout\PaymentGateway;
+use App\Checkout\SimulatedPaymentGateway;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -12,7 +14,8 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // Decision D6: simulated payments. Tests swap in a declining gateway.
+        $this->app->bind(PaymentGateway::class, SimulatedPaymentGateway::class);
     }
 
     public function boot(): void
