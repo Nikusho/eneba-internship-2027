@@ -1,0 +1,54 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { apiGet, apiSend } from '@/lib/api';
+
+/** The signed-in user as returned by /api/auth/* (docs/AUTH.md). */
+export type User = { name: string; email: string; member_since: string | null };
+
+const USER_KEY = ['auth-user'];
+
+/**
+ * The current user: `User` when signed in, `null` when not, `undefined` while checking.
+ * The session itself lives in an HttpOnly cookie; this only asks the server who we are.
+ */
+export function useUser() {
+    return useQuery({
+        queryKey: USER_KEY,
+        queryFn: async ({ signal }) => (await apiGet<{ data: User | null }>('/auth/user', signal)).data,
+        staleTime: 5 * 60_000,
+        retry: false,
+    });
+}
+
+export function useLogin() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (input: { email: string; password: string }) => apiSend<{ data: User }>('POST', '/auth/login', input),
+        onSuccess: ({ data }) => queryClient.setQueryData(USER_KEY, data),
+    });
+}
+
+export function useRegister() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: (input: { name: string; email: string; password: string }) => apiSend<{ data: User }>('POST', '/auth/register', input),
+        onSuccess: ({ data }) => queryClient.setQueryData(USER_KEY, data),
+    });
+}
+
+export function useLogout() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: () => apiSend<void>('POST', '/auth/logout'),
+        // Signed out either way: if the session had already expired the server answers 401.
+        onSettled: () => queryClient.setQueryData(USER_KEY, null),
+    });
+}
+
+/**
+ * Where to go after signing in. Only same-site paths are allowed ("/account", "/store?q=x"),
+ * never "//evil.example" or "https://…", so the redirect can't send users to another site.
+ */
+export function safeRedirect(target: string | null, fallback = '/account'): string {
+    if (!target || !target.startsWith('/') || target.startsWith('//') || target.startsWith('/\\')) return fallback;
+    return target;
+}

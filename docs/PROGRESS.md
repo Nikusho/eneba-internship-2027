@@ -20,8 +20,9 @@ Read this first when resuming. Details live in the linked docs.
 | Global search with suggestions (debounce, keyboard, loading/empty/error states) | ✅ Done (day 3) |
 | Store page: filters, sorting, pagination, search results, URL state, loading/empty/error states | ✅ Done (day 3) |
 | Product page: best offer, seller comparison, platform/region facts, responsive | ✅ Done (day 3) |
-| **Visual review of store and product pages**, then auth → cart and checkout | ⏭️ **Next** |
-| Auth, cart, checkout, order history | ⏳ Not started (API designed in `docs/ARCHITECTURE.md` §3–4) |
+| Authentication: register, log in, log out, account page, header and mobile menu entries | ✅ Done (day 3, `docs/AUTH.md`) |
+| **Cart and checkout**, then order history | ⏭️ **Next** |
+| Cart, checkout, order history | ⏳ Not started (API designed in `docs/ARCHITECTURE.md` §3–4) |
 | Homepage blocks (API + UI) | ⏳ Not started (tables and seed data exist) |
 | Docker image + Render deployment (production) | ⏳ Not started |
 | README, final transcript export, submission | ⏳ Day 7 |

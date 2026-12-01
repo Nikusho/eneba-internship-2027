@@ -3,6 +3,7 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
@@ -34,12 +35,18 @@ return Application::configure(basePath: dirname(__DIR__))
                 ], $e->status);
             }
         });
+        $exceptions->render(function (AuthenticationException $e, Request $request) {
+            if ($request->is('api/*')) {
+                return response()->json(['message' => 'You need to sign in first.', 'code' => 'unauthenticated'], 401);
+            }
+        });
         $exceptions->render(function (HttpExceptionInterface $e, Request $request) {
             if ($request->is('api/*')) {
                 $status = $e->getStatusCode();
                 $code = match ($status) {
                     404 => 'not_found',
                     405 => 'method_not_allowed',
+                    419 => 'session_expired', // CSRF token missing or expired
                     429 => 'too_many_requests',
                     default => 'http_'.$status,
                 };

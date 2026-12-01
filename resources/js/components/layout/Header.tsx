@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router';
 import { SearchBox } from '@/components/search/SearchBox';
 import { Container } from '@/components/ui/Container';
 import { storeUrl, useCatalogFilters } from '@/lib/catalog';
+import { DesktopAccountLinks, MobileAccountButton } from './AccountLinks';
 import { CategoriesMenu } from './CategoriesMenu';
 import { Logo } from './Logo';
 import { LinkSkeletons } from './LinkSkeletons';
@@ -13,7 +14,7 @@ import { BROWSE_LINKS } from './navigation';
 /**
  * Desktop (lg+): 97px top row (logo + search) and a 50px navigation row (docs/DESIGN.md §2).
  * Below lg: one 56px row (menu, logo, search toggle); search opens as a full-width panel.
- * No cart or account icons yet: those features don't exist, so they aren't shown.
+ * The account entry is on the right; no cart icon yet (checkout is the next milestone).
  */
 export function Header() {
     const [menuOpen, setMenuOpen] = useState(false);
@@ -44,6 +45,7 @@ export function Header() {
                     >
                         {searchOpen ? <X className="size-7" strokeWidth={1.75} /> : <Search className="size-7" strokeWidth={1.75} />}
                     </button>
+                    <MobileAccountButton />
                 </div>
                 <div id={searchPanelId} hidden={!searchOpen} className="px-5 pb-4">
                     {searchOpen && <SearchBox autoFocus onNavigate={() => setSearchOpen(false)} />}
@@ -57,6 +59,9 @@ export function Header() {
                     <Logo />
                     <div className="ml-5 w-full max-w-[550px]">
                         <SearchBox />
+                    </div>
+                    <div className="ml-auto flex shrink-0 items-center">
+                        <DesktopAccountLinks />
                     </div>
                 </Container>
                 <nav aria-label="Main" className="bg-surface-nav">

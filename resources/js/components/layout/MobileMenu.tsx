@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Drawer } from '@/components/ui/Drawer';
+import { useLogout, useUser } from '@/lib/auth';
 import { storeUrl, useCatalogFilters } from '@/lib/catalog';
 import { LinkSkeletons } from './LinkSkeletons';
 import { BROWSE_LINKS } from './navigation';
@@ -8,10 +9,33 @@ import { BROWSE_LINKS } from './navigation';
 /** Navigation drawer below the `lg` breakpoint. */
 export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
     const filters = useCatalogFilters();
+    const user = useUser();
+    const logout = useLogout();
 
     return (
         <Drawer open={open} onClose={onClose} title="Menu">
             <nav aria-label="Mobile" className="space-y-6 px-5 py-5">
+                <Section title={user.data ? `Signed in as ${user.data.name.split(' ')[0]}` : 'Account'}>
+                    {user.data ? (
+                        <>
+                            <MenuLink to="/account">My account</MenuLink>
+                            <li>
+                                <button
+                                    type="button"
+                                    onClick={() => logout.mutate(undefined, { onSettled: onClose })}
+                                    className="flex min-h-11 w-full items-center text-left text-base font-semibold hover:text-accent"
+                                >
+                                    Log out
+                                </button>
+                            </li>
+                        </>
+                    ) : (
+                        <>
+                            <MenuLink to="/login">Log in</MenuLink>
+                            <MenuLink to="/register">Create an account</MenuLink>
+                        </>
+                    )}
+                </Section>
                 <Section title="Browse">
                     {BROWSE_LINKS.map((link) => (
                         <MenuLink key={link.label} to={link.to}>

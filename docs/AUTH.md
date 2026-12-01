@@ -1,0 +1,95 @@
+# Authentication
+
+Users can create an account, sign in and sign out. The account page is at `/account`, linked from the header.
+This document explains how it works and why it is secure.
+
+## The approach: cookie sessions on one origin
+
+The React app and the Laravel API are served from **the same origin** (decision D3). That allows the simplest
+secure option: Laravel's normal **session cookie**, with **Laravel Sanctum** handling the single-page-app side.
+
+- There are **no API tokens and nothing in `localStorage`**. The session cookie is `HttpOnly`, so JavaScript, and
+  therefore any injected script, can't read it.
+- The browser sends the cookie automatically with every request to our own API.
+- Cross-site requests are blocked by **CSRF protection** (below) and the cookie's `SameSite=Lax` setting.
+
+## The flow
+
+```
+Browser (React)                                   Laravel
+───────────────                                   ───────
+1. GET /sanctum/csrf-cookie  ───────────────────► sets XSRF-TOKEN cookie (readable by JS)
+                                                  and a session cookie (HttpOnly)
+
+2. POST /api/auth/login                           • checks X-XSRF-TOKEN header == session's token
+   X-XSRF-TOKEN: <value of XSRF-TOKEN cookie>      (else 419: CSRF protection)
+   { email, password }                ─────────►  • rate limit: 5/min per email+IP, 20/min per IP
+                                                  • email lower-cased; password checked against bcrypt hash
+                                                  • success → session id regenerated (anti-fixation),
+                                                    user id stored in the session
+                                      ◄─────────  200 { data: { name, email, member_since } }
+                                                  failure → 422, one generic message
+
+3. GET /api/auth/user  (on every page load)        session cookie → user, or { data: null } for guests
+                                      ◄─────────  React keeps the answer in TanStack Query ("auth-user")
+
+4. POST /api/auth/logout (with X-XSRF-TOKEN)       logs out, deletes the session's data, issues a
+                                      ◄─────────  new CSRF token → 204. The old session cookie is now useless.
+```
+
+Registration (`POST /api/auth/register`) works like login. It validates the input, creates the user with a hashed
+password, signs them in and regenerates the session.
+
+### Where the code is
+
+| Part | File |
+|---|---|
+| Endpoints | `app/Http/Controllers/Api/AuthController.php` (register, login, logout, user) |
+| Validation | `app/Http/Requests/RegisterRequest.php`, `LoginRequest.php` |
+| Login rate limit | `app/Providers/AppServiceProvider.php` |
+| Routes | `routes/api.php` (`/api/auth/*`) |
+| CSRF handling in the browser | `resources/js/lib/api.ts` (`apiSend`) |
+| Hooks: current user, login, register, logout, safe redirects | `resources/js/lib/auth.ts` |
+| Pages | `resources/js/pages/auth/` (login, register, account) |
+| Header and menu entries | `resources/js/components/layout/AccountLinks.tsx`, `MobileMenu.tsx` |
+| Tests | `tests/Feature/Api/AuthTest.php` |
+
+## Security measures
+
+| Threat | Measure |
+|---|---|
+| Stolen tokens (XSS) | No tokens in JavaScript. The session cookie is `HttpOnly`; nothing is kept in `localStorage`/`sessionStorage` |
+| Cross-site request forgery | Every state-changing request needs the `X-XSRF-TOKEN` header, whose value only our own pages can read from the cookie; otherwise 419. Plus `SameSite=Lax` cookies |
+| Session fixation | The session id is regenerated after login and registration |
+| Using a session after logout | Logout invalidates the session on the server. A copied old cookie no longer works (verified) |
+| Password guessing | 5 login attempts per minute per email + IP, and 20 per minute per IP (429) |
+| Account probing | Login gives the same answer for "no such email" and "wrong password" |
+| Password storage | bcrypt (12 rounds) via the model's `hashed` cast. Passwords are never returned or logged |
+| Weak passwords | At least 8 characters with letters and numbers. At most 72, because bcrypt ignores anything beyond 72 bytes; such passwords are rejected rather than silently cut |
+| Duplicate accounts | Emails are trimmed and lower-cased before validation and storage |
+| Open redirects | `?redirect=` after login only accepts same-site paths (`/…`, not `//…` or `https://…`) |
+| Data exposure | Responses contain only name, email and member-since date. Never ids or the password hash |
+| Cookies over plain HTTP | **Production must set `SESSION_SECURE_COOKIE=true`** (HTTPS only). Local development uses plain HTTP, so it's off there |
+
+**Known trade-off:** registration says "An account with this email already exists", which shows that an address is
+registered. That's normal for shops and much more helpful to users. Login itself reveals nothing, and registration is
+limited to 10 requests per minute per IP.
+
+## Verification
+
+- **`tests/Feature/Api/AuthTest.php` (14 tests):**
+  - registration, including validation, case-insensitive emails and that the password is never returned;
+  - login, including a new session id, identical errors for unknown emails and wrong passwords, and the rate limit;
+  - the current user, and logout.
+- **Over real HTTP against the running app**, because Laravel turns CSRF checks off in automated tests:
+  - login without the CSRF header → **419**;
+  - the cookie flags (`HttpOnly`, `SameSite=Lax`);
+  - after logout the user is `null`, and **replaying the old session cookie gets nothing**.
+- **In the browser** (desktop and mobile):
+  - register, then account page, reload (still signed in), log out, a wrong password, then login;
+  - field errors linked to their inputs, the password toggle and autocomplete hints;
+  - 16 px inputs and 44 px targets on mobile, and no layout shift while the session is checked.
+
+## Not included (yet)
+
+Email verification, password reset and "remember me". Order history will appear on the account page with checkout.
