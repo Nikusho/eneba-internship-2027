@@ -19,6 +19,11 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Same-origin SPA: authenticate API requests with the session cookie (Sanctum).
         $middleware->statefulApi();
+
+        // Behind Render's load balancer, which terminates HTTPS: trust its X-Forwarded-* headers so Laravel
+        // sees the real scheme (secure cookies, https:// URLs) and the real client IP (rate limits).
+        // The app is only reachable through that proxy, so trusting it is safe.
+        $middleware->trustProxies(at: '*');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

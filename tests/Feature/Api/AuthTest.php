@@ -123,6 +123,22 @@ class AuthTest extends TestCase
         $this->assertGuest('web');
     }
 
+    public function test_spoofed_forwarded_ips_cannot_reset_the_login_limit(): void
+    {
+        // The app trusts proxy headers (Render's load balancer), so the limit must not depend on the IP.
+        $this->user();
+        for ($i = 0; $i < 5; $i++) {
+            $this->withHeader('X-Forwarded-For', "203.0.113.{$i}")
+                ->postJson('/api/auth/login', ['email' => 'ana@example.test', 'password' => "wrong-{$i}"])
+                ->assertStatus(422);
+        }
+
+        $this->withHeader('X-Forwarded-For', '198.51.100.77')
+            ->postJson('/api/auth/login', ['email' => 'ana@example.test', 'password' => self::PASSWORD])
+            ->assertStatus(429);
+        $this->assertGuest('web');
+    }
+
     // ---- current user and logout --------------------------------------------------------------
 
     public function test_current_user_is_null_for_guests(): void

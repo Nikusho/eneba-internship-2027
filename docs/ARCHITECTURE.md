@@ -237,7 +237,7 @@ The SPA fetches `/home`, then each block's `endpoint` separately and in parallel
 |---|---|---|
 | GET | `/sanctum/csrf-cookie` | Sets the CSRF cookie before sign-in or registration |
 | POST | `/auth/register` | Name, email, password. Signs the user in. Rate-limited (10/min per IP). |
-| POST | `/auth/login` | Rate-limited (5/min per email + IP, 20/min per IP) |
+| POST | `/auth/login` | Rate-limited (5/min per account, 20/min per IP) |
 | POST | `/auth/logout` | |
 | GET | `/auth/user` | Current user, or `{ "data": null }` for guests (implemented; see `docs/AUTH.md`) |
 

@@ -23,7 +23,7 @@ Browser (React)                                   Laravel
 
 2. POST /api/auth/login                           • checks X-XSRF-TOKEN header == session's token
    X-XSRF-TOKEN: <value of XSRF-TOKEN cookie>      (else 419: CSRF protection)
-   { email, password }                ─────────►  • rate limit: 5/min per email+IP, 20/min per IP
+   { email, password }                ─────────►  • rate limit: 5/min per account, 20/min per IP
                                                   • email lower-cased; password checked against bcrypt hash
                                                   • success → session id regenerated (anti-fixation),
                                                     user id stored in the session
@@ -62,7 +62,7 @@ password, signs them in and regenerates the session.
 | Cross-site request forgery | Every state-changing request needs the `X-XSRF-TOKEN` header, whose value only our own pages can read from the cookie; otherwise 419. Plus `SameSite=Lax` cookies |
 | Session fixation | The session id is regenerated after login and registration |
 | Using a session after logout | Logout invalidates the session on the server. A copied old cookie no longer works (verified) |
-| Password guessing | 5 login attempts per minute per email + IP, and 20 per minute per IP (429) |
+| Password guessing | 5 login attempts per minute **per account** (any IP, so spoofed proxy headers can't reset it), and 20 per minute per IP (429) |
 | Account probing | Login gives the same answer for "no such email" and "wrong password" |
 | Password storage | bcrypt (12 rounds) via the model's `hashed` cast. Passwords are never returned or logged |
 | Weak passwords | At least 8 characters with letters and numbers. At most 72, because bcrypt ignores anything beyond 72 bytes; such passwords are rejected rather than silently cut |

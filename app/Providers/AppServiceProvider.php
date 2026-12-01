@@ -20,10 +20,11 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // Login: 5 attempts per minute for each email + IP pair (slows password guessing for one
-        // account), plus 20 per minute per IP (slows trying many accounts from one machine).
+        // Login: 5 attempts per minute per account (email), whatever the IP: behind a proxy the client IP
+        // can depend on forwarded headers, so the account limit must not include it. Plus 20 per minute
+        // per IP (slows trying many accounts from one machine).
         RateLimiter::for('login', fn (Request $request) => [
-            Limit::perMinute(5)->by(Str::lower((string) $request->input('email')).'|'.$request->ip()),
+            Limit::perMinute(5)->by('email:'.Str::lower(trim((string) $request->input('email')))),
             Limit::perMinute(20)->by('ip:'.$request->ip()),
         ]);
     }

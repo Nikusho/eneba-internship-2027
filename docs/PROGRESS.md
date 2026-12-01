@@ -23,8 +23,8 @@ Read this first when resuming. Details live in the linked docs.
 | Authentication: register, log in, log out, account page, header and mobile menu entries | ✅ Done (`docs/AUTH.md`) |
 | Cart, atomic checkout (simulated payment), demo key delivery, order history | ✅ Done (`docs/CHECKOUT.md`) |
 | Homepage: banners, platform shortcuts, best sellers, deals (each block loads independently) | ✅ Done (`docs/HOMEPAGE.md`) |
-| **Visual review of the homepage**, then Docker + Render deployment | ⏭️ **Next** |
-| Docker image + Render deployment (production) | ⏳ Not started |
+| Deployment prepared: Dockerfile, trusted proxies, production settings, guide (`docs/DEPLOYMENT.md`) | ✅ Done (not yet deployed) |
+| **GitHub repository and Render service** (owner steps), then production migrate/seed **with approval** | ⏭️ **Next** |
 | README, final transcript export, submission | ⏳ Day 7 |
 
 ## Commits
@@ -43,7 +43,9 @@ Read this first when resuming. Details live in the linked docs.
 | `4b108c6` | Store and product pages |
 | `5c7feb0` | Registration, login, logout and account page |
 | `f09fe46` | Cart, checkout and order history |
-| *(this commit)* | Homepage, description grammar, transcript personal-term redaction |
+| `0ddf3e3` | Homepage, description grammar, transcript personal-term redaction |
+| `2bf6426` | Homepage "See all" links served by the backend |
+| *(this commit)* | Dockerfile and production configuration for Render |
 
 ## Current architecture (summary)
 
