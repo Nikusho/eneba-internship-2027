@@ -68,9 +68,14 @@ refuses to write anywhere inside the repo.
 
 Besides the built-in rules (emails, secrets, database connection details), the export redacts any terms listed in
 `redact-terms.txt` in the export folder, outside the repository: names, usernames and similar. Put one term per
-line; matching is case-insensitive, and terms of up to 5 characters only match whole words. Matches become
-`[REDACTED-PERSONAL]`. The check against the original transcript still runs, so redaction can't hide a missing
-message.
+line; matching is case-insensitive, and terms of up to 5 characters only match whole words. A term directly after a
+text escape (`\n`, `\t`, `\r`, `\b`) or a terminal colour code also counts as a whole word, because transcripts often
+contain paths and command output in that form (`"\nName"`, `\x1b[22mName`). Matches become `[REDACTED-PERSONAL]`.
+The check against the original transcript still runs, so redaction can't hide a missing message.
+
+The list can also hold one-off values that aren't personal names but shouldn't be published, such as a local session
+token that appeared in command output. After each export, count every term in the Markdown, including inside other
+words, and review any match.
 
 ## Before submission
 

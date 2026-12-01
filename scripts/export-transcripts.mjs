@@ -68,15 +68,28 @@ const REDACTIONS = [
 /**
  * Personal terms (names, usernames…) from <out>/redact-terms.txt: one term per line, "#" for comments.
  * The file lives next to the exports, outside the repository, so the terms never reach Git.
- * Case-insensitive. Terms of up to 5 characters only match whole words ("Nika" not in "Veronika").
+ * Case-insensitive. Terms of up to 5 characters only match whole words ("Ana" not in "Banana").
+ * A plain \b boundary is not enough: in transcripts a term often follows a text escape ("\nName", "\bName" in
+ * a regex) or a terminal colour code ("\x1b[22mName"), whose last character is a letter. Those count as
+ * boundaries too.
  */
+const SHORT_TERM_BEFORE = String.raw`(?<=^|[^A-Za-z0-9]|\\[nrtb]|\x1b\[[0-9;]*m)`;
+const SHORT_TERM_AFTER = String.raw`(?![A-Za-z0-9])`;
+
 function loadPersonalTerms(outDir) {
   const file = path.join(outDir, "redact-terms.txt");
   if (!fs.existsSync(file)) return [];
+  return parsePersonalTerms(fs.readFileSync(file, "utf8"));
+}
+
+export function parsePersonalTerms(text) {
   const escape = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return fs.readFileSync(file, "utf8").split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith("#"))
+  return text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith("#"))
     .sort((a, b) => b.length - a.length) // longest first, so "name.surname" wins over "name"
-    .map((t) => [new RegExp(t.length <= 5 ? `\\b${escape(t)}\\b` : escape(t), "gi"), "[REDACTED-PERSONAL]"]);
+    .map((t) => [
+      new RegExp(t.length <= 5 ? SHORT_TERM_BEFORE + escape(t) + SHORT_TERM_AFTER : escape(t), "gi"),
+      "[REDACTED-PERSONAL]",
+    ]);
 }
 
 function makeRedactor(enabled, personalTerms = []) {
@@ -348,4 +361,5 @@ function main() {
   console.log("Review the Markdown for sensitive information before copying anything into the repository.");
 }
 
-main();
+// Run only when started directly (`node scripts/export-transcripts.mjs`), not when imported for a check.
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
