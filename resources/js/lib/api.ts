@@ -1,4 +1,4 @@
-/** Error shape returned by the API: { message, code, errors? } (see docs/ARCHITECTURE.md). */
+/** Error shape returned by the API: { message, code, errors? } (see docs/API.md). */
 export class ApiError extends Error {
     constructor(
         public readonly status: number,
@@ -13,11 +13,13 @@ export class ApiError extends Error {
 /**
  * Minimal JSON fetch wrapper for the same-origin Laravel API.
  * Cookies are sent automatically because the SPA and API share one origin.
+ * Pass TanStack Query's `signal` so superseded requests are cancelled.
  */
-export async function apiGet<T>(path: string): Promise<T> {
+export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
     const response = await fetch(`/api${path}`, {
         headers: { Accept: 'application/json' },
         credentials: 'same-origin',
+        signal,
     });
 
     const body: unknown = await response.json().catch(() => null);

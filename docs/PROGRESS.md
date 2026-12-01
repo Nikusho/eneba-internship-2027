@@ -15,8 +15,10 @@ Read this first when resuming. Details live in the linked docs.
 | Marketplace schema with database-enforced inventory rules | ✅ Done, migrated on development and test |
 | Demo seed data (repeatable) | ✅ Done, seeded on development |
 | Catalog API: listing, filters, product page, search suggestions | ✅ Done (`docs/API.md`) |
-| **Brand Book review → visual design requirements** | ⏭️ **Next** |
-| Frontend: store, product page, search | ⏳ After the design review |
+| Visual design requirements | ✅ Done: measured from eneba.com, approved (`docs/DESIGN.md`) |
+| Frontend foundation: tokens, Metropolis, app shell, header, navigation, footer | ✅ Done (day 3) |
+| Global search with suggestions (debounce, keyboard, loading/empty/error states) | ✅ Done (day 3) |
+| **Store page, then product page** | ⏭️ **Next**, after the visual review of the shell |
 | Auth, cart, checkout, order history | ⏳ Not started (API designed in `docs/ARCHITECTURE.md` §3–4) |
 | Homepage blocks (API + UI) | ⏳ Not started (tables and seed data exist) |
 | Docker image + Render deployment (production) | ⏳ Not started |

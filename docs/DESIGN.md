@@ -69,8 +69,8 @@ These widths match Tailwind's default `md` (768 px) and `lg` (1024 px) breakpoin
 
 ## 3. Design tokens
 
-Defined once in `resources/css/app.css` (Tailwind v4 `@theme`). Components use only these tokens, never raw hex
-values.
+Defined once in `resources/css/app.css` (Tailwind v4 `@theme`). Tailwind's default palette is switched off, so
+components can only use these tokens. Text colours are named `fg-*` (giving classes like `text-fg-muted`).
 
 ### Colour
 
@@ -96,9 +96,9 @@ Accents and text:
 | `positive` | `#84e916` | Discount percentage ("-62%"), savings |
 | `region` | `#23c299` | Region label on cards ("GLOBAL"), "Instant delivery". **Not on `surface-raised`** (see contrast) |
 | `highlight` | `#63e3c2` | Chips and borders (e.g. "Best price"), and region text on `surface-raised` |
-| `text` | `#ffffff` | Primary text |
-| `text-secondary` | `#c8bae6` (white 70 % over page) | Secondary text, breadcrumbs, counts |
-| `text-muted` | `#b3aac9` | "From", old prices, placeholders. **Not on `surface-raised`** |
+| `fg` | `#ffffff` | Primary text |
+| `fg-secondary` | `#c8bae6` (white 70 % over page) | Secondary text, breadcrumbs, counts |
+| `fg-muted` | `#b3aac9` | "From", old prices, placeholders. **Not on `surface-raised`** |
 | `danger` | `#eb002e` | Errors |
 | `border` | `#ffffff` | 1 px outlines (search, outlined buttons) |
 
@@ -108,8 +108,8 @@ Every text colour above was checked against every surface:
 
 - **White:** 8.2–18.9:1 on every surface (AAA).
 - **`accent`, `positive`, `highlight`:** ≥ 5.2:1 everywhere (AA or better).
-- **`text-muted` and `region`:** 4.65–8.6:1 on all surfaces **except `surface-raised`, where they drop to
-  3.6–3.7:1**, which is below AA for small text. **Rule:** on `surface-raised`, use `text`, `text-secondary` (4.56:1)
+- **`fg-muted` and `region`:** 4.65–8.6:1 on all surfaces **except `surface-raised`, where they drop to
+  3.6–3.7:1**, which is below AA for small text. **Rule:** on `surface-raised`, use `fg`, `fg-secondary` (4.56:1)
   or `highlight` (5.21:1).
 - **Black on `accent`:** 14.4:1. **The `accent` focus ring** contrasts 7.3:1 with the page and 11.9:1 with cards.
 
