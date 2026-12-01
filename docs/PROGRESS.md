@@ -1,31 +1,31 @@
 # Progress
 
-Checkpoint on **day 3 (2 December 2026)**, after the homepage. Deadline: **7 December 2026** (internal target 6 December).
-Read this first when resuming. Details live in the linked docs.
+Checkpoint at the **end of day 3 (2 December 2026)**, after the first production release. Deadline: **7 December 2026**
+(internal target 6 December). Read this first when resuming. Details live in the linked docs.
 
 ## Where we are
+
+**The marketplace is live** at <https://eneba-internship-2027.onrender.com> (Render, Frankfurt, free tier), built from
+release tag **`v0.1.0`** (commit `2bf8f4c`). The code is on GitHub at `Nikusho/eneba-internship-2027` (private for now).
 
 | Area | Status |
 |---|---|
 | Transcript workflow | ✅ Done (`docs/TRANSCRIPTS.md`) |
 | Requirements, decisions, architecture | ✅ Done (`docs/REQUIREMENTS.md`, `docs/ARCHITECTURE.md`) |
 | Laravel 13 + React/TypeScript scaffold (same origin) | ✅ Done |
-| Neon PostgreSQL: development and test branches, `pg_trgm` + `unaccent` | ✅ Done (production branch exists, **untouched**) |
+| Neon PostgreSQL: development, test and production branches, `pg_trgm` + `unaccent` | ✅ Done |
 | Test isolation and database safety guard | ✅ Done (`docs/TESTING.md`) |
-| Marketplace schema with database-enforced inventory rules | ✅ Done, migrated on development and test |
-| Demo seed data (repeatable) | ✅ Done, seeded on development |
+| Marketplace schema with database-enforced inventory rules | ✅ Done, migrated on development, test **and production** |
+| Demo seed data (repeatable) | ✅ Done, seeded on development **and production** |
 | Catalog API: listing, filters, product page, search suggestions | ✅ Done (`docs/API.md`) |
 | Visual design requirements | ✅ Done: measured from eneba.com, approved (`docs/DESIGN.md`) |
-| Frontend foundation: tokens, Metropolis, app shell, header, navigation, footer | ✅ Done |
-| Global search with suggestions (debounce, keyboard, loading/empty/error states) | ✅ Done |
-| Store page: filters, sorting, pagination, search results, URL state, loading/empty/error states | ✅ Done |
-| Product page: best offer, seller comparison, platform/region facts, responsive | ✅ Done |
-| Authentication: register, log in, log out, account page, header and mobile menu entries | ✅ Done (`docs/AUTH.md`) |
+| Frontend foundation, global search, store page, product page | ✅ Done |
+| Authentication: register, log in, log out, account page | ✅ Done (`docs/AUTH.md`) |
 | Cart, atomic checkout (simulated payment), demo key delivery, order history | ✅ Done (`docs/CHECKOUT.md`) |
-| Homepage: banners, platform shortcuts, best sellers, deals (each block loads independently) | ✅ Done (`docs/HOMEPAGE.md`) |
-| Deployment prepared: Dockerfile, trusted proxies, production settings, guide (`docs/DEPLOYMENT.md`) | ✅ Done (not yet deployed) |
-| **GitHub repository and Render service** (owner steps), then production migrate/seed **with approval** | ⏭️ **Next** |
-| README, final transcript export, submission | ⏳ Day 7 |
+| Homepage: banners, platform shortcuts, best sellers, deals; independent blocks; "See all" links from the backend | ✅ Done (`docs/HOMEPAGE.md`) |
+| Deployment: Dockerfile, trusted proxies, production settings, GitHub, Render, production database | ✅ **Done and verified** (`docs/DEPLOYMENT.md`) |
+| **Visual and catalog improvements** (planned below) | ⏭️ **Next (day 4)** |
+| README, final transcript export, reviewer access, submission | ⏳ Days 5–6 |
 
 ## Commits
 
@@ -45,50 +45,78 @@ Read this first when resuming. Details live in the linked docs.
 | `f09fe46` | Cart, checkout and order history |
 | `0ddf3e3` | Homepage, description grammar, transcript personal-term redaction |
 | `2bf6426` | Homepage "See all" links served by the backend |
-| *(this commit)* | Dockerfile and production configuration for Render |
+| `2bf8f4c` | Dockerfile and production configuration for Render — **tag `v0.1.0`, first production release** |
+| *(this commit)* | Day 3 checkpoint |
+
+## Today (day 3): deployment
+
+**Prepared:**
+- **Multi-stage Dockerfile:** Node 24 builds the frontend; a pinned PHP 8.5 + nginx image (`serversideup/php`) runs
+  Laravel as `www-data` on port 8080. On start it rebuilds Laravel's caches; it **never migrates automatically**.
+- `.dockerignore` keeps `.env` files, Git history, tests, docs and transcripts out of the image.
+- **Trusted proxies,** so Laravel sees HTTPS behind Render's load balancer (secure cookies work).
+- **Login rate limit keyed per account.** Trusting proxy headers would otherwise have let a spoofed `X-Forwarded-For`
+  reset it. A new test fails against the old key and passes with the fix.
+- **Homepage "See all" links served by the backend** (block settings, same-site paths only).
+
+**Published, each step with the owner's approval:**
+1. **GitHub:** pushed `main` to a private repository after a full history scan (no credentials, `.env` files,
+   transcripts or personal terms in any of the 15 commits; every commit uses the GitHub noreply address).
+2. **Render:** Docker web service, Frankfurt, Free; environment variables entered only in the Render dashboard;
+   health check `/up`.
+3. **Production database (Neon production branch):**
+   - **Verified first, read-only:** the settings file was `.env.production`; no config cache or overriding environment
+     variables; a different host and Neon branch from development and test; TLS required; empty schema; the session
+     was read-only.
+   - **Migrated:** the schema fingerprint matches development and test exactly (`086ed14c816f1e14`, and a stricter one
+     including every column and extension version).
+   - **Seeded:** 38 products (37 listed), 5 sellers, 107 offers, 787 keys, 17 demo orders, 5 `@example.test` users,
+     homepage blocks and banners.
+   - `.env.production` was **deleted** afterwards; the credentials exist only in Render and Neon.
+
+**Production testing:**
+
+| Check | Result |
+|---|---|
+| `/up`, `/api/health` | ✅ 200; production environment, database ok, both extensions installed |
+| Catalog, filters, product page, homepage blocks | ✅ Same behaviour as development |
+| Search (exact, typos, accents, no match) | ✅ Identical results to development for every query |
+| Error responses | ✅ No stack traces or server paths (`APP_DEBUG=false`) |
+| Cookies and transport | ✅ Session cookie `Secure; HttpOnly; SameSite=Lax`; HSTS enabled |
+| **Manual end-to-end test by the owner** | ✅ Registration, search, checkout, key delivery and order history all work |
 
 ## Current architecture (summary)
 
 - **One Laravel 13 app** (PHP 8.5) serves the React 19 + TypeScript SPA (`resources/js`, Vite, Tailwind 4) and the REST
   API (`/api`) from the **same origin**.
 - **PostgreSQL 18 on Neon** (AWS eu-central-1, Frankfurt), with separate branches:
-  - **development:** local Herd, `.env`
-  - **test:** automated tests, `.env.testing`
-  - **production:** Render later, untouched
-- **Local:** Laravel Herd serves `http://eneba-internship-2027.test`. Herd also runs `php artisan dev` (including Vite).
+
+  | Branch | Used by | Settings |
+  |---|---|---|
+  | development | local Herd | `.env` |
+  | test | automated tests | `.env.testing` |
+  | production | Render | Render dashboard only |
+
+- **Local:** Laravel Herd serves `http://eneba-internship-2027.test` and runs `php artisan dev` (including Vite).
   Sessions and cache use files locally and the database in production.
-- **Data model** (`docs/ARCHITECTURE.md` §2):
-  - A product is one edition (game + platform + region).
-  - Offers belong to fictional sellers.
-  - Inventory is one row per fictional key; stock = available keys.
-  - Orders are only created paid, by one atomic checkout.
-  - All money is integer cents.
-- **Rules PostgreSQL itself enforces:**
-  - CHECK constraints on money and key state;
-  - a composite foreign key (a sold key belongs to an order item of the same offer);
-  - unique key codes;
-  - RESTRICT deletes;
-  - every foreign key indexed.
-- **Search:** normalised titles; a word-prefix match or `pg_trgm word_similarity ≥ 0.55`, a threshold measured on the
-  catalog.
-- **Auth** (`docs/AUTH.md`):
-  - Sanctum cookie sessions (`HttpOnly`) with CSRF protection;
-  - the session is regenerated on login and invalidated on logout;
-  - rate limits and generic login errors.
-- **Checkout** (`docs/CHECKOUT.md`):
-  - the cart lives in the browser and the server re-prices it;
-  - one transaction with `expected_total_cents` (no outdated prices), `FOR UPDATE SKIP LOCKED` (no key sold twice) and
-    an idempotency key backed by a unique constraint (no duplicate orders);
-  - payment is simulated.
-- **Frontend** (`docs/DESIGN.md`):
-  - design tokens measured from eneba.com;
-  - Metropolis and Lucide;
-  - our own components and placeholder covers;
-  - an error boundary instead of blank pages.
+- **Production:** one Docker container on Render (Frankfurt, free tier). Pushing to `main` **redeploys automatically**.
+- **Data model** (`docs/ARCHITECTURE.md` §2): a product is one edition (game + platform + region); offers belong to
+  fictional sellers; inventory is one row per fictional key; orders are only created paid; money is integer cents.
+- **Rules PostgreSQL enforces:** CHECK constraints, a composite foreign key (a sold key belongs to an order item of the
+  same offer), unique key codes, RESTRICT deletes, every foreign key indexed.
+- **Search:** normalised titles; a word-prefix match or `pg_trgm word_similarity ≥ 0.55`.
+- **Auth** (`docs/AUTH.md`): Sanctum cookie sessions with CSRF protection, session regeneration, per-account and per-IP
+  rate limits, generic login errors.
+- **Checkout** (`docs/CHECKOUT.md`): one transaction with `expected_total_cents`, `FOR UPDATE SKIP LOCKED` and an
+  idempotency key backed by a unique constraint; payment is simulated.
+- **Frontend** (`docs/DESIGN.md`): tokens measured from eneba.com, Metropolis and Lucide, our own components and
+  placeholder covers, an error boundary.
 
 ## Test results
 
-**PHP: 126 tests, 6,282 assertions, all passing** against the Neon test branch (a full run takes about 5–8 minutes).
+**PHP: 128 tests.** The last full run passed 126 tests (6,282 assertions) against the Neon test branch. The two tests
+added since then pass in their suites: `HomeTest` (9) for same-site "See all" links, and `AuthTest` (15) for spoofed
+forwarded IPs. A full run takes about 5–8 minutes; **run it first thing on day 4.**
 
 | Suite | Covers |
 |---|---|
@@ -97,72 +125,65 @@ Read this first when resuming. Details live in the linked docs.
 | `Feature/Database/DemoSeederTest` (4) | Data variety, demo-order consistency, re-runs change nothing |
 | `Feature/Api/CatalogApiTest` (15) | Filters, sorting, pagination, product page, 404s, validation, key-code exposure, N+1 guard |
 | `Feature/Api/SearchTest` (23) | Partial names, misspellings, accents and case, near misses, search with filters |
-| `Feature/Api/AuthTest` (14) | Register, validation, login, rate limit, generic errors, current user, logout |
+| `Feature/Api/AuthTest` (15) | Register, validation, login, rate limits (including spoofed IPs), generic errors, current user, logout |
 | `Feature/Api/CheckoutTest` (19) | Quote, paid order and key delivery, stale prices, stock, no double sale, idempotency, declined payment, order ownership |
 | `Feature/Api/CheckoutConcurrencyTest` (1) | Two real database sessions: SKIP LOCKED never shares or waits for a locked key |
-| `Feature/Api/HomeTest` (8) | Layout and its endpoints, block order and visibility, banner schedule, best sellers with all-time fallback, deals |
-| `Unit/SeedDescriptionTest` (6) | Description grammar ("an action…", "an RPG…") for every demo product |
+| `Feature/Api/HomeTest` (9) | Layout and its endpoints, block order and visibility, banner schedule, best sellers, deals, same-site "See all" links |
+| `Unit/SeedDescriptionTest` (6) | Description grammar for every demo product |
 | Examples (2) | App boots, SPA route |
 
-**Browser checks** (headless Edge, real keyboard and mouse, desktop 1440 px and mobile 390 px):
-
-| Area | Checks |
-|---|---|
-| Shell and search | 30 + 21 |
-| Store and product | 40 + 27 |
-| Auth | 22 + 24 |
-| Cart and checkout | 25 + 26 |
-| Homepage (desktop + tablet + mobile) | 22 + 20 + 21 |
-
-All pass with no unexpected console errors. Layout shift is ≤ 0.03 on every page. The header's touch targets are
-44 px from 320 to 430 px wide.
-
-**Live parallel HTTP checks** against the running app: double click → 1 order; stale price → 409; 8 simultaneous
-checkouts for 3 keys → exactly 3 sales. The browser check scripts live outside the repository (in the session
-scratchpad).
+**Browser checks** (headless Edge, desktop 1440 px, tablet and mobile 390 px): shell and search, store and product,
+auth, cart and checkout, homepage. All pass with no unexpected console errors; the auth, shell and store suites were
+re-run after the deployment changes. The scripts live outside the repository (session scratchpad).
 
 ## Important decisions
 
-All are recorded in `docs/REQUIREMENTS.md` (D1–D11), `docs/ARCHITECTURE.md`, `docs/DESIGN.md`, `docs/AUTH.md` and
-`docs/CHECKOUT.md`. The key ones:
+All are recorded in `docs/REQUIREMENTS.md` (D1–D11), `docs/ARCHITECTURE.md`, `docs/DESIGN.md`, `docs/AUTH.md`,
+`docs/CHECKOUT.md` and `docs/DEPLOYMENT.md`. The key ones:
 
-1. **Depth over breadth.** The priorities are checkout reliability, search quality and visual fidelity. The
-   architecture stays understandable.
+1. **Depth over breadth.** Checkout reliability, search quality and visual fidelity; an understandable architecture.
 2. **Single repository, same origin.** No CORS, and secure cookie sessions.
-3. **Checkout is one simulated payment action** inside one transaction, with server pricing, key locking and an
-   idempotency key.
-4. **Product `title` is the game or edition name only.** Platform and region are separate fields.
-5. **Placeholder images.** No Eneba or third-party assets. Our own wordmark, with "demo" tags and a notice.
-6. **Credentials live only in `.env` / `.env.testing`.** Test output is filtered, because Laravel's database errors
-   include the host.
+3. **Checkout is one simulated payment action** inside one transaction.
+4. **Placeholder images.** No Eneba or third-party assets; our own wordmark, "demo" tags and a notice.
+5. **Credentials never in Git or chat.** Test output is filtered, because Laravel's database errors include the host.
+6. **Production changes need explicit approval:** pushing, deploying, migrating and seeding. The container never
+   migrates on its own.
+
+## Plan for day 4: visual and catalog improvements
+
+Agreed scope. **Each item must work end to end:** no placeholder buttons or decorative features without a function.
+
+| Item | Scope | Notes |
+|---|---|---|
+| **Seller profiles** | A seller page (`/sellers/{slug}`): name, rating, sales count, member since, their offers; seller names on product pages link to it | Needs an API endpoint and possibly new seller columns: **a migration means a production migration, with approval** |
+| **Product images** | Real cover art instead of the generated placeholders | **Licensing:** no Eneba or publisher assets unless clearly licensed. Options: generated artwork, or openly licensed images with attribution. Decide first. Keep `cover_image_url` nullable with the placeholder as fallback; fixed aspect ratio so there's no layout shift |
+| **Promotional banners** | Richer homepage banners closer to Eneba's hero carousel (artwork, call to action, slide controls, autoplay that pauses on hover/focus and respects reduced motion) | Banner content stays in the database (`banners` table), so the homepage stays backend-driven |
+| **Product card hover actions** | On hover/focus: quick "Add to cart" (cheapest offer) and "View offers" | Must work with the keyboard and on touch (no hover-only actions); reuse the existing cart logic |
+| **Favicon and app icons** | Our own icon (not Eneba's), `apple-touch-icon`, theme colour | |
+| **Other UI polish** | Spacing and typography review against `docs/DESIGN.md`, loading skeletons, empty states, mobile details | Re-run the browser suites after each change |
+
+**Order:** decide the image licensing approach → product images → product card hover actions → banners → seller
+profiles → favicon and polish. Commit after each item; push and redeploy only with approval.
 
 ## Remaining assignment requirements
 
-- **Deployment:**
-  - Dockerfile;
-  - Render web service in Frankfurt;
-  - production Neon branch: migrate and seed (**the first time production is touched, and only with approval**);
-  - `SESSION_SECURE_COOKIE=true`, database sessions and `APP_DEBUG=false` in production;
-  - `/api/health` as the health check;
-  - end-to-end check on the public URL.
-- **Deliverables:** README (setup, architecture, scope decisions, limitations), public GitHub repository, public URL,
-  exported and reviewed transcripts.
+- **README:** setup, architecture, scope decisions and limitations, AI usage, how to run the tests.
+- **Reviewer access:** make the GitHub repository public or invite reviewers.
+- **Transcripts:** final export, owner review, then decide how to submit them (they stay private until then).
+- **Submission** before 7 December, after waking the Render service so reviewers don't wait.
 
 **Small open items:**
-- **Leftover check data in development** (safe to leave; it's demo data):
-  - inactive "Checkout Race Check" fixture products;
-  - `e2e-…@example.test` users with orders. The database correctly refuses to delete delivered keys and order history.
-
-## Next step: deployment
-
-1. Visual review of the homepage.
-2. Dockerfile and Render web service (Frankfurt); production Neon branch migrated and seeded, **with approval**.
-3. End-to-end check on the public URL, the README, the final transcript export and submission.
+- Leftover check data in development (safe to leave): inactive "Checkout Race Check" fixture products and
+  `e2e-…@example.test` users with orders.
+- Free tier: Render sleeps after about 15 minutes idle (first request 30–60 s); Neon pauses idle compute.
 
 ## Resuming safely
 
 - Start Claude Code **from the repository root** so the session is saved with the others (`docs/TRANSCRIPTS.md`).
 - Herd must be running: check `http://eneba-internship-2027.test/api/health`.
-- Run `php artisan test` before changing anything. Expect 112 passing tests.
+- Run `php artisan test` before changing anything. Expect **128** passing tests.
+- Check the live site: `https://eneba-internship-2027.onrender.com/api/health`.
 - Never paste connection strings into chat. Filter database test output (see `docs/TESTING.md`).
+- **Production database:** only with explicit approval. Recreate `.env.production` (gitignored) for the approved step,
+  verify the branch read-only first (`docs/DEPLOYMENT.md`), and delete it afterwards.
 - Export transcripts at the end of each day: `node scripts/export-transcripts.mjs`.

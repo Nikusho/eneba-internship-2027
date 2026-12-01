@@ -89,16 +89,42 @@ Paste it **only** into the two places below, and never into chat or code:
 
 ## Step 5: Migrate and seed production *(after explicit approval)*
 
-Run from this machine, using the gitignored `.env.production` (which holds only `APP_ENV=production`,
-`DB_CONNECTION=pgsql` and `DB_URL=<production>`):
+Run from this machine. The owner creates the gitignored `.env.production`; it is never shown in chat:
 
-```sh
-php artisan migrate --env=production --force   # creates the schema, including pg_trgm and unaccent
-php artisan db:seed --env=production --force   # demo catalog, homepage, demo orders (repeatable)
+```env
+APP_ENV=production
+APP_DEBUG=false
+DB_CONNECTION=pgsql
+DB_URL=<Neon production direct connection string, the same as in Render>
+CACHE_STORE=array
+SESSION_DRIVER=array
+LOG_CHANNEL=single
 ```
+
+(`array` cache and sessions, so the commands don't depend on tables that may not exist yet. No `APP_KEY` is needed.)
+
+1. **Verify the branch first, read-only.** In a session set to `READ ONLY`, confirm:
+   - Laravel loads `.env.production`;
+   - there is no `bootstrap/cache/config.php` (a cached config ignores `--env`);
+   - no environment variable overrides `DB_*`/`APP_*`;
+   - the host and Neon branch differ from development and test;
+   - TLS is required;
+   - the schema is in the expected state.
+
+   **Don't use `migrate --pretend` for this:** on a fresh database it creates the `migrations` table.
+2. **Migrate and seed, each with explicit approval:**
+   ```sh
+   php artisan migrate --env=production --force   # creates the schema, including pg_trgm and unaccent
+   php artisan db:seed --env=production --force   # demo catalog, homepage, demo orders (repeatable)
+   ```
+3. **Verify:** the schema fingerprint equals development and test, and the row counts match the seed.
+4. **Delete `.env.production`.** Recreate it only for the next approved production step.
 
 Both commands are safe to run again: migrations only apply what's missing, and seeding is repeatable
 (`docs/ARCHITECTURE.md`, "Demo data").
+
+**First release (2 December 2026):** migrated and seeded this way. The production schema fingerprint matched
+development and test (`086ed14c816f1e14`).
 
 ## Step 6: End-to-end check on the public URL *(together)*
 
