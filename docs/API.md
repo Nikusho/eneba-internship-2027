@@ -175,6 +175,9 @@ offers come last.
     "region": { "name": "Global", "code": "GLOBAL", "slug": "global" },
     "genres": [{ "name": "Action", "slug": "action" }],
     "works_on": [{ "name": "Windows", "slug": "windows" }],
+    "features": ["…"],
+    "system_requirements": { "windows": { "minimum": { "os": "…", "processor": "…", "memory": "…", "graphics": "…", "directx": null, "storage": "…", "notes": null }, "recommended": null } },
+    "console_details": [],
     "publisher": "Bandai Namco Entertainment",
     "developer": "FromSoftware",
     "release_date": "2022-02-25",
@@ -202,6 +205,11 @@ offers come last.
 The offer `id` is what the cart and checkout use. An unknown or delisted slug returns `404` / `not_found`.
 
 `works_on` lists the verified devices of this edition, PC systems first, or `[]` (`docs/COMPATIBILITY.md`).
+
+`description` has paragraphs separated by a blank line. `features` lists gameplay features. `system_requirements`
+has a key per listed PC platform (`windows`, `macos`, `linux`, in that order), each with `minimum` and `recommended`
+(`null` when the store lists none, unlisted values `null`); it is `{}` for console editions, which have
+`console_details: [{ label, value }]` instead (`docs/PRODUCT_DETAILS.md`).
 
 ## `GET /api/search/suggest?q=`
 

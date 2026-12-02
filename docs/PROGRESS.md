@@ -29,6 +29,7 @@ release tag **`v0.1.0`** (commit `2bf8f4c`). The code is on GitHub at `Nikusho/e
 | Wishlist: hearts on covers and the product page, header counter, `/wishlist` page, saved per account | ✅ **Done locally (day 4)**, not pushed. **Needs a production migration** (`wishlist_items`) with approval (`docs/WISHLIST.md`) |
 | Responsive header fix: no logo/search overlap at 1024–1180 px; overflowing nav links hidden whole and listed in Categories | ✅ **Done locally (day 4)**, not pushed (`docs/DESIGN.md` Header) |
 | Product page: "Works on:" (verified devices per edition, from `devices` / `product_device`, sources in `docs/COMPATIBILITY.md`); publisher, developer, release date and genres once, in About, with genre links; activation facts stacked beside the cover under the title (like the reference) | ✅ **Done locally (day 4)**, not pushed. Needs a production migration and `compatibility:sync`, with approval |
+| Product details: original descriptions and features with Read more / Read less, System requirements (PC tabs for Windows / macOS / Linux, or console facts), all verified against official store pages and documented | ✅ **Done locally (day 5)**, not pushed. Needs a production migration and `catalog:sync-details`, with approval (`docs/PRODUCT_DETAILS.md`) |
 | Favicon and browser branding: our marketplace mark as SVG icon (pixel-grid M, legible at 16 px), ICO (16/32/48) and 180 px Apple touch icon; theme colour | ✅ **Done locally (day 4)**, not pushed. No migration (`docs/DESIGN.md` §7) |
 | Buy now on every offer (express checkout of that seller's offer; the cart is untouched), redesigned offer rows, compact seller profile bar | ✅ **Done locally (day 4)**, not pushed. No migration (`docs/CHECKOUT.md` § Buy now) |
 | Seller profiles: `/sellers/{slug}` with avatar, rating, verified, member since, about, completed sales (from paid orders), offer counts; the store catalog scoped to the seller (their prices, stock, offers, faceted counts); seller links on product pages | ✅ **Done locally (day 4)**, not pushed. **Needs a production migration** (`sellers` columns) and `db:seed --class=SellerProfileSeeder` for the new seller data (only seller columns), with approval (`docs/SELLERS.md`) |
@@ -126,7 +127,7 @@ release tag **`v0.1.0`** (commit `2bf8f4c`). The code is on GitHub at `Nikusho/e
 
 ## Test results
 
-**PHP: 257 tests.** The last full run (day 4, after the favicon) passed all 257 tests (7,868 assertions) against the
+**PHP: 263 tests.** The last full run (day 5, after product details) passed all 263 tests (8,527 assertions) against the
 Neon test branch. A full run takes about 15 minutes.
 
 | Suite | Covers |
@@ -144,6 +145,7 @@ Neon test branch. A full run takes about 15 minutes.
 | `Feature/Api/WishlistTest` (11) | Guests 401, save/list/remove, card format, idempotency and no duplicate rows, unknown and delisted products, account isolation, the 100-item limit, no N+1, user deletion |
 | `Feature/Api/WishlistConcurrencyTest` (1) | Two real database sessions: a simultaneous save waits for the user lock and can't pass the limit |
 | `Feature/BrandingTest` (2) | Icon links and theme colour on SPA routes; SVG palette, ICO sizes 16/32/48, Apple icon 180 × 180 |
+| `Feature/Api/ProductDetailsTest` (6) | Every product covered with unique descriptions and features, requirements only for PC stores on verified platforms, console details for consoles, API shape, null for unlisted values, Xbox Play Anywhere without PC requirements, targeted sync (dry run, corrections, nothing else touched), fixed queries |
 | `Feature/Api/CompatibilityTest` (8) | Compatibility data integrity and store consistency, API order, empty when unverified, sync re-runs and corrections, the targeted command touches only device tables, SellerProfileSeeder touches only seller fields, fixed queries |
 | `Feature/Api/BuyNowTest` (8) | Buy now charges the chosen seller's price even when another is cheaper, leaves the cart untouched (also with the same offer in it), a cart checkout still clears lines, exactly one item and a valid quantity, login required, changed price and short stock refused, repeated key → same order |
 | `Feature/Api/SellerTest` (11) | Profile and calculated statistics, sales after a checkout, unknown seller, realistic reviews, the seller-scoped listing (their price, discount, stock, offer), exclusions, filters, sort, paging, scoped facets, product page links, one query |
@@ -164,7 +166,7 @@ errors. **Card actions (day 4, 36 checks):** hover and keyboard reveal (Tab orde
 the card never scrolls), text stays visible, no size or position change, animated 300 ms slide, instant under reduced
 motion, Add to cart adds the product page's best offer with no API request, View offers, cover and price clicks, out
 of stock, search results, homepage rails, no nested controls, phone icon button and row taps, touch tablet. The scripts
-live outside the repository (session scratchpad). **Wishlist (day 4, 51 checks):** see `docs/WISHLIST.md` § Tests. **Account cart (day 4, 31 checks):** see `docs/CHECKOUT.md` § Verification. **Homepage banners (day 4, 40 checks):** see `docs/HOMEPAGE.md` § Verification. **Favicon (day 4, 14 checks):** head tags on five routes (incl. an unknown URL), files served as images, decoded sizes, ICO entries, rendered 16 px pixels (dark M with an open V, bright diamond, transparent corners). **Product page layout, "Works on" and About (day 4, 47 checks):** see `docs/COMPATIBILITY.md` § Tests. **Buy now (day 4, 25 checks):** see `docs/CHECKOUT.md` § Buy now. **Seller profiles (day 4, 20 checks):** see `docs/SELLERS.md` § Tests. **Faceted counts (day 4, 18 checks):** every count matches the API with no filters, Steam, genres, a price range; own-group counts unchanged; zero options disabled; a count equals the results of clicking it; OR within a group; no duplicates; selected zero options stay usable and removable; stale counts never disable options while loading; price hint; native disabled inputs; phone drawer. **Header (day 4):** every 20 px from 320 to 1920 px, guest and signed in. **Discount filter (day 4, 28 checks):** options and counts match the API, each option against the URL, results and cards, back button, keyboard, "All products", chip, a shared URL with search, platform, sort and page, other filters, invalid and valid values on both sides, homepage links, the phone drawer.
+live outside the repository (session scratchpad). **Wishlist (day 4, 51 checks):** see `docs/WISHLIST.md` § Tests. **Account cart (day 4, 31 checks):** see `docs/CHECKOUT.md` § Verification. **Homepage banners (day 4, 40 checks):** see `docs/HOMEPAGE.md` § Verification. **Product details (day 5, 15 checks):** see `docs/PRODUCT_DETAILS.md` § Tests. **Favicon (day 4, 14 checks):** head tags on five routes (incl. an unknown URL), files served as images, decoded sizes, ICO entries, rendered 16 px pixels (dark M with an open V, bright diamond, transparent corners). **Product page layout, "Works on" and About (day 4, 47 checks):** see `docs/COMPATIBILITY.md` § Tests. **Buy now (day 4, 25 checks):** see `docs/CHECKOUT.md` § Buy now. **Seller profiles (day 4, 20 checks):** see `docs/SELLERS.md` § Tests. **Faceted counts (day 4, 18 checks):** every count matches the API with no filters, Steam, genres, a price range; own-group counts unchanged; zero options disabled; a count equals the results of clicking it; OR within a group; no duplicates; selected zero options stay usable and removable; stale counts never disable options while loading; price hint; native disabled inputs; phone drawer. **Header (day 4):** every 20 px from 320 to 1920 px, guest and signed in. **Discount filter (day 4, 28 checks):** options and counts match the API, each option against the URL, results and cards, back button, keyboard, "All products", chip, a shared URL with search, platform, sort and page, other filters, invalid and valid values on both sides, homepage links, the phone drawer.
 
 ## Important decisions
 
@@ -228,13 +230,15 @@ Targeted steps only. **CatalogSeeder is not run on production**, so existing ord
 stay untouched.
 
 1. Push. Render rebuilds the image, including `public/covers` and `public/banners`.
-2. `php artisan migrate`: wishlist_items, cart_items, the banner columns, the seller columns, devices and
-   product_device.
+2. `php artisan migrate`: wishlist_items, cart_items, the banner columns, the seller columns, devices,
+   product_device, the product detail columns and system_requirements.
 3. `php artisan covers:sync`: product image columns only (`docs/ARTWORK.md`).
 4. `php artisan db:seed --class=HomepageSeeder`: only `home_blocks` and `banners` (`docs/HOMEPAGE.md`).
 5. `php artisan db:seed --class=SellerProfileSeeder`: only seller rating, review count, verified, member since and
    about (`docs/SELLERS.md`).
 6. `php artisan compatibility:sync`: only `devices` and `product_device` (`docs/COMPATIBILITY.md`).
+7. `php artisan catalog:sync-details`: only `products.description`, `features`, `console_details` and
+   `system_requirements` (`docs/PRODUCT_DETAILS.md`).
 
 Each step that writes has a dry run or is idempotent. Follow the `.env.production` procedure in `docs/DEPLOYMENT.md`
 and delete the file afterwards.

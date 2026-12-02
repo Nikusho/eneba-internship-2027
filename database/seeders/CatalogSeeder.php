@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Catalog\Compatibility;
+use App\Catalog\ProductDetails;
 use App\Catalog\CoverManifest;
 use App\Models\Product;
 use App\Models\ProductKey;
@@ -113,6 +114,9 @@ class CatalogSeeder extends Seeder
 
         // Verified device compatibility (docs/COMPATIBILITY.md); production uses `compatibility:sync`.
         Compatibility::sync();
+
+        // Researched descriptions, features, console facts and PC requirements (docs/PRODUCT_DETAILS.md).
+        ProductDetails::sync();
     }
 
     public static function productSlug(string $title, string $platformSlug, string $regionCode): string

@@ -30,7 +30,7 @@ class ProductController extends Controller
             ->where('slug', $slug)
             ->where('is_active', true)
             ->with([
-                'platform', 'region', 'genres', 'devices',
+                'platform', 'region', 'genres', 'devices', 'systemRequirements',
                 'offers' => fn ($q) => $q->where('is_active', true)->withCount('availableKeys')->with('seller'),
             ])
             ->first() ?? abort(404, 'Product not found.');

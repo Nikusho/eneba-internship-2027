@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Catalog\ProductCatalog;
+use App\Models\SystemRequirement;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -34,6 +35,10 @@ class ProductResource extends JsonResource
             'region' => ['name' => $this->region->name, 'code' => $this->region->code, 'slug' => $this->region->slug],
             'genres' => $this->genres->sortBy('name')->map(fn ($g) => ['name' => $g->name, 'slug' => $g->slug])->values(),
             // Verified devices for this edition, PC systems first; empty = nothing shown (docs/COMPATIBILITY.md).
+            // Gameplay features, PC requirements by platform and tier, console facts (docs/PRODUCT_DETAILS.md).
+            'features' => $this->features ?? [],
+            'system_requirements' => $this->requirementsByPlatform(),
+            'console_details' => $this->console_details ?? [],
             'works_on' => $this->devices->map(fn ($d) => ['name' => $d->name, 'slug' => $d->slug])->values(),
             'publisher' => $this->publisher,
             'developer' => $this->developer,
@@ -60,5 +65,27 @@ class ProductResource extends JsonResource
                 'in_stock' => $offer->available_keys_count > 0,
             ]),
         ];
+    }
+
+    /**
+     * { windows: { minimum: {os, processor, …} | null, recommended: … | null }, macos: …, linux: … },
+     * platforms in a fixed order and only when listed. Empty object for consoles.
+     *
+     * @return array<string, array{minimum: ?array<string, ?string>, recommended: ?array<string, ?string>}>|\stdClass
+     */
+    private function requirementsByPlatform(): array|\stdClass
+    {
+        $byPlatform = [];
+        foreach (SystemRequirement::PLATFORMS as $platform) {
+            $rows = $this->systemRequirements->where('platform', $platform)->keyBy('tier');
+            if ($rows->isEmpty()) {
+                continue;
+            }
+            foreach (SystemRequirement::TIERS as $tier) {
+                $byPlatform[$platform][$tier] = isset($rows[$tier]) ? $rows[$tier]->only(SystemRequirement::FIELDS) : null;
+            }
+        }
+
+        return $byPlatform === [] ? new \stdClass : $byPlatform;
     }
 }

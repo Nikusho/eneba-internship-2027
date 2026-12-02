@@ -13,6 +13,7 @@ import { formatDate } from '@/lib/format';
 import { useDocumentTitle } from '@/lib/hooks';
 import { BuyBox } from './BuyBox';
 import { OfferList } from './OfferList';
+import { ProductDescription, SystemRequirements } from './ProductDetails';
 
 /**
  * /product/:slug (docs/DESIGN.md §4). From md up, the activation facts and "Works on" sit beside
@@ -113,7 +114,7 @@ function ProductView({ product }: { product: ProductDetail }) {
                     <h2 id="about-heading" className="text-lg font-extrabold">
                         About {product.title}
                     </h2>
-                    <p className="mt-3 max-w-3xl text-sm text-fg-secondary">{product.description}</p>
+                    <ProductDescription product={product} />
                     <dl className="mt-4 grid max-w-xl grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-sm">
                         <Detail label="Publisher">{product.publisher ?? '—'}</Detail>
                         <Detail label="Developer">{product.developer ?? '—'}</Detail>
@@ -130,6 +131,9 @@ function ProductView({ product }: { product: ProductDetail }) {
                         </Detail>
                     </dl>
                 </section>
+
+                {/* PC requirements per platform, or console facts (docs/PRODUCT_DETAILS.md) */}
+                <SystemRequirements product={product} />
             </div>
         </Container>
     );

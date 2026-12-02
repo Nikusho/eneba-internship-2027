@@ -95,6 +95,8 @@ cart_items       id · user_id (FK, cascade) · offer_id (FK, cascade, indexed) 
                  UNIQUE (user_id, offer_id)            no prices: the quote and checkout always re-price
 devices          id · slug (unique) · name · position   (Windows … Nintendo Switch)
 product_device   product_id · device_id (both FK, cascade) · PK (product_id, device_id)   verified compatibility
+system_requirements id · product_id (FK, cascade) · platform · tier · os · processor · memory · graphics · directx
+                 · storage · notes · UNIQUE (product_id, platform, tier)   (products also: features, console_details jsonb)
 ```
 
 Laravel's base tables (`users`, `sessions`, `cache`, `jobs`, …) come from the framework's migrations. Sessions use the

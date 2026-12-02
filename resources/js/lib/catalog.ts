@@ -31,10 +31,20 @@ export type Offer = {
     in_stock: boolean;
 };
 
-export type ProductDetail = Omit<ProductListItem, 'offers_in_stock' | 'cheapest_offer_id'> & {
+export type RequirementPlatform = 'windows' | 'macos' | 'linux';
+
+/** One tier of PC requirements, as published by the official store; missing values are null. */
+export type Requirements = { os: string | null; processor: string | null; memory: string | null; graphics: string | null; directx: string | null; storage: string | null; notes: string | null };
+
+export type ProductDetail =Omit<ProductListItem, 'offers_in_stock' | 'cheapest_offer_id'> & {
     description: string;
     genres: NamedOption[];
     works_on: NamedOption[]; // verified devices for this edition; empty = nothing to show (docs/COMPATIBILITY.md)
+    // docs/PRODUCT_DETAILS.md: paragraphs separated by a blank line, gameplay features,
+    // PC requirements by platform (only listed platforms), and console facts.
+    features: string[];
+    system_requirements: Partial<Record<RequirementPlatform, { minimum: Requirements | null; recommended: Requirements | null }>>;
+    console_details: { label: string; value: string }[];
     publisher: string | null;
     developer: string | null;
     offers: Offer[]; // in stock first, cheapest first (API order)
