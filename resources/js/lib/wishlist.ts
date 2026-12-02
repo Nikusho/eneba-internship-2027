@@ -21,7 +21,7 @@ import type { ProductListItem } from '@/lib/catalog';
 export const WISHLIST_LIMIT = 100; // same as the API
 
 const pending = new Map<string, boolean>(); // slug → wanted state, until the server agrees
-const syncing = new Set<string>();
+const syncing = new Map<string, Promise<void>>();
 let generation = 0; // bumped on login/logout: older syncs stop touching the screen
 type WishlistError = { slug: string; message: string };
 let error: WishlistError | null = null;
@@ -38,6 +38,11 @@ function subscribe(notify: () => void) {
 }
 
 const listKey = (email: string | undefined) => ['wishlist', email ?? 'guest'];
+
+/** Wait (up to `ms`) until pending wishlist changes have reached the server (before logging out). */
+export async function flushWishlist(ms = 8000) {
+    await Promise.race([Promise.allSettled([...syncing.values()]), new Promise((resolve) => setTimeout(resolve, ms))]);
+}
 
 /** Forget everything local (login, logout, another account). */
 export function resetWishlist() {
@@ -89,12 +94,11 @@ export function useSetWishlisted() {
         pending.set(slug, wanted);
         if (error?.slug === slug) error = null;
         emit();
-        if (!syncing.has(slug)) void sync(queryClient, email, slug, generation);
+        if (!syncing.has(slug)) syncing.set(slug, sync(queryClient, email, slug, generation));
     };
 }
 
 async function sync(queryClient: QueryClient, email: string, slug: string, gen: number) {
-    syncing.add(slug);
     let sent: boolean | undefined;
     try {
         for (;;) {

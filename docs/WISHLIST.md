@@ -47,7 +47,7 @@ so nobody can read or change another account's list.
 | Part | File | Behaviour |
 |---|---|---|
 | State | `resources/js/lib/wishlist.ts` | Loaded once per session (TanStack Query, keyed by the user). Clicks update the screen at once, then sync |
-| Heart | `components/wishlist/WishlistButton.tsx` | Top-right of every product cover (cards, product page), **always visible**. 44 px button with a 32 px circle; outline when not saved, filled yellow when saved. `aria-pressed`, name "Save to wishlist: {title}" |
+| Heart | `components/wishlist/WishlistButton.tsx` | **Product cards:** top-right of the cover, 44 px button with a 32 px circle. On hover devices at `md`+ it fades in with "Add to cart" and "View offers" on hover or keyboard focus, saved or not (opacity only: it stays in the Tab order and focusing it reveals it). Touch screens and phones always show it. **Product page:** a 44 px outlined square to the right of the title section, no public counter. Outline when not saved, filled yellow when saved. `aria-pressed`, name "Save to wishlist: {title}" |
 | Header | `WishlistHeaderLink` (same file) | Heart with a yellow counter badge, like the cart. Desktop and mobile headers, plus "Wishlist" in the mobile menu |
 | Page | `pages/wishlist/WishlistPage.tsx` | `/wishlist`: the saved games as normal product cards (heart to remove, "Add to cart", "View offers"), a count, empty and guest states |
 | Login note | `pages/auth/AuthPages.tsx` | A guest's heart opens `/login?reason=wishlist&redirect=<page>`. A note explains why, "Create an account" keeps both, and the user returns to the same page |
@@ -57,6 +57,9 @@ once. For each product, at most one request is in flight. When it finishes, the 
 changed. Then the list is re-fetched and the local value dropped. Requests can't overtake each other, and the screen
 always ends in the same state as the server. On an error (full, session expired, network), the heart returns to the
 server's state and a short message appears under it.
+
+**Logout** first waits (up to 8 s) for pending wishlist and cart changes to reach the server, so nothing just
+changed is lost. Logging back in restores the list exactly.
 
 **Account isolation.** The list's cache key includes the user. Logging in or out removes every wishlist query and
 drops local pending values. A generation counter makes syncs that were still running for the previous user stop
@@ -80,7 +83,8 @@ tag shows from 440 px, the wordmark is 16 px below 375 px, and below 360 px only
 - `tests/Feature/Api/WishlistConcurrencyTest.php` (1): two real database sessions. While one save holds the user lock
   for the last free slot, a simultaneous save waits (checked with `lock_timeout`, error 55P03) instead of counting at
   the same time. After the first commits, the second is refused with `wishlist_full`.
-- Browser (48 checks, headless Edge; scripts outside the repository):
+- Browser (51 checks, headless Edge; scripts outside the repository):
+  - desktop hearts hidden until hover or focus, always visible on phones; product page heart beside the title;
   - guest: heart, login note, redirect and register path;
   - CSRF (`419`);
   - instant heart and counter, one request per change;

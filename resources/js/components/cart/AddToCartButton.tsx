@@ -39,7 +39,8 @@ export function AddToCartButton({
     }, [added]);
 
     function add() {
-        cart.add(offerId);
+        // A full cart says why in the cart notice under the header; nothing is added.
+        if (!cart.add(offerId)) return;
         if (buyNow) navigate('/cart');
         else setAdded(true);
     }

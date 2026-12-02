@@ -1,11 +1,22 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSyncExternalStore } from 'react';
-import { apiGet, apiSend } from '@/lib/api';
+import { ApiError, apiGet, apiSend } from '@/lib/api';
 
 /**
- * The cart lives in the browser (decision D11) and holds only { offer_id, quantity }.
- * Prices and stock always come from the server (POST /api/cart/quote), never from here.
- * Stored in localStorage and kept in sync across tabs.
+ * The cart (docs/CHECKOUT.md § "Where the cart lives"): only { offer_id, quantity }, never prices.
+ * Prices and stock always come from the server (POST /api/cart/quote) and are re-checked at checkout.
+ *
+ * - Guests: a temporary cart in localStorage, kept in sync across tabs.
+ * - Signed in: the account's cart on the server (GET/PUT/DELETE /api/cart). The browser keeps it in
+ *   memory only, so nothing of an account is left in storage for the next person. Changes show at
+ *   once and sync per offer, one request at a time with only the latest quantity (rapid clicks
+ *   end in the same state as the server).
+ * - Logging in hands the guest cart to that account (POST /api/cart/merge). Until the merge
+ *   succeeds it is kept under a tag of that account only: it is retried for that account and
+ *   dropped on logout or when someone else signs in, so it can never reach another account.
+ * - Logging out first waits for pending changes (flushCart), then the cart and its counter clear.
+ *
+ * AccountCartSync (components/cart) switches between guest and account as the signed-in user changes.
  */
 export type CartItem = { offer_id: number; quantity: number };
 
@@ -22,75 +33,329 @@ export function newIdempotencyKey(): string {
     return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-export const MAX_QUANTITY = 10; // same limit as the API
+export const MAX_QUANTITY = 10; // same limits as the API
+export const MAX_LINES = 20;
 
-const STORAGE_KEY = 'marketplace-cart-v1';
+const GUEST_KEY = 'marketplace-cart-v1';
+const HANDOVER_KEY = 'marketplace-cart-handover-v1'; // { owner: tag, items }: a guest cart waiting for one account
+const FULL_MESSAGE = `Your cart is full (${MAX_LINES} items). Remove one to add another.`;
+
+export type CartNotice =
+    | { kind: 'merge'; notAdded: number; reduced: number; unavailable: number }
+    | { kind: 'error'; message: string };
+
+type Mode = 'checking' | 'guest' | 'account';
+type Handover = { owner?: string; items?: unknown } | null;
+
+let mode: Mode = 'checking';
+let owner: string | null = null; // tag of the signed-in account
+let loaded = false; // the current cart is known
+let items: CartItem[] = [];
+let notice: CartNotice | null = null;
+let generation = 0; // bumped on every switch: older requests stop touching the screen
+const pending = new Map<number, number>(); // offer → wanted quantity (0 = remove), not yet confirmed
+const syncs = new Map<number, Promise<void>>();
+let handover: Promise<void> | null = null;
+
+let snapshot: { mode: Mode; loaded: boolean; items: CartItem[]; notice: CartNotice | null } = { mode, loaded, items, notice };
 const listeners = new Set<() => void>();
-let cache: CartItem[] = read();
-
-function read(): CartItem[] {
-    try {
-        const parsed: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]');
-        if (!Array.isArray(parsed)) return [];
-        return parsed
-            .filter((i): i is CartItem => Number.isInteger(i?.offer_id) && Number.isInteger(i?.quantity) && i.quantity > 0)
-            .map((i) => ({ offer_id: i.offer_id, quantity: Math.min(i.quantity, MAX_QUANTITY) }))
-            .slice(0, 20);
-    } catch {
-        return []; // storage blocked or corrupted: start with an empty cart
-    }
-}
-
-function write(items: CartItem[]) {
-    cache = items;
-    try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-    } catch {
-        // storage unavailable (private mode…): the cart still works for this page view
-    }
+function emit() {
+    snapshot = { mode, loaded, items, notice };
     listeners.forEach((notify) => notify());
 }
-
-// Another tab changed the cart.
-window.addEventListener('storage', (event) => {
-    if (event.key === STORAGE_KEY) {
-        cache = read();
-        listeners.forEach((notify) => notify());
-    }
-});
-
 function subscribe(notify: () => void) {
     listeners.add(notify);
     return () => listeners.delete(notify);
 }
 
-export function useCart(): CartItem[] {
-    return useSyncExternalStore(subscribe, () => cache);
+// ---- storage ------------------------------------------------------------------------------------
+
+function clean(value: unknown): CartItem[] {
+    if (!Array.isArray(value)) return [];
+    return value
+        .filter((i): i is CartItem => Number.isInteger(i?.offer_id) && Number.isInteger(i?.quantity) && i.quantity > 0)
+        .map((i) => ({ offer_id: i.offer_id, quantity: Math.min(i.quantity, MAX_QUANTITY) }))
+        .slice(0, MAX_LINES);
+}
+
+function readJson(key: string): unknown {
+    try {
+        return JSON.parse(localStorage.getItem(key) ?? 'null');
+    } catch {
+        return null; // storage blocked or corrupted
+    }
+}
+
+function writeJson(key: string, value: unknown) {
+    try {
+        if (value === null) localStorage.removeItem(key);
+        else localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+        // storage unavailable (private mode…): the cart still works for this page view
+    }
+}
+
+const readGuest = () => clean(readJson(GUEST_KEY));
+const readHandover = () => readJson(HANDOVER_KEY) as Handover;
+
+/** A short tag of the account (FNV-1a hash), so the handover never stores an email address. */
+function tag(email: string): string {
+    let h = 0x811c9dc5;
+    for (const c of email.trim().toLowerCase()) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0;
+    return h.toString(16);
+}
+
+// Another tab changed the guest cart.
+window.addEventListener('storage', (event) => {
+    if (event.key === GUEST_KEY && mode === 'guest') {
+        items = readGuest();
+        emit();
+    }
+});
+// Back to this tab: pick up changes made in another tab or device (and retry a waiting handover).
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && mode === 'account' && loaded && pending.size === 0) void refresh(generation);
+});
+
+// ---- switching between guest and account --------------------------------------------------------
+
+let onUnauthorized: () => void = () => {};
+/** Called when the server says the session is gone (e.g. logged out in another tab). */
+export function setCartUnauthorizedHandler(handler: () => void) {
+    onUnauthorized = handler;
+}
+
+/** Signed out: the temporary guest cart. */
+export function showGuestCart() {
+    if (mode === 'guest') return;
+    generation++;
+    mode = 'guest';
+    owner = null;
+    loaded = true;
+    pending.clear();
+    syncs.clear();
+    handover = null;
+    items = readGuest();
+    emit();
+}
+
+/** Signed in as `email`: load the account's cart, handing over the guest cart first. */
+export function showAccountCart(email: string) {
+    const who = tag(email);
+    if (mode === 'account' && owner === who) return;
+    generation++;
+    mode = 'account';
+    owner = who;
+    loaded = false;
+    pending.clear();
+    syncs.clear();
+    handover = null;
+    items = [];
+    notice = null;
+    emit();
+
+    // The guest cart now belongs to this account only, and leaves guest storage.
+    const guest = readGuest();
+    const waiting = readHandover();
+    const previous = waiting?.owner === who ? clean(waiting.items) : [];
+    if (waiting && waiting.owner !== who) writeJson(HANDOVER_KEY, null); // someone else's: never merge it here
+    if (guest.length) {
+        writeJson(HANDOVER_KEY, { owner: who, items: combine(previous, guest) });
+        writeJson(GUEST_KEY, null);
+    }
+    void load(generation);
+}
+
+/** Logged out: forget the account's cart on screen, including a guest cart still waiting to be merged. */
+export function resetCart() {
+    writeJson(HANDOVER_KEY, null);
+    writeJson(GUEST_KEY, null);
+    notice = null;
+    mode = 'checking';
+    showGuestCart();
+}
+
+/** Wait (up to `ms`) until pending changes and a handover have reached the server. */
+export async function flushCart(ms = 8000) {
+    const work = Promise.allSettled([...syncs.values(), ...(handover ? [handover] : [])]);
+    await Promise.race([work, new Promise((resolve) => setTimeout(resolve, ms))]);
+}
+
+function combine(a: CartItem[], b: CartItem[]): CartItem[] {
+    const byOffer = new Map(a.map((i) => [i.offer_id, i.quantity]));
+    for (const i of b) byOffer.set(i.offer_id, Math.max(byOffer.get(i.offer_id) ?? 0, i.quantity));
+    return [...byOffer].map(([offer_id, quantity]) => ({ offer_id, quantity })).slice(0, MAX_LINES);
+}
+
+async function load(gen: number) {
+    if (!(await mergeWaiting(gen)) && gen === generation) await refresh(gen);
+}
+
+/** Merge a guest cart waiting for this account, if any. True when the merge answered (cart loaded). */
+async function mergeWaiting(gen: number): Promise<boolean> {
+    const waiting = readHandover();
+    const guestItems = waiting?.owner === owner ? clean(waiting?.items) : [];
+    if (!guestItems.length || handover) return false;
+    let merged = false;
+    handover = (async () => {
+        try {
+            const { data } = await apiSend<{ data: { items: CartItem[]; not_added: number[]; reduced: number[]; unavailable: number[] } }>(
+                'POST',
+                '/cart/merge',
+                { items: guestItems },
+            );
+            if (gen !== generation) return; // signed out meanwhile: it's on the server, not on this screen
+            writeJson(HANDOVER_KEY, null);
+            items = withPending(data.items);
+            loaded = true;
+            merged = true;
+            if (data.not_added.length || data.reduced.length || data.unavailable.length) {
+                notice = { kind: 'merge', notAdded: data.not_added.length, reduced: data.reduced.length, unavailable: data.unavailable.length };
+            }
+            emit();
+        } catch (e) {
+            // Stays under this account's tag and is retried for this account only (tab focus, next visit).
+            if (e instanceof ApiError && e.status === 401) onUnauthorized();
+            else if (e instanceof ApiError && e.status === 422) writeJson(HANDOVER_KEY, null); // malformed: nothing worth keeping
+        } finally {
+            if (gen === generation) handover = null;
+        }
+    })();
+    await handover;
+    return merged;
+}
+
+async function refresh(gen: number) {
+    try {
+        const { data } = await apiGet<{ data: { items: CartItem[] } }>('/cart');
+        if (gen !== generation) return;
+        items = withPending(data.items);
+        loaded = true;
+        emit();
+        await mergeWaiting(gen); // a handover that failed earlier: try again now the server answers
+    } catch (e) {
+        if (gen !== generation) return;
+        if (e instanceof ApiError && e.status === 401) return onUnauthorized();
+        loaded = true;
+        notice = { kind: 'error', message: 'Your cart couldn’t be loaded. Check your connection and reload the page.' };
+        emit();
+    }
+}
+
+/** Server items with not-yet-confirmed changes applied on top. */
+function withPending(server: CartItem[]): CartItem[] {
+    const result = server
+        .filter((i) => (pending.get(i.offer_id) ?? i.quantity) > 0)
+        .map((i) => ({ ...i, quantity: pending.get(i.offer_id) ?? i.quantity }));
+    for (const [offer_id, quantity] of pending) {
+        if (quantity > 0 && !result.some((i) => i.offer_id === offer_id)) result.push({ offer_id, quantity });
+    }
+    return result;
+}
+
+// ---- changes ------------------------------------------------------------------------------------
+
+function set(offerId: number, quantity: number) {
+    items =
+        quantity > 0
+            ? items.some((i) => i.offer_id === offerId)
+                ? items.map((i) => (i.offer_id === offerId ? { ...i, quantity } : i))
+                : [...items, { offer_id: offerId, quantity }]
+            : items.filter((i) => i.offer_id !== offerId);
+
+    if (mode === 'account') {
+        pending.set(offerId, quantity);
+        if (!syncs.has(offerId)) {
+            const gen = generation;
+            syncs.set(
+                offerId,
+                sync(offerId, gen).finally(() => {
+                    if (gen === generation) syncs.delete(offerId);
+                }),
+            );
+        }
+    } else {
+        writeJson(GUEST_KEY, items);
+    }
+    emit();
+}
+
+async function sync(offerId: number, gen: number) {
+    let sent: number | undefined;
+    try {
+        while (gen === generation && pending.has(offerId) && pending.get(offerId) !== sent) {
+            const quantity = pending.get(offerId)!;
+            if (quantity > 0) await apiSend<void>('PUT', `/cart/items/${offerId}`, { quantity });
+            else await apiSend<void>('DELETE', `/cart/items/${offerId}`);
+            sent = quantity;
+        }
+        if (gen === generation && pending.get(offerId) === sent) pending.delete(offerId);
+    } catch (e) {
+        if (gen !== generation) return;
+        pending.delete(offerId);
+        if (e instanceof ApiError && e.status === 401) return onUnauthorized();
+        notice = {
+            kind: 'error',
+            message:
+                e instanceof ApiError && e.status === 422
+                    ? FULL_MESSAGE
+                    : e instanceof ApiError && e.status === 404
+                      ? 'That offer is no longer available.'
+                      : 'Your cart couldn’t be updated. Check your connection and try again.',
+        };
+        await refresh(gen); // back to the server's state
+    }
 }
 
 export const cart = {
-    add(offerId: number, quantity = 1) {
-        const existing = cache.find((i) => i.offer_id === offerId);
-        write(
-            existing
-                ? cache.map((i) => (i.offer_id === offerId ? { ...i, quantity: Math.min(i.quantity + quantity, MAX_QUANTITY) } : i))
-                : [...cache, { offer_id: offerId, quantity: Math.min(quantity, MAX_QUANTITY) }],
-        );
+    /** Adds keys of an offer. Returns false (and changes nothing) when the cart already has MAX_LINES lines. */
+    add(offerId: number, quantity = 1): boolean {
+        const existing = items.find((i) => i.offer_id === offerId);
+        if (!existing && items.length >= MAX_LINES) {
+            notice = { kind: 'error', message: FULL_MESSAGE };
+            emit();
+            return false;
+        }
+        set(offerId, Math.min((existing?.quantity ?? 0) + quantity, MAX_QUANTITY));
+        return true;
     },
     setQuantity(offerId: number, quantity: number) {
-        write(cache.map((i) => (i.offer_id === offerId ? { ...i, quantity: Math.max(1, Math.min(quantity, MAX_QUANTITY)) } : i)));
+        if (!items.some((i) => i.offer_id === offerId)) return;
+        set(offerId, Math.max(1, Math.min(quantity, MAX_QUANTITY)));
     },
     remove(offerId: number) {
-        write(cache.filter((i) => i.offer_id !== offerId));
+        set(offerId, 0);
     },
+    /** After a successful checkout. Signed in: the server already removed the purchased lines. */
     clear() {
-        write([]);
+        if (mode === 'account') {
+            void refresh(generation);
+        } else {
+            items = [];
+            writeJson(GUEST_KEY, null);
+            emit();
+        }
+    },
+    dismissNotice() {
+        notice = null;
+        emit();
     },
 };
 
-/** Total number of keys in the cart (header badge). */
+export function useCart(): CartItem[] {
+    return useSyncExternalStore(subscribe, () => snapshot).items;
+}
+
+/** Not ready until we know who is signed in and their cart has arrived (pages wait; counters stay hidden). */
+export function useCartStatus(): { ready: boolean; account: boolean; notice: CartNotice | null } {
+    const s = useSyncExternalStore(subscribe, () => snapshot);
+    return { ready: s.mode !== 'checking' && s.loaded, account: s.mode === 'account', notice: s.notice };
+}
+
+/** Total number of keys in the cart (header badge); 0 while loading. */
 export function useCartCount(): number {
-    return useCart().reduce((sum, item) => sum + item.quantity, 0);
+    const s = useSyncExternalStore(subscribe, () => snapshot);
+    return s.mode === 'checking' || !s.loaded ? 0 : s.items.reduce((sum, item) => sum + item.quantity, 0);
 }
 
 // ---- server-side quote, checkout and orders (docs/CHECKOUT.md) --------------------------------

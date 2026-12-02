@@ -55,21 +55,24 @@ function ProductView({ product }: { product: ProductDetail }) {
             <div className="mt-5 grid gap-6 lg:grid-cols-[1fr_350px] lg:gap-x-8">
                 {/* Title block */}
                 <div className="flex gap-4 md:gap-7 lg:col-start-1">
-                    <div className="relative w-[92px] shrink-0 self-start md:w-[224px]">
-                        <ProductCover src={product.cover_image_url} slug={product.slug} title={product.title} priority className="w-full" />
-                        <WishlistButton slug={product.slug} title={product.title} />
-                    </div>
-                    <div className="min-w-0">
-                        <ul className="flex flex-wrap gap-2" aria-label="Platform and region">
-                            <li className="rounded-full border border-highlight px-3 py-0.5 text-xs font-extrabold text-highlight md:text-sm">{product.platform.name}</li>
-                            <li className="rounded-full border border-region px-3 py-0.5 text-xs font-extrabold text-region uppercase md:text-sm">{product.region.name}</li>
-                        </ul>
-                        <h1 className="mt-3 text-lg font-bold md:text-title">
-                            {product.title}{' '}
-                            <span className="font-semibold text-fg-secondary">
-                                {product.platform.name} Key {product.region.code}
-                            </span>
-                        </h1>
+                    <ProductCover src={product.cover_image_url} slug={product.slug} title={product.title} priority className="w-[92px] shrink-0 self-start md:w-[224px]" />
+                    <div className="min-w-0 flex-1">
+                        {/* Chips and title on the left, the wishlist heart on the right (like the reference). */}
+                        <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                                <ul className="flex flex-wrap gap-2" aria-label="Platform and region">
+                                    <li className="rounded-full border border-highlight px-3 py-0.5 text-xs font-extrabold text-highlight md:text-sm">{product.platform.name}</li>
+                                    <li className="rounded-full border border-region px-3 py-0.5 text-xs font-extrabold text-region uppercase md:text-sm">{product.region.name}</li>
+                                </ul>
+                                <h1 className="mt-3 text-lg font-bold md:text-title">
+                                    {product.title}{' '}
+                                    <span className="font-semibold text-fg-secondary">
+                                        {product.platform.name} Key {product.region.code}
+                                    </span>
+                                </h1>
+                            </div>
+                            <WishlistButton slug={product.slug} title={product.title} variant="inline" />
+                        </div>
                         <dl className="mt-4 hidden gap-x-6 gap-y-1 text-sm md:grid md:grid-cols-[auto_1fr]">
                             <Detail label="Publisher">{product.publisher ?? '—'}</Detail>
                             <Detail label="Developer">{product.developer ?? '—'}</Detail>

@@ -113,6 +113,10 @@ final class CheckoutService
             ]);
         }
 
+        // f) The purchased lines leave the account's cart, in the same transaction: a failed
+        //    checkout keeps them, and a replayed request (same Idempotency-Key) never gets here.
+        DB::table('cart_items')->where('user_id', $user->id)->whereIn('offer_id', array_column($quote['lines'], 'offer_id'))->delete();
+
         return $order;
     }
 

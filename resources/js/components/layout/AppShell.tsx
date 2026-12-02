@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router';
+import { AccountCartSync, CartNotice } from '@/components/cart/AccountCartSync';
 import { ErrorBoundary } from './ErrorBoundary';
 import { Footer } from './Footer';
 import { Header } from './Header';
@@ -22,7 +23,9 @@ export function AppShell() {
             <p className="bg-surface-footer px-5 py-1.5 text-center text-xs text-fg-secondary">
                 Demo project for an internship assignment. Not affiliated with Eneba. No real payments.
             </p>
+            <AccountCartSync />
             <Header />
+            <CartNotice />
             <main id="content" tabIndex={-1} className="flex-1 outline-none">
                 <ErrorBoundary resetKey={pathname}>
                     <Outlet />

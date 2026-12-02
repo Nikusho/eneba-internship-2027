@@ -4,11 +4,13 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { useSetWishlisted, useWishlist } from '@/lib/wishlist';
 
 /**
- * Heart toggle in the top-right corner of a product cover (cards and the product page).
- * The parent must be `relative`. A 44px button with a 32px round icon; always visible.
- * Signed in: saves/removes at once (docs/WISHLIST.md). Guest: goes to login, then back here.
+ * Wishlist heart toggle (docs/WISHLIST.md). Signed in: saves/removes at once. Guest: login, then back here.
+ * - `cover` (product cards): top-right of the cover; the parent must be `relative` and the card a
+ *   `group`. On hover devices at md+ it appears with the quick actions on hover or keyboard focus
+ *   (opacity only: it stays in the Tab order, and focusing it reveals it). Touch screens: always shown.
+ * - `inline` (product page): a 44px outlined square beside the title.
  */
-export function WishlistButton({ slug, title }: { slug: string; title: string }) {
+export function WishlistButton({ slug, title, variant = 'cover' }: { slug: string; title: string; variant?: 'cover' | 'inline' }) {
     const wishlist = useWishlist();
     const setWishlisted = useSetWishlisted();
     const navigate = useNavigate();
@@ -34,23 +36,32 @@ export function WishlistButton({ slug, title }: { slug: string; title: string })
         setWishlisted(slug, !saved);
     }
 
+    const inline = variant === 'inline';
+    const wrapper = inline
+        ? 'relative shrink-0'
+        : 'absolute top-0 right-0 z-[3] md:can-hover:opacity-0 md:can-hover:group-hover:opacity-100 md:can-hover:group-focus-within:opacity-100 motion-safe:transition-opacity motion-safe:duration-300';
+
     return (
-        <div className="absolute top-0 right-0 z-[3]">
+        <div className={wrapper}>
             <button
                 type="button"
                 onClick={toggle}
                 aria-pressed={saved}
                 aria-label={`Save to wishlist: ${title}`}
-                className="group/heart flex size-11 items-center justify-center"
+                className={inline ? `flex size-11 items-center justify-center border border-fg hover:bg-fg/10 ${saved ? 'text-accent' : 'text-fg'}` : 'group/heart flex size-11 items-center justify-center'}
             >
-                <span
-                    className={`flex size-8 items-center justify-center rounded-full bg-surface-footer/75 transition-colors group-hover/heart:bg-surface-footer ${saved ? 'text-accent' : 'text-fg'}`}
-                >
-                    <Heart className={`size-[18px] ${saved ? 'fill-current' : ''}`} strokeWidth={2.25} />
-                </span>
+                {inline ? (
+                    <Heart className={`size-5 ${saved ? 'fill-current' : ''}`} strokeWidth={2.25} />
+                ) : (
+                    <span
+                        className={`flex size-8 items-center justify-center rounded-full bg-surface-footer/75 transition-colors group-hover/heart:bg-surface-footer ${saved ? 'text-accent' : 'text-fg'}`}
+                    >
+                        <Heart className={`size-[18px] ${saved ? 'fill-current' : ''}`} strokeWidth={2.25} />
+                    </span>
+                )}
             </button>
             {message && showMessage && (
-                <p role="alert" className="absolute top-full right-1 w-56 bg-surface-footer px-3 py-2 text-xs font-semibold shadow-popover">
+                <p role="alert" className="absolute top-full right-1 z-10 w-56 bg-surface-footer px-3 py-2 text-xs font-semibold shadow-popover">
                     {message}
                 </p>
             )}

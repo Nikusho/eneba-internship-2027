@@ -6,7 +6,7 @@ import { Container } from '@/components/ui/Container';
 import { Notice } from '@/components/ui/Notice';
 import { ApiError } from '@/lib/api';
 import { useUser } from '@/lib/auth';
-import { type Quote, cart, newIdempotencyKey, useCart, useCheckout, useQuote } from '@/lib/cart';
+import { type Quote, cart, newIdempotencyKey, useCart, useCartStatus, useCheckout, useQuote } from '@/lib/cart';
 import { formatPrice } from '@/lib/format';
 import { useDocumentTitle } from '@/lib/hooks';
 
@@ -19,6 +19,7 @@ export function CheckoutPage() {
     useDocumentTitle('Checkout');
     const user = useUser();
     const items = useCart();
+    const status = useCartStatus();
     const quote = useQuote(items);
     const checkout = useCheckout();
     const navigate = useNavigate();
@@ -29,7 +30,7 @@ export function CheckoutPage() {
     const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
     const [changed, setChanged] = useState<string | null>(null);
 
-    if (user.isPending) return <Container className="py-12" ><div className="h-64 animate-pulse bg-surface-card" /></Container>;
+    if (user.isPending || (user.data && !status.ready && !checkout.isSuccess)) return <Container className="py-12" ><div className="h-64 animate-pulse bg-surface-card" /></Container>;
     if (!user.data) return <Navigate to="/login?redirect=%2Fcheckout" replace />;
     if (items.length === 0 && !checkout.isSuccess) return <Navigate to="/cart" replace />;
 

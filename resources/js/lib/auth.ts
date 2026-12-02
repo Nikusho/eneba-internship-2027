@@ -1,18 +1,24 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiGet, apiSend } from '@/lib/api';
-import { resetWishlist } from '@/lib/wishlist';
+import { flushCart, resetCart } from '@/lib/cart';
+import { flushWishlist, resetWishlist } from '@/lib/wishlist';
 
 /** The signed-in user as returned by /api/auth/* (docs/AUTH.md). */
 export type User = { name: string; email: string; member_since: string | null };
 
 const USER_KEY = ['auth-user'];
 
-/** Another person may use this browser next: never keep one user's orders or wishlist in memory. */
-function forgetPrivateData(queryClient: ReturnType<typeof useQueryClient>) {
+/**
+ * Another person may use this browser next: never keep one user's orders, wishlist or cart in memory.
+ * On login the cart isn't reset: the guest cart is handed to the new account (lib/cart.ts).
+ */
+function forgetPrivateData(queryClient: ReturnType<typeof useQueryClient>, loggingOut = false) {
     queryClient.removeQueries({ queryKey: ['orders'] });
     queryClient.removeQueries({ queryKey: ['order'] });
     queryClient.removeQueries({ queryKey: ['wishlist'] });
+    queryClient.removeQueries({ queryKey: ['cart-quote'] });
     resetWishlist();
+    if (loggingOut) resetCart();
 }
 
 /**
@@ -53,10 +59,14 @@ export function useRegister() {
 export function useLogout() {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: () => apiSend<void>('POST', '/auth/logout'),
+        // Pending cart and wishlist changes reach the server first, so nothing the user just did is lost.
+        mutationFn: async () => {
+            await Promise.all([flushCart(), flushWishlist()]);
+            return apiSend<void>('POST', '/auth/logout');
+        },
         // Signed out either way: if the session had already expired the server answers 401.
         onSettled: () => {
-            forgetPrivateData(queryClient);
+            forgetPrivateData(queryClient, true);
             queryClient.setQueryData(USER_KEY, null);
         },
     });

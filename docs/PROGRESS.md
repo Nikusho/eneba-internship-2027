@@ -27,6 +27,7 @@ release tag **`v0.1.0`** (commit `2bf8f4c`). The code is on GitHub at `Nikusho/e
 | Product artwork: 34 AI-generated covers, manifest, `covers:sync`, lazy loading with placeholder fallback | ✅ **Done locally (day 4)**, not pushed; production still shows placeholders (`docs/ARTWORK.md`) |
 | Product card quick actions: "Add to cart" (cheapest offer) and "View offers" on hover, focus and touch | ✅ **Done locally (day 4)**, not pushed (`docs/DESIGN.md` `ProductCard`) |
 | Wishlist: hearts on covers and the product page, header counter, `/wishlist` page, saved per account | ✅ **Done locally (day 4)**, not pushed. **Needs a production migration** (`wishlist_items`) with approval (`docs/WISHLIST.md`) |
+| Account cart: signed-in carts on the server, guest cart merged at login, both restored at login, logout flushes then hides; desktop hearts revealed on hover/focus; product page heart beside the title | ✅ **Done locally (day 4)**, not pushed. **Needs a production migration** (`cart_items`) with approval (`docs/CHECKOUT.md`) |
 | **Visual and catalog improvements** (planned below) | ⏭️ **In progress (day 4)** |
 | README, final transcript export, reviewer access, submission | ⏳ Days 5–6 |
 
@@ -117,8 +118,8 @@ release tag **`v0.1.0`** (commit `2bf8f4c`). The code is on GitHub at `Nikusho/e
 
 ## Test results
 
-**PHP: 158 tests.** The last full run (day 4, after the wishlist) passed all 158 tests (6,565 assertions) against the
-Neon test branch. A full run takes about 7 minutes.
+**PHP: 173 tests.** The last full run (day 4, after the account cart) passed all 173 tests (6,678 assertions) against
+the Neon test branch. A full run takes about 8 minutes.
 
 | Suite | Covers |
 |---|---|
@@ -130,6 +131,8 @@ Neon test branch. A full run takes about 7 minutes.
 | `Feature/Api/AuthTest` (15) | Register, validation, login, rate limits (including spoofed IPs), generic errors, current user, logout |
 | `Feature/Api/CheckoutTest` (19) | Quote, paid order and key delivery, stale prices, stock, no double sale, idempotency, declined payment, order ownership |
 | `Feature/Api/CheckoutConcurrencyTest` (1) | Two real database sessions: SKIP LOCKED never shares or waits for a locked key |
+| `Feature/Api/AccountCartTest` (14) | Account cart: guests 401, idempotent set/remove, quantity 1–10 (API and DB), unknown/unavailable offers, no prices stored, separate accounts, 20-line limit, merge (higher wins, idempotent, reports), checkout clears purchased lines (not on replay or failure) |
+| `Feature/Api/AccountCartConcurrencyTest` (1) | Two real database sessions: a simultaneous add can't pass the 20-line limit |
 | `Feature/Api/WishlistTest` (11) | Guests 401, save/list/remove, card format, idempotency and no duplicate rows, unknown and delisted products, account isolation, the 100-item limit, no N+1, user deletion |
 | `Feature/Api/WishlistConcurrencyTest` (1) | Two real database sessions: a simultaneous save waits for the user lock and can't pass the limit |
 | `Feature/Api/HomeTest` (9) | Layout and its endpoints, block order and visibility, banner schedule, best sellers, deals, same-site "See all" links |
@@ -146,7 +149,7 @@ errors. **Card actions (day 4, 36 checks):** hover and keyboard reveal (Tab orde
 the card never scrolls), text stays visible, no size or position change, animated 300 ms slide, instant under reduced
 motion, Add to cart adds the product page's best offer with no API request, View offers, cover and price clicks, out
 of stock, search results, homepage rails, no nested controls, phone icon button and row taps, touch tablet. The scripts
-live outside the repository (session scratchpad). **Wishlist (day 4, 48 checks):** see `docs/WISHLIST.md` § Tests.
+live outside the repository (session scratchpad). **Wishlist (day 4, 51 checks):** see `docs/WISHLIST.md` § Tests. **Account cart (day 4, 31 checks):** see `docs/CHECKOUT.md` § Verification.
 
 ## Important decisions
 
@@ -208,7 +211,7 @@ for development now and review them before release.
 
 - Start Claude Code **from the repository root** so the session is saved with the others (`docs/TRANSCRIPTS.md`).
 - Herd must be running: check `http://eneba-internship-2027.test/api/health`.
-- Run `php artisan test` before changing anything. Expect **158** passing tests.
+- Run `php artisan test` before changing anything. Expect **173** passing tests.
 - Check the live site: `https://eneba-internship-2027.onrender.com/api/health`.
 - Never paste connection strings into chat. Filter database test output (see `docs/TESTING.md`).
 - **Production database:** only with explicit approval. Recreate `.env.production` (gitignored) for the approved step,

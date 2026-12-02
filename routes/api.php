@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AccountCartController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CheckoutController;
 use App\Http\Controllers\Api\HealthController;
@@ -43,6 +44,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:20,1')->name('api.checkout');
     Route::get('/orders', [OrderController::class, 'index'])->name('api.orders.index');
     Route::get('/orders/{reference}', [OrderController::class, 'show'])->name('api.orders.show');
+});
+
+// The signed-in user's cart (docs/CHECKOUT.md); guests keep theirs in the browser
+Route::middleware(['auth:sanctum', 'throttle:120,1'])->prefix('cart')->name('api.cart.')->group(function () {
+    Route::get('/', [AccountCartController::class, 'index'])->name('index');
+    Route::put('/items/{offer}', [AccountCartController::class, 'update'])->whereNumber('offer')->name('items.update');
+    Route::delete('/items/{offer}', [AccountCartController::class, 'destroy'])->whereNumber('offer')->name('items.destroy');
+    Route::post('/merge', [AccountCartController::class, 'merge'])->name('merge');
 });
 
 // Wishlist (docs/WISHLIST.md): the signed-in user's saved games

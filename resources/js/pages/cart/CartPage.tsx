@@ -5,7 +5,7 @@ import { Container } from '@/components/ui/Container';
 import { ProductCover } from '@/components/ui/ProductCover';
 import { Notice } from '@/components/ui/Notice';
 import { useUser } from '@/lib/auth';
-import { MAX_QUANTITY, type QuoteLine, cart, useCart, useQuote } from '@/lib/cart';
+import { MAX_QUANTITY, type QuoteLine, cart, useCart, useCartStatus, useQuote } from '@/lib/cart';
 import { productUrl } from '@/lib/catalog';
 import { formatPrice } from '@/lib/format';
 import { useDocumentTitle } from '@/lib/hooks';
@@ -16,6 +16,17 @@ export function CartPage() {
     const items = useCart();
     const quote = useQuote(items);
     const user = useUser();
+    const status = useCartStatus();
+
+    // Until we know whose cart this is (guest or account), show a placeholder, not "empty".
+    if (!status.ready) {
+        return (
+            <Container className="py-8 md:py-12">
+                <h1 className="text-[24px] leading-[30px] font-bold lg:text-display">Cart</h1>
+                <div aria-busy="true" aria-label="Loading cart" className="mt-6 h-[132px] animate-pulse bg-surface-card" />
+            </Container>
+        );
+    }
 
     if (items.length === 0) {
         return (

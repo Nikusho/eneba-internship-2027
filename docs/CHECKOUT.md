@@ -28,8 +28,46 @@ Product page ──"Add to cart" / "Buy now"──► Cart (/cart) ──► Che
 
 ## Where things live
 
-**The cart is in the browser** (decision D11): `localStorage` holds only `[{ offer_id, quantity }]`, never prices.
-It survives reloads and stays in sync across tabs (`resources/js/lib/cart.ts`).
+### Where the cart lives (decision D11, revised on day 4)
+
+Carts hold only `{ offer_id, quantity }`, never prices.
+
+| Who | Where | Notes |
+|---|---|---|
+| **Guest** | `localStorage` (`marketplace-cart-v1`) | A temporary cart; survives reloads, in sync across tabs |
+| **Signed in** | The server: table `cart_items` (`user_id`, `offer_id`, `quantity` 1–10, `UNIQUE (user_id, offer_id)`) | Follows the account across sessions and devices. The browser keeps it **in memory only**, so nothing of an account stays in storage for the next person |
+
+**API (signed in, CSRF, 120/min; the user always comes from the session):**
+
+| Endpoint | Behaviour |
+|---|---|
+| `GET /api/cart` | `{ data: { items: [{ offer_id, quantity }] } }`, oldest line first |
+| `PUT /api/cart/items/{offer}` `{ quantity }` | Sets the exact quantity (1–10), so repeating it is harmless. Unknown or unavailable offer → 404 (an existing line can still be changed; the quote flags it). A 21st line → 422 `cart_full` |
+| `DELETE /api/cart/items/{offer}` | Removes the line (idempotent) |
+| `POST /api/cart/merge` `{ items }` | Moves a guest cart into the account (below). Returns the cart plus `not_added`, `reduced` and `unavailable` offer ids |
+
+The 20-line limit holds under concurrency: changes that add a line lock the user's row, as the wishlist does.
+
+**Login.** The guest cart is handed to that account and leaves guest storage. For an offer in both carts the **higher
+quantity wins**, so a retried merge gives the same result. Lines are capped at 10 keys, and new lines are added until
+the account has 20. The user is told what didn't fit, what is no longer available and what was reduced, in a
+dismissible message under the header.
+
+**A failed merge can't leak.** Until the merge succeeds, the guest items wait under a tag of that account only (an
+FNV hash, not the email). They are retried for that account on the next visit or tab focus, and **dropped** on logout
+or when a different account signs in.
+
+**Logout** waits (up to 8 s) for pending cart and wishlist changes to reach the server, then signs out. The cart and
+wishlist, with their counters, disappear from the screen; nothing is deleted on the server. Logging back in, on any
+device, restores both exactly. Prices and stock are still checked by the quote and at checkout.
+
+**Changes while signed in** show at once and sync per offer, one request at a time with only the latest quantity, so
+rapid − / + clicks end in the same state as the server. On an error the cart reloads from the server and says why.
+While the app is still checking who is signed in, the cart pages wait and the counters stay hidden, so a guest count
+never flashes before the account's.
+
+**Checkout** removes the purchased lines from the account's cart **inside the checkout transaction**. A failed
+checkout keeps them, and a replayed request (same Idempotency-Key) doesn't touch the cart.
 
 **The server decides every price.** `POST /api/cart/quote` re-checks the cart on every change. For each line it returns
 the current price, the stock and a `problem` if something changed:
@@ -116,7 +154,9 @@ keys, no payment.
 | Endpoints | `app/Http/Controllers/Api/CheckoutController.php`, `OrderController.php`, `routes/api.php` |
 | Validation (1–20 lines, distinct offers, quantity 1–10) | `app/Http/Requests/CartRequest.php` |
 | Order JSON (keys only on request) | `app/Http/Resources/OrderResource.php` |
-| Browser cart, quote/checkout/order hooks, idempotency keys | `resources/js/lib/cart.ts` |
+| Guest and account cart, merge and handover, quote/checkout/order hooks, idempotency keys | `resources/js/lib/cart.ts` |
+| Account cart API | `app/Http/Controllers/Api/AccountCartController.php` |
+| Guest/account switching and the cart message | `resources/js/components/cart/AccountCartSync.tsx` |
 | Pages | `resources/js/pages/cart/` (cart, checkout), `resources/js/pages/orders/` (confirmation, history) |
 | Buttons | `resources/js/components/cart/` (header cart badge, add to cart) |
 
@@ -127,6 +167,8 @@ keys, no payment.
 | `tests/Feature/Api/CheckoutTest.php` (19) | **Quote:** prices, stock, problems, no key codes, validation. **Checkout:** paid order with exactly the delivered keys and reduced stock; a raised price → 409, a lowered price → 409 too, nothing saved; more than the stock → 409; the last key can't be sold twice; the same key twice → one order; a key reused for another cart → 422; a declined payment → 402 with the keys released; unavailable offers. **Orders:** own orders only, other user → 404, guest → 401, keys only on the detail page |
 | `tests/Feature/Api/CheckoutConcurrencyTest.php` | Two **real database sessions**: while session B holds the last key, our checkout gets `insufficient_stock` **without waiting** (with `lock_timeout` set, any wait would be an explicit error). After B rolls back, the key sells exactly once |
 | Live parallel HTTP check (running app, separate cookie sessions) | **5 identical simultaneous requests → 1 order** (one 201, four 200s with the same order). **Raised price → 409 `price_changed`**, nothing charged. **8 simultaneous checkouts for 3 keys → exactly 3 succeed**, all keys distinct, the 5 others get 409 and no order. Another user's order → 404 |
+| `tests/Feature/Api/AccountCartTest.php` (14), `AccountCartConcurrencyTest.php` (1) | Guests 401; set and remove idempotently; quantity 1–10 in the API and the database; unknown and unavailable offers; no prices stored; separate accounts; the 20-line limit (also with two real database sessions); merge keeps the higher quantity, is idempotent, reports what was left out, validates input; checkout removes purchased lines but a replay and a failed checkout don't; user deletion |
+| Browser, account cart (31 checks) | Guest cart → account at registration, nothing left in storage; rapid changes then immediate logout → all saved; logout hides both counters; log back in → exact quantities, merged with a new guest cart (higher wins); A and B separate; CSRF; another browser → same cart; failed merge kept for that account only, dropped on logout, never reaching another account, retried on the next visit; cart limit message |
 | Browser (desktop 1440 px and mobile 390 px) | Add to cart and the badge, Buy now, quantity − / +, remove, guest → register → back at checkout, **price change while on the checkout page**, **double-click on Pay → 1 request, 1 order**, keys with copy button, cart emptied, order history and detail. No unexpected console errors |
 
 ## Limitations
@@ -134,4 +176,4 @@ keys, no payment.
 - **The payment always succeeds.** It's simulated (D6); `PaymentGateway` is the place to plug in a real provider's
   test mode later. A declining gateway is used in the tests.
 - **No refunds or cancellations.** Orders are only ever created paid (`orders.status = 'paid'`).
-- **The cart is per browser**, not per account (D11). It doesn't follow the user to another device.
+- **A guest's cart is per browser.** It joins the account at login; signed-in carts follow the account (D11).

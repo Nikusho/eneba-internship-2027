@@ -86,10 +86,12 @@ banners          id · title · subtitle · cta_label · cta_url · image_url ·
                  position · is_active · starts_at · ends_at (ends_at > starts_at, DB)
 ```
 
-**Wishlist** (`docs/WISHLIST.md`)
+**Wishlist** (`docs/WISHLIST.md`) **and account cart** (`docs/CHECKOUT.md`)
 ```
 wishlist_items   id · user_id (FK, cascade) · product_id (FK, cascade, indexed) · timestamps
                  UNIQUE (user_id, product_id)          one entry per game; repeated saves are a no-op
+cart_items       id · user_id (FK, cascade) · offer_id (FK, cascade, indexed) · quantity 1–10 (DB) · timestamps
+                 UNIQUE (user_id, offer_id)            no prices: the quote and checkout always re-price
 ```
 
 Laravel's base tables (`users`, `sessions`, `cache`, `jobs`, …) come from the framework's migrations. Sessions use the
@@ -104,6 +106,7 @@ product  1─* offer *─1 seller
 offer    1─* product_key
 user     1─* order 1─* order_item *─1 offer
 user     *─* product                       (wishlist_items)
+user     *─* offer                         (cart_items, with quantity)
 order_item 1─* product_key                (the keys delivered for that line; same offer, enforced by the DB)
 home_blocks: layout only; each block type reads its own source (banners table, orders, offers)
 ```
@@ -220,6 +223,15 @@ Everything is under `/api` and uses JSON. All errors share one format: `{ "messa
 | GET | `/search/suggest?q=` | Up to 8 suggestions for the search bar (title, slug, cover, lowest price). Rate-limited. |
 
 The search results page reuses `/products?q=…&sort=relevance`.
+
+### Account cart (signed in; `docs/CHECKOUT.md`)
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/cart` | The account's cart lines |
+| PUT | `/cart/items/{offer}` | Set a quantity (idempotent). 404 unknown/unavailable, 422 `cart_full` at 20 lines |
+| DELETE | `/cart/items/{offer}` | Remove a line (idempotent) |
+| POST | `/cart/merge` | Merge a guest cart at login (higher quantity wins); reports what was left out |
 
 ### Wishlist (signed in; `docs/WISHLIST.md`)
 

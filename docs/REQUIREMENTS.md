@@ -29,7 +29,7 @@ Eneba Intern Assignment 2027: a marketplace web app for digital game keys in Ene
 | D8 | **Seed data: 30–40 products, 3–5 fictional sellers.** Can be expanded later. | Enough to make filters, search and offer comparison meaningful while staying easy to curate. |
 | D9 | **Homepage blocks are independently powered.** A layout endpoint lists the blocks, and each block loads from its own endpoint and service. | Matches "each block gets its content from its own backend service"; one failing block cannot break the page. |
 | D10 | **Only authorised brand assets and appropriately licensed product imagery. Placeholder images until the authorised brand assets have been reviewed.** | Legal safety on a public URL. Image source and licence are recorded per image. |
-| D11 | **Cart kept in the browser; the server is the authority at checkout.** | No cart tables or guest-to-user merge logic. Prices and stock are always re-checked by the server. Trade-off: the cart does not sync across devices. |
+| D11 | **Guest cart in the browser; signed-in cart on the server; the server is the authority at checkout.** | Revised on day 4 (owner request): carts and wishlists belong to the account and are restored at login; a guest cart merges into the account (higher quantity wins). Prices and stock are always re-checked by the server (`docs/CHECKOUT.md`). |
 
 ## 3. Scope
 
