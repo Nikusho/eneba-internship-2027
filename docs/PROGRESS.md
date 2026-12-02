@@ -28,6 +28,7 @@ release tag **`v0.1.0`** (commit `2bf8f4c`). The code is on GitHub at `Nikusho/e
 | Product card quick actions: "Add to cart" (cheapest offer) and "View offers" on hover, focus and touch | ✅ **Done locally (day 4)**, not pushed (`docs/DESIGN.md` `ProductCard`) |
 | Wishlist: hearts on covers and the product page, header counter, `/wishlist` page, saved per account | ✅ **Done locally (day 4)**, not pushed. **Needs a production migration** (`wishlist_items`) with approval (`docs/WISHLIST.md`) |
 | Responsive header fix: no logo/search overlap at 1024–1180 px; overflowing nav links hidden whole and listed in Categories | ✅ **Done locally (day 4)**, not pushed (`docs/DESIGN.md` Header) |
+| Faceted filter counts: each group counts with the other groups' filters (OR within, AND between), zero options disabled unless selected, price range follows other filters, one counts query | ✅ **Done locally (day 4)**, not pushed. No migration (`docs/API.md` § Filter counts) |
 | Store discount filter: All products / Any discount / 10% / 25% / 50% or more, server-side, in the URL, with counts; Winter Sale and Top deals link to it | ✅ **Done locally (day 4)**, not pushed. No migration; production needs only the planned `HomepageSeeder` step (`docs/API.md` § Discount) |
 | Homepage banners: 4-slide hero carousel (arrows, dots, autoplay with pause, swipe), 2 secondary banners, responsive AI artwork, distinct platform icons with game counts | ✅ **Done locally (day 4)**, not pushed. **Needs a production migration** (`banners` columns) and `db:seed --class=HomepageSeeder`, with approval (`docs/HOMEPAGE.md`) |
 | Account cart: signed-in carts on the server, guest cart merged at login, both restored at login, logout flushes then hides; desktop hearts revealed on hover/focus; product page heart beside the title | ✅ **Done locally (day 4)**, not pushed. **Needs a production migration** (`cart_items`) with approval (`docs/CHECKOUT.md`) |
@@ -121,8 +122,8 @@ release tag **`v0.1.0`** (commit `2bf8f4c`). The code is on GitHub at `Nikusho/e
 
 ## Test results
 
-**PHP: 208 tests.** The last full run (day 4, after the discount filter) passed all 208 tests (6,946 assertions)
-against the Neon test branch. A full run takes about 10 minutes.
+**PHP: 228 tests.** The last full run (day 4, after the faceted counts) passed all 228 tests (7,408 assertions)
+against the Neon test branch. A full run takes about 12 minutes.
 
 | Suite | Covers |
 |---|---|
@@ -138,6 +139,7 @@ against the Neon test branch. A full run takes about 10 minutes.
 | `Feature/Api/AccountCartConcurrencyTest` (1) | Two real database sessions: a simultaneous add can't pass the 20-line limit |
 | `Feature/Api/WishlistTest` (11) | Guests 401, save/list/remove, card format, idempotency and no duplicate rows, unknown and delisted products, account isolation, the 100-item limit, no N+1, user deletion |
 | `Feature/Api/WishlistConcurrencyTest` (1) | Two real database sessions: a simultaneous save waits for the user lock and can't pass the limit |
+| `Feature/Api/FacetTest` (20) | Every count equals the results of applying it (7 filter combinations), price range ignores its own selection, OR within and AND between groups, no double counting across genres, zero counts listed, a fixed number of queries, validation like the listing |
 | `Feature/Api/DiscountFilterTest` (27) | Discount formula edge cases (9.4/9.5/24.5/49.5%, equal price, unavailable), each option against the cards, boundary fixtures, badge and filter agreement, every other filter and sort, paging, validation (6 invalid values), counts, homepage links |
 | `Feature/Api/BannersTest` (8) | Hero and side banners with their content, image variants and files, no image fallback, database checks, re-seeding, copy accuracy against the catalog |
 | `Feature/Api/HomeTest` (9) | Layout and its endpoints, block order and visibility, banner schedule, best sellers, deals, same-site "See all" links |
@@ -154,7 +156,7 @@ errors. **Card actions (day 4, 36 checks):** hover and keyboard reveal (Tab orde
 the card never scrolls), text stays visible, no size or position change, animated 300 ms slide, instant under reduced
 motion, Add to cart adds the product page's best offer with no API request, View offers, cover and price clicks, out
 of stock, search results, homepage rails, no nested controls, phone icon button and row taps, touch tablet. The scripts
-live outside the repository (session scratchpad). **Wishlist (day 4, 51 checks):** see `docs/WISHLIST.md` § Tests. **Account cart (day 4, 31 checks):** see `docs/CHECKOUT.md` § Verification. **Homepage banners (day 4, 40 checks):** see `docs/HOMEPAGE.md` § Verification. **Discount filter (day 4, 28 checks):** options and counts match the API, each option against the URL, results and cards, back button, keyboard, "All products", chip, a shared URL with search, platform, sort and page, other filters, invalid and valid values on both sides, homepage links, the phone drawer.
+live outside the repository (session scratchpad). **Wishlist (day 4, 51 checks):** see `docs/WISHLIST.md` § Tests. **Account cart (day 4, 31 checks):** see `docs/CHECKOUT.md` § Verification. **Homepage banners (day 4, 40 checks):** see `docs/HOMEPAGE.md` § Verification. **Faceted counts (day 4, 18 checks):** every count matches the API with no filters, Steam, genres, a price range; own-group counts unchanged; zero options disabled; a count equals the results of clicking it; OR within a group; no duplicates; selected zero options stay usable and removable; stale counts never disable options while loading; price hint; native disabled inputs; phone drawer. **Header (day 4):** every 20 px from 320 to 1920 px, guest and signed in. **Discount filter (day 4, 28 checks):** options and counts match the API, each option against the URL, results and cards, back button, keyboard, "All products", chip, a shared URL with search, platform, sort and page, other filters, invalid and valid values on both sides, homepage links, the phone drawer.
 
 ## Important decisions
 
@@ -216,7 +218,7 @@ for development now and review them before release.
 
 - Start Claude Code **from the repository root** so the session is saved with the others (`docs/TRANSCRIPTS.md`).
 - Herd must be running: check `http://eneba-internship-2027.test/api/health`.
-- Run `php artisan test` before changing anything. Expect **208** passing tests.
+- Run `php artisan test` before changing anything. Expect **228** passing tests.
 - Check the live site: `https://eneba-internship-2027.onrender.com/api/health`.
 - Never paste connection strings into chat. Filter database test output (see `docs/TESTING.md`).
 - **Production database:** only with explicit approval. Recreate `.env.production` (gitignored) for the approved step,

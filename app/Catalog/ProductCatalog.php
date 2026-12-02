@@ -56,35 +56,8 @@ final class ProductCatalog
      */
     public static function listing(array $filters): Builder
     {
-        $query = self::base();
+        $query = self::filtered($filters);
         $term = Product::normalizeForSearch((string) ($filters['q'] ?? ''));
-
-        if ($term !== '') {
-            self::search($query, $term);
-        }
-        foreach (['platform', 'region'] as $relation) {
-            if (! empty($filters[$relation])) {
-                $query->whereHas($relation, fn (Builder $q) => $q->whereIn('slug', $filters[$relation]));
-            }
-        }
-        if (! empty($filters['genre'])) {
-            // Any of the selected genres.
-            $query->whereHas('genres', fn (Builder $q) => $q->whereIn('genres.slug', $filters['genre']));
-        }
-        // Price filters use the lowest in-stock price, so they also exclude products with nothing in stock.
-        if (isset($filters['price_min'])) {
-            $query->where('summary.lowest_price_cents', '>=', $filters['price_min']);
-        }
-        if (isset($filters['price_max'])) {
-            $query->where('summary.lowest_price_cents', '<=', $filters['price_max']);
-        }
-        if (! empty($filters['in_stock'])) {
-            $query->whereNotNull('summary.lowest_price_cents');
-        }
-        // At least N% off the retail price, as shown on the card (implies in stock).
-        if (isset($filters['discount_min'])) {
-            $query->whereRaw(self::DISCOUNT_SQL.' >= ?', [(int) $filters['discount_min']]);
-        }
 
         $sort = $filters['sort'] ?? null;
         $sort = $sort ?: ($term !== '' ? 'relevance' : 'bestselling');
@@ -102,6 +75,93 @@ final class ProductCatalog
 
         // Unique tie-breaker: keeps pagination stable (no duplicates or gaps between pages).
         return $query->orderBy('products.id');
+    }
+
+    /** Filter groups that have counts in the filter panel (docs/API.md § Filter counts). */
+    public const FACETS = ['platform', 'region', 'genre', 'price', 'in_stock', 'discount'];
+
+    /**
+     * Active products matching the filters, unsorted. The ONE place filter conditions live: the
+     * listing and every filter count use it, so a count always equals the results you'd get.
+     * Within a group, choices are OR (Steam or Xbox); between groups, AND. `$except` leaves out
+     * whole groups (for that group's own counts).
+     *
+     * @param  list<string>  $except  groups from FACETS to ignore
+     */
+    public static function filtered(array $filters, array $except = []): Builder
+    {
+        $query = self::base();
+        $skip = fn (string $group) => in_array($group, $except, true);
+        $term = Product::normalizeForSearch((string) ($filters['q'] ?? ''));
+
+        if ($term !== '') {
+            self::search($query, $term);
+        }
+        foreach (['platform', 'region'] as $relation) {
+            if (! $skip($relation) && ! empty($filters[$relation])) {
+                $query->whereHas($relation, fn (Builder $q) => $q->whereIn('slug', $filters[$relation]));
+            }
+        }
+        if (! $skip('genre') && ! empty($filters['genre'])) {
+            // Any of the selected genres (EXISTS, so a product in two selected genres appears once).
+            $query->whereHas('genres', fn (Builder $q) => $q->whereIn('genres.slug', $filters['genre']));
+        }
+        // Price filters use the lowest in-stock price, so they also exclude products with nothing in stock.
+        if (! $skip('price') && isset($filters['price_min'])) {
+            $query->where('summary.lowest_price_cents', '>=', $filters['price_min']);
+        }
+        if (! $skip('price') && isset($filters['price_max'])) {
+            $query->where('summary.lowest_price_cents', '<=', $filters['price_max']);
+        }
+        if (! $skip('in_stock') && ! empty($filters['in_stock'])) {
+            $query->whereNotNull('summary.lowest_price_cents');
+        }
+        // At least N% off the retail price, as shown on the card (implies in stock).
+        if (! $skip('discount') && isset($filters['discount_min'])) {
+            $query->whereRaw(self::DISCOUNT_SQL.' >= ?', [(int) $filters['discount_min']]);
+        }
+
+        return $query;
+    }
+
+    /**
+     * Filter counts for the panel, in ONE query, over the whole matching catalog (not a page).
+     * Each group counts with all active filters except its own selection, so it shows how many
+     * products each additional choice would give. Genre counts use count(distinct), so a product
+     * in several genres is counted once per genre and never twice in one. The price range ignores
+     * the selected range itself.
+     *
+     * @return array{platform: array<int, int>, region: array<int, int>, genre: array<int, int>,
+     *               discount: array<int, int>, discount_all: int, in_stock: int, price_min: ?int, price_max: ?int}
+     */
+    public static function facetCounts(array $filters): array
+    {
+        $sub = fn (string $group) => self::filtered($filters, [$group]);
+        $options = implode(', ', array_map(fn ($min) => "({$min})", self::DISCOUNT_OPTIONS));
+
+        $query = DB::query()->fromSub($sub('platform'), 'p')->selectRaw("'platform' as facet, platform_id as key, count(*) as n")->groupBy('platform_id')
+            ->unionAll(DB::query()->fromSub($sub('region'), 'p')->selectRaw("'region', region_id, count(*)")->groupBy('region_id'))
+            ->unionAll(DB::query()->fromSub($sub('genre'), 'p')->join('product_genre as pg', 'pg.product_id', '=', 'p.id')
+                ->selectRaw("'genre', pg.genre_id, count(distinct p.id)")->groupBy('pg.genre_id'))
+            ->unionAll(DB::query()->fromSub($sub('discount')->selectRaw(self::DISCOUNT_SQL.' as discount'), 'p')
+                ->crossJoin(DB::raw("(values {$options}) as o(min_percent)"))->whereColumn('p.discount', '>=', 'o.min_percent')
+                ->selectRaw("'discount', o.min_percent, count(*)")->groupBy('o.min_percent'))
+            ->unionAll(DB::query()->fromSub($sub('discount'), 'p')->selectRaw("'discount_all', 0, count(*)"))
+            ->unionAll(DB::query()->fromSub($sub('in_stock'), 'p')->selectRaw("'in_stock', 0, count(*) filter (where lowest_price_cents is not null)"))
+            ->unionAll(DB::query()->fromSub($sub('price'), 'p')->selectRaw("'price_min', 0, min(lowest_price_cents)"))
+            ->unionAll(DB::query()->fromSub($sub('price'), 'p')->selectRaw("'price_max', 0, max(lowest_price_cents)"));
+
+        $result = ['platform' => [], 'region' => [], 'genre' => [], 'discount' => array_fill_keys(self::DISCOUNT_OPTIONS, 0),
+            'discount_all' => 0, 'in_stock' => 0, 'price_min' => null, 'price_max' => null];
+        foreach ($query->get() as $row) {
+            match ($row->facet) {
+                'platform', 'region', 'genre', 'discount' => $result[$row->facet][(int) $row->key] = (int) $row->n,
+                'discount_all', 'in_stock' => $result[$row->facet] = (int) $row->n,
+                'price_min', 'price_max' => $result[$row->facet] = $row->n === null ? null : (int) $row->n,
+            };
+        }
+
+        return $result;
     }
 
     /** Search suggestions for the header search bar: best matches first. */
@@ -179,20 +239,6 @@ final class ProductCatalog
         }
 
         return intdiv(($retailCents - $priceCents) * 200 + $retailCents, 2 * $retailCents);
-    }
-
-    /**
-     * Active products per discount option (at least N% off), counted over the whole catalog like
-     * the platform, region and genre counts.
-     *
-     * @return list<array{min_percent: int, product_count: int}>
-     */
-    public static function discountCounts(): array
-    {
-        $columns = implode(', ', array_map(fn ($min) => "count(*) filter (where discount >= {$min}) as at_least_{$min}", self::DISCOUNT_OPTIONS));
-        $row = DB::query()->fromSub(self::base()->selectRaw(self::DISCOUNT_SQL.' as discount'), 'p')->selectRaw($columns)->first();
-
-        return array_map(fn ($min) => ['min_percent' => $min, 'product_count' => (int) $row->{"at_least_{$min}"}], self::DISCOUNT_OPTIONS);
     }
 
     private static function search(Builder $query, string $term): void

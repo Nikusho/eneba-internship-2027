@@ -73,6 +73,11 @@ export function toSearchString(params: StoreParams): string {
     return search.toString();
 }
 
+/** The active filters only (no sort or page), for the filter counts. */
+export function toFacetQuery(params: StoreParams): string {
+    return toSearchString({ ...params, sort: null, page: 1 });
+}
+
 export function toApiQuery(params: StoreParams): string {
     const search = new URLSearchParams(toSearchString(params));
     search.set('per_page', String(PER_PAGE));

@@ -8,26 +8,35 @@ const VISIBLE_OPTIONS = 5; // then "N more", as in the reference
 /**
  * Store filters (docs/DESIGN.md §4): availability, discount, price range, platform, region, genre.
  * Every change is written to the URL immediately through `update`.
- * Counts are the number of active products per option (catalog-wide).
+ * Counts are faceted (docs/API.md § Filter counts): each group counts with the other groups'
+ * filters, so they show what each extra choice would give. Options with no results are disabled,
+ * unless selected (so they can always be removed). While new counts load (`loading`), the old
+ * ones are shown dimmed and nothing is disabled on their basis.
  */
-export function FilterPanel({ filters, params, update }: { filters: CatalogFilters; params: StoreParams; update: (patch: Partial<StoreParams>) => void }) {
+export function FilterPanel({ filters, loading = false, params, update }: { filters: CatalogFilters; loading?: boolean; params: StoreParams; update: (patch: Partial<StoreParams>) => void }) {
     const toggle = (key: 'platform' | 'region' | 'genre', slug: string) =>
         update({ [key]: params[key].includes(slug) ? params[key].filter((s) => s !== slug) : [...params[key], slug] });
 
     return (
-        <div className="divide-y divide-surface-page bg-surface-raised lg:divide-surface-page">
+        <div className="divide-y divide-surface-page bg-surface-raised lg:divide-surface-page" aria-busy={loading}>
             <Section title="Availability">
-                <CheckboxRow label="In stock only" checked={params.in_stock} onChange={() => update({ in_stock: !params.in_stock })} />
+                <CheckboxRow
+                    label="In stock only"
+                    count={filters.in_stock_count}
+                    loading={loading}
+                    checked={params.in_stock}
+                    onChange={() => update({ in_stock: !params.in_stock })}
+                />
             </Section>
             <Section title="Discount">
-                <DiscountOptions filters={filters} selected={params.discount_min} onSelect={(discount_min) => update({ discount_min })} />
+                <DiscountOptions filters={filters} loading={loading} selected={params.discount_min} onSelect={(discount_min) => update({ discount_min })} />
             </Section>
             <Section title="Price range (EUR)">
-                <PriceRange params={params} update={update} />
+                <PriceRange params={params} update={update} range={filters.price} />
             </Section>
-            <OptionSection title="Platform" options={filters.platforms} selected={params.platform} onToggle={(slug) => toggle('platform', slug)} />
-            <OptionSection title="Region" options={filters.regions} selected={params.region} onToggle={(slug) => toggle('region', slug)} />
-            <OptionSection title="Genre" options={filters.genres} selected={params.genre} onToggle={(slug) => toggle('genre', slug)} />
+            <OptionSection title="Platform" loading={loading} options={filters.platforms} selected={params.platform} onToggle={(slug) => toggle('platform', slug)} />
+            <OptionSection title="Region" loading={loading} options={filters.regions} selected={params.region} onToggle={(slug) => toggle('region', slug)} />
+            <OptionSection title="Genre" loading={loading} options={filters.genres} selected={params.genre} onToggle={(slug) => toggle('genre', slug)} />
         </div>
     );
 }
@@ -57,7 +66,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
     );
 }
 
-function OptionSection({ title, options, selected, onToggle }: { title: string; options: FilterOption[]; selected: string[]; onToggle: (slug: string) => void }) {
+function OptionSection({ title, loading, options, selected, onToggle }: { title: string; loading: boolean; options: FilterOption[]; selected: string[]; onToggle: (slug: string) => void }) {
     const [expanded, setExpanded] = useState(false);
     // Selected options are always visible, even beyond the first five.
     const visible = expanded ? options : options.filter((o, i) => i < VISIBLE_OPTIONS || selected.includes(o.slug));
@@ -68,7 +77,7 @@ function OptionSection({ title, options, selected, onToggle }: { title: string; 
             <ul className="space-y-0.5">
                 {visible.map((option) => (
                     <li key={option.slug}>
-                        <CheckboxRow label={option.name} count={option.product_count} checked={selected.includes(option.slug)} onChange={() => onToggle(option.slug)} />
+                        <CheckboxRow label={option.name} count={option.product_count} loading={loading} checked={selected.includes(option.slug)} onChange={() => onToggle(option.slug)} />
                     </li>
                 ))}
             </ul>
@@ -82,16 +91,28 @@ function OptionSection({ title, options, selected, onToggle }: { title: string; 
     );
 }
 
-function CheckboxRow({ label, count, checked, onChange }: { label: string; count?: number; checked: boolean; onChange: () => void }) {
+/** No results with the other filters: disabled, unless already selected or while new counts load. */
+function unavailable(count: number | undefined, selected: boolean, loading: boolean): boolean {
+    return count === 0 && !selected && !loading;
+}
+
+function CheckboxRow({ label, count, loading = false, checked, onChange }: { label: string; count?: number; loading?: boolean; checked: boolean; onChange: () => void }) {
+    const disabled = unavailable(count, checked, loading);
     return (
-        <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold lg:min-h-9">
+        <label className={`flex min-h-11 items-center gap-3 text-sm font-semibold lg:min-h-9 ${disabled ? 'cursor-not-allowed opacity-45' : 'cursor-pointer'}`}>
             <span className="relative flex shrink-0">
-                <input type="checkbox" checked={checked} onChange={onChange} className="peer size-5 cursor-pointer appearance-none border-2 border-fg checked:border-accent checked:bg-accent" />
+                <input
+                    type="checkbox"
+                    checked={checked}
+                    disabled={disabled}
+                    onChange={onChange}
+                    className="peer size-5 cursor-pointer appearance-none border-2 border-fg checked:border-accent checked:bg-accent disabled:cursor-not-allowed"
+                />
                 <Check className="pointer-events-none absolute inset-0 m-auto hidden size-4 text-on-accent peer-checked:block" strokeWidth={3.5} />
             </span>
             <span className="flex-1">{label}</span>
             {/* white 70% (fg-secondary) is the muted text that passes AA on surface-raised */}
-            {count !== undefined && <span className="text-fg-secondary">{count}</span>}
+            {count !== undefined && <span className={`text-fg-secondary tabular-nums transition-opacity ${loading ? 'opacity-50' : ''}`}>{count}</span>}
         </label>
     );
 }
@@ -100,10 +121,10 @@ function CheckboxRow({ label, count, checked, onChange }: { label: string; count
  * Single choice, as native radio buttons (arrow keys move between them). "All products" clears the
  * filter. Counts are catalog-wide, like the other sections; "All products" is every active product.
  */
-function DiscountOptions({ filters, selected, onSelect }: { filters: CatalogFilters; selected: number | null; onSelect: (min: number | null) => void }) {
+function DiscountOptions({ filters, loading, selected, onSelect }: { filters: CatalogFilters; loading: boolean; selected: number | null; onSelect: (min: number | null) => void }) {
     const name = useId();
     const counts = new Map(filters.discounts.map((d) => [d.min_percent, d.product_count]));
-    const total = filters.platforms.reduce((sum, p) => sum + p.product_count, 0);
+    const total = filters.discount_all_count;
     const options: { value: number | null; label: string; count: number | undefined }[] = [
         { value: null, label: 'All products', count: total },
         ...DISCOUNT_OPTIONS.map((min) => ({ value: min, label: discountLabel(min), count: counts.get(min) })),
@@ -111,30 +132,35 @@ function DiscountOptions({ filters, selected, onSelect }: { filters: CatalogFilt
 
     return (
         <ul className="space-y-0.5">
-            {options.map((option) => (
-                <li key={option.label}>
-                    <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold lg:min-h-9">
-                        <span className="relative flex shrink-0">
-                            <input
-                                type="radio"
-                                name={name}
-                                checked={selected === option.value}
-                                onChange={() => onSelect(option.value)}
-                                className="peer size-5 cursor-pointer appearance-none rounded-full border-2 border-fg checked:border-accent"
-                            />
-                            <span className="pointer-events-none absolute inset-0 m-auto hidden size-2.5 rounded-full bg-accent peer-checked:block" />
-                        </span>
-                        <span className="flex-1">{option.label}</span>
-                        {option.count !== undefined && <span className="text-fg-secondary">{option.count}</span>}
-                    </label>
-                </li>
-            ))}
+            {options.map((option) => {
+                const checked = selected === option.value;
+                const disabled = option.value !== null && unavailable(option.count, checked, loading);
+                return (
+                    <li key={option.label}>
+                        <label className={`flex min-h-11 items-center gap-3 text-sm font-semibold lg:min-h-9 ${disabled ? 'cursor-not-allowed opacity-45' : 'cursor-pointer'}`}>
+                            <span className="relative flex shrink-0">
+                                <input
+                                    type="radio"
+                                    name={name}
+                                    checked={checked}
+                                    disabled={disabled}
+                                    onChange={() => onSelect(option.value)}
+                                    className="peer size-5 cursor-pointer appearance-none rounded-full border-2 border-fg checked:border-accent disabled:cursor-not-allowed"
+                                />
+                                <span className="pointer-events-none absolute inset-0 m-auto hidden size-2.5 rounded-full bg-accent peer-checked:block" />
+                            </span>
+                            <span className="flex-1">{option.label}</span>
+                            {option.count !== undefined && <span className={`text-fg-secondary tabular-nums transition-opacity ${loading ? 'opacity-50' : ''}`}>{option.count}</span>}
+                        </label>
+                    </li>
+                );
+            })}
         </ul>
     );
 }
 
 /** Two euro inputs, applied together (button or Enter). Converted to cents for the API. */
-function PriceRange({ params, update }: { params: StoreParams; update: (patch: Partial<StoreParams>) => void }) {
+function PriceRange({ params, update, range }: { params: StoreParams; update: (patch: Partial<StoreParams>) => void; range: CatalogFilters['price'] }) {
     const toEuros = (cents: number | null) => (cents === null ? '' : String(cents / 100));
     const [min, setMin] = useState(toEuros(params.price_min));
     const [max, setMax] = useState(toEuros(params.price_max));
@@ -189,6 +215,11 @@ function PriceRange({ params, update }: { params: StoreParams; update: (patch: P
             <button type="submit" className="mt-3 flex min-h-11 items-center text-sm font-extrabold text-accent hover:underline lg:min-h-8">
                 Apply price
             </button>
+            {range.min_cents !== null && range.max_cents !== null && (
+                <p className="mt-2 text-xs text-fg-secondary">
+                    Prices €{(range.min_cents / 100).toFixed(2)} – €{(range.max_cents / 100).toFixed(2)} with your other filters
+                </p>
+            )}
         </form>
     );
 }

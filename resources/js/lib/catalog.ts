@@ -51,7 +51,9 @@ export type CatalogFilters = {
     regions: (FilterOption & { code: string })[];
     genres: FilterOption[];
     price: { currency: string; min_cents: number | null; max_cents: number | null };
-    discounts: { min_percent: number; product_count: number }[]; // "at least N% off", catalog-wide counts
+    in_stock_count: number;
+    discount_all_count: number; // "All products": everything matching the other filters
+    discounts: { min_percent: number; product_count: number }[]; // "at least N% off"
     sorts: string[];
 };
 
@@ -64,10 +66,17 @@ export const SORT_LABELS: Record<string, string> = {
 };
 
 /** Filter options (platforms, regions, genres…). Shared by navigation, menus, footer and the store; fetched once. */
-export function useCatalogFilters() {
+/**
+ * Filter options and counts (docs/API.md § Filter counts). `query` carries the active filters
+ * (storeParams.toFacetQuery), so counts follow them; without it, counts cover the whole catalog
+ * (header, footer, homepage). The previous counts stay on screen while new ones load
+ * (`isPlaceholderData`): the panel then doesn't disable anything based on them.
+ */
+export function useCatalogFilters(query = '') {
     return useQuery({
-        queryKey: ['catalog-filters'],
-        queryFn: ({ signal }) => apiGet<CatalogFilters>('/products/filters', signal),
+        queryKey: ['catalog-filters', query],
+        queryFn: ({ signal }) => apiGet<CatalogFilters>(`/products/filters${query ? `?${query}` : ''}`, signal),
+        placeholderData: keepPreviousData,
         staleTime: 5 * 60_000,
     });
 }

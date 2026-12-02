@@ -99,13 +99,48 @@ Everything the filter panel needs, so the frontend hardcodes no options:
   "regions": [{ "name": "Global", "slug": "global", "product_count": 20, "code": "GLOBAL" }],
   "genres": [{ "name": "RPG", "slug": "rpg", "product_count": 14 }],
   "price": { "currency": "EUR", "min_cents": 1219, "max_cents": 6629 },
+  "in_stock_count": 35,
+  "discount_all_count": 37,
   "discounts": [{ "min_percent": 1, "product_count": 34 }, { "min_percent": 10, "product_count": 33 }, …],
   "sorts": ["relevance", "bestselling", "price_asc", "price_desc", "newest"]
 }
 ```
 
-`product_count` counts active products across the whole catalog, for every section (platforms, regions, genres
-and discounts), independent of other selections. `price` is the range of lowest in-stock prices.
+It accepts **the same parameters and validation as `GET /api/products`** (sort and page are ignored). Without
+parameters, the counts cover the whole catalog (used by the header, footer and homepage shortcuts).
+
+## Filter counts
+
+The counts are **faceted**.
+
+| Rule | Detail |
+|---|---|
+| Within a group | Choices are **OR**: Steam or Xbox |
+| Between groups | **AND**: (Steam or Xbox) and RPG |
+| Each group's counts | Apply all active filters **except that group's own selection**, so each count is the number of results you get by adding that option. With Steam selected, region, genre, discount, availability and price follow Steam, while platform counts stay as they were, so another platform can be added |
+| Search | Narrows every group |
+| `discount_all_count` | "All products": everything matching the other filters (the discount group is single-choice) |
+| `in_stock_count` | Products in stock, with the other filters |
+| `price` | Range of the lowest in-stock prices with the other filters, **ignoring the selected price range itself** |
+| Zero counts | Every option is listed, including zeros; the store disables them unless selected |
+| No duplicates | Genre counts use `count(distinct …)`, and the genre filter is an `EXISTS`, so a product in several genres appears once in a listing and once per genre count |
+
+**Implementation:**
+- **One shared filter method.** `ProductCatalog::filtered($filters, except: [...])` holds every filter condition. The
+  listing uses it, and so does every count (each count leaving out its own group). A count therefore always equals
+  the results of clicking it. Seller profiles will scope both with one extra condition.
+- **One query for all the counts.** `ProductCatalog::facetCounts()` combines one aggregate per group with
+  `UNION ALL`, covering the whole matching catalog, not a page. A second small query fetches the option names. So
+  it's two queries whatever the filters; `FacetTest` checks the query count.
+- **Speed:** the counts take about the same time as the listing itself, roughly 1 s against the remote development
+  database, mostly network round trips. They load in parallel with the products.
+
+**In the store** (`FilterPanel`):
+- the request carries the active filters, without sort or page;
+- the previous counts stay visible, dimmed, while new ones load, and **nothing is disabled based on them**;
+- options with zero results use native disabled inputs (skipped by Tab), unless selected, so a selection can always
+  be removed;
+- the price section shows the matching range as a hint.
 
 ## Discount
 

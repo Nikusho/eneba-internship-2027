@@ -10,13 +10,14 @@ import { formatCount, formatPrice } from '@/lib/format';
 import { useDocumentTitle } from '@/lib/hooks';
 import { FilterPanel } from './FilterPanel';
 import { Pagination } from './Pagination';
-import { PER_PAGE, type StoreParams, countFilters, toApiQuery, useStoreParams } from './storeParams';
+import { PER_PAGE, type StoreParams, countFilters, toApiQuery, toFacetQuery, useStoreParams } from './storeParams';
 
 /** /store: listing, search results, filters, sorting and pagination, all from the URL. */
 export function StorePage() {
     const [params, update] = useStoreParams();
-    const filters = useCatalogFilters();
+    const filters = useCatalogFilters(toFacetQuery(params)); // counts follow the active filters
     const products = useProducts(toApiQuery(params));
+    const countsLoading = filters.isPlaceholderData;
     const [drawerOpen, setDrawerOpen] = useState(false);
 
     const title = pageTitle(params, filters.data);
@@ -38,7 +39,7 @@ export function StorePage() {
             <div className="mt-5 grid gap-5 lg:mt-8 lg:grid-cols-[220px_1fr]">
                 {/* Sidebar (lg and up) */}
                 <aside aria-label="Filters" className="hidden lg:block">
-                    {filters.data ? <FilterPanel filters={filters.data} params={params} update={update} /> : <FilterPanelSkeleton failed={filters.isError} />}
+                    {filters.data ? <FilterPanel filters={filters.data} loading={countsLoading} params={params} update={update} /> : <FilterPanelSkeleton failed={filters.isError} />}
                 </aside>
 
                 <section aria-labelledby="results-heading" className="min-w-0">
@@ -86,7 +87,7 @@ export function StorePage() {
                 <div className="border-b border-surface-nav px-5 py-4">
                     <SortSelect params={params} update={update} />
                 </div>
-                {filters.data ? <FilterPanel filters={filters.data} params={params} update={update} /> : <FilterPanelSkeleton failed={filters.isError} />}
+                {filters.data ? <FilterPanel filters={filters.data} loading={countsLoading} params={params} update={update} /> : <FilterPanelSkeleton failed={filters.isError} />}
             </Drawer>
         </Container>
     );

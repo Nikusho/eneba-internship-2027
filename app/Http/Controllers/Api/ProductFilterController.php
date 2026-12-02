@@ -4,39 +4,44 @@ namespace App\Http\Controllers\Api;
 
 use App\Catalog\ProductCatalog;
 use App\Http\Controllers\Controller;
-use App\Models\Genre;
-use App\Models\Platform;
-use App\Models\Region;
-use Illuminate\Database\Eloquent\Builder;
+use App\Http\Requests\ProductIndexRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 
 /**
- * GET /api/products/filters: everything the store needs to render its filter panel,
- * so the frontend hardcodes no platforms, regions, genres, sorts or price limits.
+ * GET /api/products/filters: everything the filter panel needs, so the frontend hardcodes no
+ * options. Takes the same parameters (and validation) as GET /api/products; the counts are faceted
+ * (docs/API.md § Filter counts): each group counts with all active filters except its own. Without
+ * parameters the counts cover the whole catalog (header, footer, homepage shortcuts).
+ *
+ * Two queries whatever the filters: the option lists, and all the counts (ProductCatalog::facetCounts).
  */
 class ProductFilterController extends Controller
 {
-    public function __invoke(): JsonResponse
+    public function __invoke(ProductIndexRequest $request): JsonResponse
     {
-        $active = fn (Builder $q) => $q->where('is_active', true);
-        $option = fn ($m) => ['name' => $m->name, 'slug' => $m->slug, 'product_count' => $m->products_count];
+        $counts = ProductCatalog::facetCounts($request->validated());
 
-        $price = DB::query()->fromSub(ProductCatalog::base(), 'p')
-            ->selectRaw('min(lowest_price_cents) as min_cents, max(lowest_price_cents) as max_cents')
-            ->first();
+        $lookups = DB::query()->fromRaw("(
+            select 'platform' as kind, id, name, slug, null as code from platforms
+            union all select 'region', id, name, slug, code from regions
+            union all select 'genre', id, name, slug, null from genres
+        ) as l")->orderBy('kind')->orderBy('name')->get()->groupBy('kind');
+
+        $options = fn (string $kind) => ($lookups[$kind] ?? collect())->map(fn ($row) => [
+            'name' => $row->name,
+            'slug' => $row->slug,
+            'product_count' => $counts[$kind][$row->id] ?? 0, // zero counts are kept: the panel disables them
+        ] + ($kind === 'region' ? ['code' => $row->code] : []))->values();
 
         return response()->json([
-            'platforms' => Platform::withCount(['products' => $active])->orderBy('name')->get()->map($option),
-            'regions' => Region::withCount(['products' => $active])->orderBy('name')->get()
-                ->map(fn ($r) => $option($r) + ['code' => $r->code]),
-            'genres' => Genre::withCount(['products' => $active])->orderBy('name')->get()->map($option),
-            'price' => [
-                'currency' => 'EUR',
-                'min_cents' => $price->min_cents === null ? null : (int) $price->min_cents,
-                'max_cents' => $price->max_cents === null ? null : (int) $price->max_cents,
-            ],
-            'discounts' => ProductCatalog::discountCounts(), // [{ min_percent, product_count }] in option order
+            'platforms' => $options('platform'),
+            'regions' => $options('region'),
+            'genres' => $options('genre'),
+            'price' => ['currency' => 'EUR', 'min_cents' => $counts['price_min'], 'max_cents' => $counts['price_max']],
+            'in_stock_count' => $counts['in_stock'],
+            'discount_all_count' => $counts['discount_all'], // "All products": everything matching the other filters
+            'discounts' => array_map(fn ($min) => ['min_percent' => $min, 'product_count' => $counts['discount'][$min]], ProductCatalog::DISCOUNT_OPTIONS),
             'sorts' => ProductCatalog::SORTS,
         ]);
     }
