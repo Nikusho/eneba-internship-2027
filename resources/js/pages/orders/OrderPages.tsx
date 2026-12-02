@@ -91,7 +91,7 @@ export function OrderPage() {
     );
 }
 
-function KeyRow({ code }: { code: string }) {
+export function KeyRow({ code }: { code: string }) {
     const [copied, setCopied] = useState(false);
 
     async function copy() {

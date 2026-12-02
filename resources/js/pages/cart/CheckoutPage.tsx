@@ -1,9 +1,10 @@
-import { LoaderCircle, Lock, Minus, Plus } from 'lucide-react';
+import { KeyRound, LoaderCircle, Lock, Minus, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
 import { Notice } from '@/components/ui/Notice';
+import { ProductCover } from '@/components/ui/ProductCover';
 import { ApiError } from '@/lib/api';
 import { useUser } from '@/lib/auth';
 import { type CartItem, type CheckoutSource, MAX_QUANTITY, type Quote, cart, checkoutKey, purchaseSignature, useCart, useCartStatus, useCheckout, useQuote } from '@/lib/cart';
@@ -23,7 +24,8 @@ function readBuyNow(search: URLSearchParams): { offerId: number | null; quantity
 }
 
 /**
- * /checkout (signed in): review the server-priced items and pay (simulated). See docs/CHECKOUT.md.
+ * /checkout (signed in): step 2 of Cart → Payment → Get your product, in the checkout layout. Review the
+ * server-priced items and pay (simulated); success goes to /checkout/complete/:reference. See docs/CHECKOUT.md.
  * - From the cart: buys the whole cart, then empties it.
  * - Buy now (`?buy=<offer>&qty=<n>`): an express checkout of that one offer only. The cart isn't
  *   read, changed or emptied, even if it holds the same offer. Everything is in the URL, so a
@@ -82,7 +84,7 @@ export function CheckoutPage() {
                 onSuccess: ({ data }) => {
                     keys.forget();
                     if (!express) cart.clear(); // Buy now leaves the cart as it is
-                    navigate(`/orders/${data.reference}?new=1`, { replace: true });
+                    navigate(`/checkout/complete/${data.reference}${express ? '?via=buy_now' : ''}`, { replace: true });
                 },
                 onError: (error) => {
                     if (error instanceof ApiError && error.status === 409) {
@@ -126,48 +128,64 @@ export function CheckoutPage() {
                   ? 'Something went wrong. Nothing was charged. Please try again.'
                   : null;
 
+    const keyCount = data ? data.lines.reduce((n, l) => n + l.quantity, 0) : 0;
+
     return (
-        <Container className="py-8 md:py-12">
+        <Container className="py-6 md:py-10">
             <h1 className="text-[24px] leading-[30px] font-bold lg:text-display">{express ? 'Buy now' : 'Checkout'}</h1>
             {express && <p className="mt-2 text-sm text-fg-secondary">You’re buying only this offer. Your cart isn’t changed.</p>}
 
-            <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_350px] lg:items-start">
-                <section aria-labelledby="review-heading" className="bg-surface-card p-5">
+            {/* Phones: summary → payment method → total and Pay (DOM order). lg: payment method left, summary and Pay right. */}
+            <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-x-8 lg:gap-y-0">
+                <section aria-labelledby="review-heading" className="bg-surface-raised p-5 lg:col-start-2 lg:row-start-1">
                     <h2 id="review-heading" className="text-lg font-extrabold">
-                        Review your order
+                        Order summary
                     </h2>
                     {quote.isPending ? (
                         <div className="mt-4 h-24 animate-pulse bg-surface-row" />
                     ) : quote.isError || !data ? (
                         <Notice role="alert" title="Your order couldn’t be checked" action={<Button onClick={() => quote.refetch()}>Try again</Button>} />
                     ) : (
-                        <ul className="mt-4 divide-y divide-surface-row">
+                        <ul className="mt-4 divide-y divide-surface-page">
                             {data.lines.map((l) => (
-                                <li key={l.offer_id} className="flex justify-between gap-4 py-3 text-sm">
-                                    <span className="min-w-0">
-                                        <span className="font-extrabold">{l.product?.title ?? 'Unavailable product'}</span>
-                                        <span className="block text-xs text-fg-secondary">
-                                            {l.product && `${l.product.platform.name} · ${l.product.region.name} · `}
-                                            {l.seller && `${l.seller.name} · `}
-                                            {l.quantity} × {l.unit_price_cents !== null ? formatPrice(l.unit_price_cents) : '—'}
-                                        </span>
+                                <li key={l.offer_id} className="flex gap-3 py-3 first:pt-0">
+                                    <div className="w-14 shrink-0">
+                                        {l.product ? (
+                                            <ProductCover src={l.product.cover_image_url} slug={l.product.slug} title={l.product.title} size="thumb" />
+                                        ) : (
+                                            <div className="aspect-[3/4] bg-surface-row" />
+                                        )}
+                                    </div>
+                                    <div className="min-w-0 flex-1">
+                                        <div className="flex items-start justify-between gap-3">
+                                            <h3 className="text-sm font-extrabold">{l.product?.title ?? 'Unavailable product'}</h3>
+                                            <span className="shrink-0 text-sm font-extrabold">{formatPrice(l.line_total_cents)}</span>
+                                        </div>
+                                        {l.product && (
+                                            <p className="text-xs font-extrabold text-region uppercase">
+                                                {l.product.platform.name} · {l.product.region.name}
+                                            </p>
+                                        )}
+                                        {l.seller && <p className="mt-0.5 text-xs text-fg-secondary">Sold by {l.seller.name}</p>}
+                                        <p className="mt-0.5 text-xs text-fg-secondary">
+                                            Qty {l.quantity} × {l.unit_price_cents !== null ? formatPrice(l.unit_price_cents) : '—'}
+                                        </p>
                                         {l.problem && (
-                                            <span className="block text-xs font-semibold text-accent">
+                                            <p className="mt-1 text-xs font-semibold text-accent">
                                                 {express
                                                     ? l.problem === 'quantity_reduced'
                                                         ? `Only ${l.stock} left: lower the quantity to continue.`
                                                         : 'This offer is no longer available.'
                                                     : 'Changed since you added it. Review in your cart.'}
-                                            </span>
+                                            </p>
                                         )}
-                                    </span>
-                                    <span className="shrink-0 font-extrabold">{formatPrice(l.line_total_cents)}</span>
+                                    </div>
                                 </li>
                             ))}
                         </ul>
                     )}
                     {express && line && line.problem !== 'unavailable' && line.problem !== 'out_of_stock' && (
-                        <div className="mt-2 flex items-center gap-3" role="group" aria-label="Quantity">
+                        <div className="mt-3 flex items-center gap-3 border-t border-surface-page pt-3" role="group" aria-label="Quantity">
                             <span className="text-sm text-fg-secondary">Quantity</span>
                             <StepButton label="Decrease quantity" disabled={buyNow.quantity <= 1 || checkout.isPending} onClick={() => setQuantity(buyNow.quantity - 1)}>
                                 <Minus className="size-4" />
@@ -186,15 +204,40 @@ export function CheckoutPage() {
                     )}
                 </section>
 
-                <aside aria-labelledby="pay-heading" className="bg-surface-raised p-5 lg:sticky lg:top-5">
-                    <h2 id="pay-heading" className="text-lg font-extrabold">
+                <section aria-labelledby="method-heading" className="lg:col-start-1 lg:row-span-2 lg:row-start-1">
+                    <h2 id="method-heading" className="text-lg font-extrabold">
+                        Payment method
+                    </h2>
+                    <fieldset className="mt-4">
+                        <legend className="sr-only">Choose how to pay</legend>
+                        <label className="flex cursor-pointer items-start gap-3 border-2 border-accent bg-surface-card p-4">
+                            <input type="radio" name="payment-method" value="simulated" checked readOnly className="mt-1 size-4 accent-accent" />
+                            <span>
+                                <span className="block text-sm font-extrabold">Simulated payment (demo)</span>
+                                <span className="mt-1 block text-xs text-fg-secondary">No card details and no real money. The payment is approved instantly for this demo.</span>
+                            </span>
+                        </label>
+                    </fieldset>
+                    <p className="mt-4 flex items-start gap-2 text-xs text-fg-secondary">
+                        <KeyRound aria-hidden="true" className="size-4 shrink-0 text-highlight" />
+                        {keyCount === 1 ? 'Your digital key appears right after payment and stays in your order history.' : 'Your digital keys appear right after payment and stay in your order history.'}
+                    </p>
+                </section>
+
+                <section aria-labelledby="pay-heading" className="bg-surface-raised p-5 lg:col-start-2 lg:row-start-2 lg:border-t lg:border-surface-page">
+                    <h2 id="pay-heading" className="sr-only">
                         Payment
                     </h2>
-                    <p className="mt-2 text-sm text-fg-secondary">Simulated payment for this demo: no card details, no real money.</p>
-                    <div className="mt-4 flex items-baseline justify-between border-t border-surface-page pt-3">
-                        <span className="font-extrabold">Total</span>
-                        <span className="text-price-lg font-extrabold">{data ? formatPrice(data.total_cents) : '—'}</span>
-                    </div>
+                    <dl className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                            <dt className="text-fg-secondary">Keys</dt>
+                            <dd className="font-semibold">{data ? keyCount : '—'}</dd>
+                        </div>
+                        <div className="flex items-baseline justify-between border-t border-surface-page pt-3">
+                            <dt className="font-extrabold">Total</dt>
+                            <dd className="text-price-lg font-extrabold">{data ? formatPrice(data.total_cents) : '—'}</dd>
+                        </div>
+                    </dl>
 
                     {changed && (
                         <p role="alert" className="mt-4 border-l-4 border-accent bg-surface-page px-4 py-3 text-sm font-semibold">
@@ -228,8 +271,8 @@ export function CheckoutPage() {
                             {data ? `Pay ${formatPrice(data.total_cents)} (simulated)` : 'Pay'}
                         </Button>
                     )}
-                    <p className="mt-3 text-xs text-fg-secondary">Your demo keys appear right after payment and in your order history.</p>
-                </aside>
+                    <p className="mt-3 text-xs text-fg-secondary">Prices and stock are checked again on the server when you pay.</p>
+                </section>
             </div>
         </Container>
     );

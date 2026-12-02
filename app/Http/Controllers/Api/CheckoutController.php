@@ -40,7 +40,7 @@ class CheckoutController extends Controller
             ], fn ($value) => $value !== null), $e->status);
         }
 
-        $order->load('items.keys', 'items.offer.product');
+        $order->load('items.keys', 'items.offer.product.platform', 'items.offer.product.region');
 
         return (new OrderResource($order))->withKeys()->response()->setStatusCode($created ? 201 : 200);
     }

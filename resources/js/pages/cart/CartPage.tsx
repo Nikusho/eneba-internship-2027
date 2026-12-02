@@ -10,7 +10,7 @@ import { productUrl } from '@/lib/catalog';
 import { formatPrice } from '@/lib/format';
 import { useDocumentTitle } from '@/lib/hooks';
 
-/** /cart: the browser cart, priced and checked by the server (POST /api/cart/quote). */
+/** /cart: step 1 of Cart → Payment → Get your product (checkout layout). The browser cart, priced and checked by the server (POST /api/cart/quote). */
 export function CartPage() {
     useDocumentTitle('Cart');
     const items = useCart();
@@ -21,7 +21,7 @@ export function CartPage() {
     // Until we know whose cart this is (guest or account), show a placeholder, not "empty".
     if (!status.ready) {
         return (
-            <Container className="py-8 md:py-12">
+            <Container className="py-6 md:py-10">
                 <h1 className="text-[24px] leading-[30px] font-bold lg:text-display">Cart</h1>
                 <div aria-busy="true" aria-label="Loading cart" className="mt-6 h-[132px] animate-pulse bg-surface-card" />
             </Container>
@@ -30,7 +30,7 @@ export function CartPage() {
 
     if (items.length === 0) {
         return (
-            <Container className="py-8 md:py-12">
+            <Container className="py-6 md:py-10">
                 <h1 className="text-[24px] leading-[30px] font-bold lg:text-display">Cart</h1>
                 <div className="mt-6">
                     <Notice role="status" title="Your cart is empty" action={<ButtonLink to="/store">Browse games</ButtonLink>}>
@@ -46,7 +46,7 @@ export function CartPage() {
     const problems = lines.filter((l) => l.problem !== null);
 
     return (
-        <Container className="py-8 md:py-12">
+        <Container className="py-6 md:py-10">
             <h1 className="text-[24px] leading-[30px] font-bold lg:text-display">Cart</h1>
 
             <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_350px] lg:items-start">
@@ -72,7 +72,7 @@ export function CartPage() {
 
                 <aside aria-labelledby="summary-heading" className="bg-surface-raised p-5 lg:sticky lg:top-5">
                     <h2 id="summary-heading" className="text-lg font-extrabold">
-                        Summary
+                        Order summary
                     </h2>
                     <dl className="mt-4 space-y-2 text-sm">
                         <div className="flex justify-between">

@@ -162,6 +162,27 @@ class CheckoutTest extends TestCase
         $this->assertSame($stockBefore - 2, $offer->availableKeys()->count());
     }
 
+    public function test_order_items_include_artwork_platform_and_region_for_the_confirmation(): void
+    {
+        $offer = $this->offer(2);
+        $product = $offer->product()->with('platform', 'region')->first();
+
+        $reference = $this->checkout([['offer_id' => $offer->id, 'quantity' => 1]], $offer->price_cents)
+            ->assertCreated()
+            ->assertJsonPath('data.items.0.cover_image_url', $product->cover_image_url)
+            ->assertJsonPath('data.items.0.platform', $product->platform->name)
+            ->assertJsonPath('data.items.0.region', $product->region->name)
+            ->json('data.reference');
+
+        // The same fields on the order detail and in the order list, without a query per item.
+        $this->as($this->buyer)->getJson("/api/orders/{$reference}")->assertOk()
+            ->assertJsonPath('data.items.0.platform', $product->platform->name)
+            ->assertJsonCount(1, 'data.items.0.keys');
+        $this->as($this->buyer)->getJson('/api/orders')->assertOk()
+            ->assertJsonPath('data.0.items.0.region', $product->region->name)
+            ->assertJsonMissingPath('data.0.items.0.keys');
+    }
+
     public function test_checkout_requires_sign_in_and_an_idempotency_key(): void
     {
         $offer = $this->offer();

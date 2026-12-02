@@ -11,10 +11,11 @@ matter most:
 ## The journey
 
 ```
-Product page ──"Add to cart" / "Buy now"──► Cart (/cart) ──► Checkout (/checkout) ──"Pay"──► Order (/orders/{ref})
-                                              │                    │                              │
-                              POST /api/cart/quote        POST /api/checkout               GET /api/orders/{ref}
-                              (prices + stock)            (one transaction)                (keys, owner only)
+Product page ──"Add to cart"──► 1 Cart (/cart) ──► 2 Payment (/checkout) ──"Pay"──► 3 Get your product (/checkout/complete/{ref})
+            └──"Buy now"────────── (Cart skipped) ──► 2 Payment (/checkout?buy=…)          │
+                                       │                     │                                 │
+                       POST /api/cart/quote          POST /api/checkout                GET /api/orders/{ref}
+                       (prices + stock)              (one transaction)                 (keys, owner only)
 ```
 
 | Step | What happens |
@@ -23,8 +24,34 @@ Product page ──"Add to cart" / "Buy now"──► Cart (/cart) ──► Che
 | **Cart** (`/cart`) | Open to guests. Each line shows product, platform, region, seller, price and quantity (− / +, capped at stock and 10). Items can be removed. Prices come from the server, never from the browser |
 | **Sign in** | Checking out needs an account. Guests see "Log in to check out", and return to checkout after logging in or registering |
 | **Checkout** (`/checkout`) | A final review and one button: **"Pay €X (simulated)"**. No card details exist anywhere (decision D6) |
-| **Confirmation** (`/orders/{reference}`) | "Payment successful", with each key and a copy button. The cart is emptied |
+| **Confirmation** (`/checkout/complete/{reference}`) | Step 3, "Get your product": "Payment successful", each purchased product with artwork, platform, region, seller, quantity and price, and its keys with a copy button. The cart is emptied (cart checkout only). Reloading is safe: it only reads the order. `/orders/{reference}` shows the same order in the normal site layout |
 | **Order history** (`/orders`) | Linked from the account page and the mobile menu. Lists orders newest first; each opens the same order page with its keys |
+
+## Layout (checkout shell)
+
+`/cart`, `/checkout` and `/checkout/complete/{reference}` use `CheckoutShell` (`resources/js/components/checkout/`).
+It has a simplified header with our logo (linking home) and three progress steps, and no search, navigation or
+account menu. A slim footer has a "Continue shopping" link. Login, registration, order history and order detail keep
+the normal site layout.
+
+| Page | Cart | Payment | Get your product |
+|---|---|---|---|
+| `/cart` | current | upcoming | upcoming |
+| `/checkout` (from the cart) | completed, links back to `/cart` | current | upcoming |
+| `/checkout?buy=…` (Buy now) | **skipped** (no link: the cart isn't involved) | current | upcoming |
+| `/checkout/complete/{ref}` | completed (skipped after Buy now, `?via=buy_now`) | completed | current |
+
+- **Steps:** the step comes from the route, so it always reflects the real stage. The steps are an `ol` in
+  `nav aria-label="Checkout progress"`, with `aria-current="step"` and "(completed)" / "(skipped)" text for screen
+  readers.
+- **Checkout page** (lg): the payment method on the left (one option, "Simulated payment (demo)", preselected; no
+  payment brands, fees or donations), and the order summary, total and Pay on the right.
+  - The summary shows, per line: artwork, product name, platform and region, seller, quantity and price. Buy now keeps
+    its quantity stepper.
+  - Phones read summary → payment method → total and Pay.
+- **Unchanged by the redesign:** the quote, `expected_total_cents`, the per-purchase Idempotency-Key, 409/402/429
+  handling and the express isolation. Success now navigates to `/checkout/complete/{ref}` (with `?via=buy_now`
+  for Buy now).
 
 ## Where things live
 
@@ -184,14 +211,16 @@ keys, no payment.
 | Guest and account cart, merge and handover, quote/checkout/order hooks, idempotency keys | `resources/js/lib/cart.ts` |
 | Account cart API | `app/Http/Controllers/Api/AccountCartController.php` |
 | Guest/account switching and the cart message | `resources/js/components/cart/AccountCartSync.tsx` |
-| Pages | `resources/js/pages/cart/` (cart, checkout), `resources/js/pages/orders/` (confirmation, history) |
+| Pages | `resources/js/pages/cart/` (cart, checkout, `CheckoutCompletePage`), `resources/js/pages/orders/` (order detail, history) |
+| Checkout layout and steps | `resources/js/components/checkout/CheckoutShell.tsx` |
 | Buttons | `resources/js/components/cart/` (header cart badge, add to cart) |
 
 ## Verification
 
 | Check | Result |
 |---|---|
-| `tests/Feature/Api/CheckoutTest.php` (19) | **Quote:** prices, stock, problems, no key codes, validation. **Checkout:** paid order with exactly the delivered keys and reduced stock; a raised price → 409, a lowered price → 409 too, nothing saved; more than the stock → 409; the last key can't be sold twice; the same key twice → one order; a key reused for another cart → 422; a declined payment → 402 with the keys released; unavailable offers. **Orders:** own orders only, other user → 404, guest → 401, keys only on the detail page |
+| Browser, checkout layout (18 checks) | Checkout layout on `/cart` (empty and with items): logo, no search or navigation; guest → login → register → `/checkout`; step states on every page (cart, checkout from the cart with the link back, Buy now with Cart skipped, confirmation with and without `via=buy_now`); summaries equal the server quote (artwork, name, platform · region, seller, quantity, price, total); one simulated method, no fees or brands; after paying: one request, the confirmation shows the product and its delivered keys, cart emptied; Buy now leaves the cart unchanged; reloading the confirmation creates nothing; `/orders/{ref}` keeps the site layout; invalid Buy now link; 320–1920 px with no overflow and the phone/desktop order; no console errors |
+| `tests/Feature/Api/CheckoutTest.php` (20) | **Quote:** prices, stock, problems, no key codes, validation. **Checkout:** paid order with exactly the delivered keys and reduced stock; a raised price → 409, a lowered price → 409 too, nothing saved; more than the stock → 409; the last key can't be sold twice; the same key twice → one order; a key reused for another cart → 422; a declined payment → 402 with the keys released; unavailable offers. **Orders:** own orders only, other user → 404, guest → 401, keys only on the detail page; items include artwork, platform and region |
 | `tests/Feature/Api/CheckoutConcurrencyTest.php` | Two **real database sessions**: while session B holds the last key, our checkout gets `insufficient_stock` **without waiting** (with `lock_timeout` set, any wait would be an explicit error). After B rolls back, the key sells exactly once |
 | Live parallel HTTP check (running app, separate cookie sessions) | **5 identical simultaneous requests → 1 order** (one 201, four 200s with the same order). **Raised price → 409 `price_changed`**, nothing charged. **8 simultaneous checkouts for 3 keys → exactly 3 succeed**, all keys distinct, the 5 others get 409 and no order. Another user's order → 404 |
 | `tests/Feature/Api/AccountCartTest.php` (14), `AccountCartConcurrencyTest.php` (1) | Guests 401; set and remove idempotently; quantity 1–10 in the API and the database; unknown and unavailable offers; no prices stored; separate accounts; the 20-line limit (also with two real database sessions); merge keeps the higher quantity, is idempotent, reports what was left out, validates input; checkout removes purchased lines but a replay and a failed checkout don't; user deletion |

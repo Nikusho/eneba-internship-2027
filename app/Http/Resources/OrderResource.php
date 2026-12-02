@@ -34,6 +34,11 @@ class OrderResource extends JsonResource
             'items' => $this->items->map(fn ($item) => [
                 'product_title' => $item->product_title,
                 'product_slug' => $item->offer?->product?->slug,
+                // For display only (artwork, platform, region), read from the current product; the
+                // title, seller and prices above are the snapshot taken at purchase.
+                'cover_image_url' => $item->offer?->product?->cover_image_url,
+                'platform' => $item->offer?->product?->platform?->name,
+                'region' => $item->offer?->product?->region?->name,
                 'seller_name' => $item->seller_name,
                 'unit_price_cents' => $item->unit_price_cents,
                 'quantity' => $item->quantity,

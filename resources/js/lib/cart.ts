@@ -401,6 +401,9 @@ export type Order = {
     items: {
         product_title: string;
         product_slug: string | null;
+        cover_image_url: string | null; // display only, from the current product
+        platform: string | null;
+        region: string | null;
         seller_name: string;
         unit_price_cents: number;
         quantity: number;
