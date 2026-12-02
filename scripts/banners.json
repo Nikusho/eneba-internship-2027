@@ -1,0 +1,11 @@
+{
+    "license": "AI-generated (ChatGPT image generation, OpenAI)",
+    "banners": {
+        "winter-deals": { "placement": "hero" },
+        "new-releases": { "placement": "hero" },
+        "best-sellers": { "placement": "hero", "focusY": 0.45 },
+        "rpg-adventures": { "placement": "hero", "focusY": 0.6 },
+        "indie-gems": { "placement": "side", "focusY": 0.55 },
+        "racing-games": { "placement": "side", "focusY": 0.6 }
+    }
+}

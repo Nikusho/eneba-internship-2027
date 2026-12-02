@@ -260,6 +260,8 @@ UI doesn't pretend they exist.
 |---|---|
 | Eneba logo and wordmark | **Our own wordmark**: the product name in Metropolis 800, lowercase, with a simple geometric mark built from our palette (to be agreed, see §9) |
 | Game artwork | Original AI-generated artwork (`ProductCover`, `docs/ARTWORK.md`); `CoverPlaceholder` (generated gradient + title) as the fallback |
+| Banner artwork | Original AI-generated artwork (`docs/HOMEPAGE.md` § Banners), with text as real HTML over or below it; our gradients as the fallback |
+| Platform icons on the homepage | Generic Lucide icons per platform (`MonitorPlay`, `Gamepad2`, `Joystick`, `Gamepad`, `Trophy`, `Swords`), never platform logos |
 | Platform logos (Steam, PSN, Xbox…) | Text labels and generic Lucide icons (e.g. `Gamepad2`, `Monitor`) |
 | Seller logos | Initial-letter avatars |
 | Trustpilot, PayPal, payment, press badges | Left out |

@@ -1,0 +1,179 @@
+{
+    "license": "AI-generated (ChatGPT image generation, OpenAI)",
+    "banners": {
+        "winter-deals": {
+            "placement": "hero",
+            "variants": [
+                {
+                    "file": "winter-deals-wide-1536.f4e1af48.webp",
+                    "width": 1536,
+                    "height": 640,
+                    "crop": "wide"
+                },
+                {
+                    "file": "winter-deals-wide-1152.2aabb304.webp",
+                    "width": 1152,
+                    "height": 480,
+                    "crop": "wide"
+                },
+                {
+                    "file": "winter-deals-wide-768.ac50b991.webp",
+                    "width": 768,
+                    "height": 320,
+                    "crop": "wide"
+                },
+                {
+                    "file": "winter-deals-narrow-1024.e5d9fa4b.webp",
+                    "width": 1024,
+                    "height": 768,
+                    "crop": "narrow"
+                },
+                {
+                    "file": "winter-deals-narrow-640.36712aa7.webp",
+                    "width": 640,
+                    "height": 480,
+                    "crop": "narrow"
+                }
+            ]
+        },
+        "new-releases": {
+            "placement": "hero",
+            "variants": [
+                {
+                    "file": "new-releases-wide-1536.9f368817.webp",
+                    "width": 1536,
+                    "height": 640,
+                    "crop": "wide"
+                },
+                {
+                    "file": "new-releases-wide-1152.61b99ecc.webp",
+                    "width": 1152,
+                    "height": 480,
+                    "crop": "wide"
+                },
+                {
+                    "file": "new-releases-wide-768.0ce6c783.webp",
+                    "width": 768,
+                    "height": 320,
+                    "crop": "wide"
+                },
+                {
+                    "file": "new-releases-narrow-1024.9f7b63a5.webp",
+                    "width": 1024,
+                    "height": 768,
+                    "crop": "narrow"
+                },
+                {
+                    "file": "new-releases-narrow-640.d45aed29.webp",
+                    "width": 640,
+                    "height": 480,
+                    "crop": "narrow"
+                }
+            ]
+        },
+        "best-sellers": {
+            "placement": "hero",
+            "variants": [
+                {
+                    "file": "best-sellers-wide-1536.84ed477b.webp",
+                    "width": 1536,
+                    "height": 640,
+                    "crop": "wide"
+                },
+                {
+                    "file": "best-sellers-wide-1152.fb6ecac0.webp",
+                    "width": 1152,
+                    "height": 480,
+                    "crop": "wide"
+                },
+                {
+                    "file": "best-sellers-wide-768.ab89faa5.webp",
+                    "width": 768,
+                    "height": 320,
+                    "crop": "wide"
+                },
+                {
+                    "file": "best-sellers-narrow-1024.06539901.webp",
+                    "width": 1024,
+                    "height": 768,
+                    "crop": "narrow"
+                },
+                {
+                    "file": "best-sellers-narrow-640.eca6c513.webp",
+                    "width": 640,
+                    "height": 480,
+                    "crop": "narrow"
+                }
+            ]
+        },
+        "rpg-adventures": {
+            "placement": "hero",
+            "variants": [
+                {
+                    "file": "rpg-adventures-wide-1536.f4adb445.webp",
+                    "width": 1536,
+                    "height": 640,
+                    "crop": "wide"
+                },
+                {
+                    "file": "rpg-adventures-wide-1152.93054af7.webp",
+                    "width": 1152,
+                    "height": 480,
+                    "crop": "wide"
+                },
+                {
+                    "file": "rpg-adventures-wide-768.00128163.webp",
+                    "width": 768,
+                    "height": 320,
+                    "crop": "wide"
+                },
+                {
+                    "file": "rpg-adventures-narrow-1024.985804d9.webp",
+                    "width": 1024,
+                    "height": 768,
+                    "crop": "narrow"
+                },
+                {
+                    "file": "rpg-adventures-narrow-640.72610328.webp",
+                    "width": 640,
+                    "height": 480,
+                    "crop": "narrow"
+                }
+            ]
+        },
+        "indie-gems": {
+            "placement": "side",
+            "variants": [
+                {
+                    "file": "indie-gems-wide-960.8d9a14e5.webp",
+                    "width": 960,
+                    "height": 384,
+                    "crop": "wide"
+                },
+                {
+                    "file": "indie-gems-wide-480.0826b76d.webp",
+                    "width": 480,
+                    "height": 192,
+                    "crop": "wide"
+                }
+            ]
+        },
+        "racing-games": {
+            "placement": "side",
+            "variants": [
+                {
+                    "file": "racing-games-wide-960.3a403f52.webp",
+                    "width": 960,
+                    "height": 384,
+                    "crop": "wide"
+                },
+                {
+                    "file": "racing-games-wide-480.d303819a.webp",
+                    "width": 480,
+                    "height": 192,
+                    "crop": "wide"
+                }
+            ]
+        }
+    }
+}

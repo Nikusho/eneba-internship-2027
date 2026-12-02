@@ -46,11 +46,20 @@ class HomeController extends Controller
             ->get()
             ->map(fn (Banner $banner) => [
                 'id' => $banner->id,
+                'slug' => $banner->slug,
+                'placement' => $banner->placement, // 'hero' (carousel) or 'side'
+                'eyebrow' => $banner->eyebrow,
                 'title' => $banner->title,
                 'subtitle' => $banner->subtitle,
                 'cta_label' => $banner->cta_label,
                 'cta_url' => $banner->cta_url,
-                'image_url' => $banner->image_url, // null: placeholders until authorised assets (D10)
+                // null: the frontend shows our gradient fallback. Variants: 'wide' (desktop, side) and 'narrow' (phones).
+                'image' => $banner->image_url ? [
+                    'url' => $banner->image_url,
+                    'variants' => array_map(fn ($v) => [
+                        'url' => $v['url'], 'width' => (int) $v['width'], 'height' => (int) $v['height'], 'crop' => $v['crop'],
+                    ], $banner->image_variants ?? []),
+                ] : null,
             ]);
 
         return response()->json(['data' => $banners]);

@@ -11,6 +11,11 @@ release.
 > to identify the products. Some images still resemble official characters or include brand marks; they're listed in
 > `docs/ARTWORK.md` for review before the public release. Products without artwork show a generated placeholder.
 
+**Homepage banners** use the same approach: 6 original AI-generated images, processed by `npm run banners`. Details
+are in `docs/HOMEPAGE.md` § Banner artwork. Review notes from 2 December 2026: no text, logos or recognisable
+characters. Minor: the winter cabin's small red banner has a generic gold tree emblem, and the racing car has a tiny
+unreadable badge. Approved by the owner.
+
 ## Pipeline
 
 ```

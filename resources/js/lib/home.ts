@@ -13,7 +13,20 @@ export type HomeBlock = {
     settings: { limit?: number; days?: number };
 };
 
-export type Banner = { id: number; title: string; subtitle: string | null; cta_label: string | null; cta_url: string | null; image_url: string | null };
+export type BannerImageVariant = { url: string; width: number; height: number; crop: 'wide' | 'narrow' };
+
+/** A homepage banner (docs/HOMEPAGE.md § Banners). All text, links and artwork come from the API. */
+export type Banner = {
+    id: number;
+    slug: string;
+    placement: 'hero' | 'side';
+    eyebrow: string | null;
+    title: string;
+    subtitle: string | null;
+    cta_label: string | null;
+    cta_url: string | null;
+    image: { url: string; variants: BannerImageVariant[] } | null; // null: our gradient fallback
+};
 
 export function useHomeLayout() {
     return useQuery({

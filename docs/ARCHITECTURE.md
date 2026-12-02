@@ -82,7 +82,8 @@ order_items      id · order_id → orders (cascade) · offer_id → offers (res
 ```
 home_blocks      id · type 'banner' | 'best_sellers' | 'deals' (DB) · title · position · is_active
                  settings (jsonb, e.g. {"limit": 8, "days": 30})
-banners          id · title · subtitle · cta_label · cta_url · image_url · image_source_url · image_license
+banners          id · slug (unique) · placement 'hero' | 'side' (DB) · eyebrow · title · subtitle · cta_label · cta_url
+                 image_url · image_variants (jsonb) · image_source_url · image_license
                  position · is_active · starts_at · ends_at (ends_at > starts_at, DB)
 ```
 
@@ -246,7 +247,7 @@ The search results page reuses `/products?q=…&sort=relevance`.
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/home` | Block layout: `[{ id, type, title, endpoint, settings }]`, in order. Implemented; see `docs/HOMEPAGE.md`. |
-| GET | `/home/banners` | Banner block: currently active banners |
+| GET | `/home/banners` | Banner block: active, scheduled banners with placement (hero carousel or side), copy, link and responsive image variants |
 | GET | `/home/best-sellers` | Best-seller block: in-stock products ranked by units sold in the last N days, then all-time units (never empty) |
 | GET | `/home/deals` | Deals block: products with the biggest discount of their cheapest offer against the retail price |
 

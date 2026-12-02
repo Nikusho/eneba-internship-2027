@@ -6,7 +6,8 @@
         "dev": "vite",
         "build": "vite build",
         "typecheck": "tsc --noEmit",
-        "covers": "node scripts/build-covers.mjs"
+        "covers": "node scripts/build-covers.mjs",
+        "banners": "node scripts/build-banners.mjs"
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.0.0",

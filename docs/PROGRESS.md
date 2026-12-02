@@ -27,6 +27,7 @@ release tag **`v0.1.0`** (commit `2bf8f4c`). The code is on GitHub at `Nikusho/e
 | Product artwork: 34 AI-generated covers, manifest, `covers:sync`, lazy loading with placeholder fallback | ✅ **Done locally (day 4)**, not pushed; production still shows placeholders (`docs/ARTWORK.md`) |
 | Product card quick actions: "Add to cart" (cheapest offer) and "View offers" on hover, focus and touch | ✅ **Done locally (day 4)**, not pushed (`docs/DESIGN.md` `ProductCard`) |
 | Wishlist: hearts on covers and the product page, header counter, `/wishlist` page, saved per account | ✅ **Done locally (day 4)**, not pushed. **Needs a production migration** (`wishlist_items`) with approval (`docs/WISHLIST.md`) |
+| Homepage banners: 4-slide hero carousel (arrows, dots, autoplay with pause, swipe), 2 secondary banners, responsive AI artwork, distinct platform icons with game counts | ✅ **Done locally (day 4)**, not pushed. **Needs a production migration** (`banners` columns) and `db:seed --class=HomepageSeeder`, with approval (`docs/HOMEPAGE.md`) |
 | Account cart: signed-in carts on the server, guest cart merged at login, both restored at login, logout flushes then hides; desktop hearts revealed on hover/focus; product page heart beside the title | ✅ **Done locally (day 4)**, not pushed. **Needs a production migration** (`cart_items`) with approval (`docs/CHECKOUT.md`) |
 | **Visual and catalog improvements** (planned below) | ⏭️ **In progress (day 4)** |
 | README, final transcript export, reviewer access, submission | ⏳ Days 5–6 |
@@ -118,8 +119,8 @@ release tag **`v0.1.0`** (commit `2bf8f4c`). The code is on GitHub at `Nikusho/e
 
 ## Test results
 
-**PHP: 173 tests.** The last full run (day 4, after the account cart) passed all 173 tests (6,678 assertions) against
-the Neon test branch. A full run takes about 8 minutes.
+**PHP: 181 tests.** The last full run (day 4, after the homepage banners) passed all 181 tests (6,760 assertions)
+against the Neon test branch. A full run takes about 9 minutes.
 
 | Suite | Covers |
 |---|---|
@@ -135,6 +136,7 @@ the Neon test branch. A full run takes about 8 minutes.
 | `Feature/Api/AccountCartConcurrencyTest` (1) | Two real database sessions: a simultaneous add can't pass the 20-line limit |
 | `Feature/Api/WishlistTest` (11) | Guests 401, save/list/remove, card format, idempotency and no duplicate rows, unknown and delisted products, account isolation, the 100-item limit, no N+1, user deletion |
 | `Feature/Api/WishlistConcurrencyTest` (1) | Two real database sessions: a simultaneous save waits for the user lock and can't pass the limit |
+| `Feature/Api/BannersTest` (8) | Hero and side banners with their content, image variants and files, no image fallback, database checks, re-seeding, copy accuracy against the catalog |
 | `Feature/Api/HomeTest` (9) | Layout and its endpoints, block order and visibility, banner schedule, best sellers, deals, same-site "See all" links |
 | `Feature/Database/CoversTest` (16) | Cover files are 450 × 600 WebP and nothing unlisted ships, manifest validation (8 invalid cases), seeder applies covers (shared covers, delisted product keeps the placeholder), API and cart return covers, `covers:sync` dry run, targeted and idempotent update, refuses unknown slugs and missing files |
 | `Unit/SeedDescriptionTest` (6) | Description grammar for every demo product |
@@ -149,7 +151,7 @@ errors. **Card actions (day 4, 36 checks):** hover and keyboard reveal (Tab orde
 the card never scrolls), text stays visible, no size or position change, animated 300 ms slide, instant under reduced
 motion, Add to cart adds the product page's best offer with no API request, View offers, cover and price clicks, out
 of stock, search results, homepage rails, no nested controls, phone icon button and row taps, touch tablet. The scripts
-live outside the repository (session scratchpad). **Wishlist (day 4, 51 checks):** see `docs/WISHLIST.md` § Tests. **Account cart (day 4, 31 checks):** see `docs/CHECKOUT.md` § Verification.
+live outside the repository (session scratchpad). **Wishlist (day 4, 51 checks):** see `docs/WISHLIST.md` § Tests. **Account cart (day 4, 31 checks):** see `docs/CHECKOUT.md` § Verification. **Homepage banners (day 4, 40 checks):** see `docs/HOMEPAGE.md` § Verification.
 
 ## Important decisions
 
@@ -172,7 +174,7 @@ Agreed scope. **Each item must work end to end:** no placeholder buttons or deco
 |---|---|---|
 | **Seller profiles** | A seller page (`/sellers/{slug}`): name, rating, sales count, member since, their offers; seller names on product pages link to it | Needs an API endpoint and possibly new seller columns: **a migration means a production migration, with approval** |
 | **Product images** ✅ | Original AI-generated covers (ChatGPT image generation) for all 34 games, served as WebP from `public/covers` | Done locally (`docs/ARTWORK.md`). **Before the public release:** review the flagged artwork (below). **To go live (with approval):** push, then `covers:sync` on production |
-| **Promotional banners** | Richer homepage banners closer to Eneba's hero carousel (artwork, call to action, slide controls, autoplay that pauses on hover/focus and respects reduced motion) | Banner content stays in the database (`banners` table), so the homepage stays backend-driven |
+| **Promotional banners** ✅ | Richer homepage banners closer to Eneba's hero carousel (artwork, call to action, slide controls, autoplay that pauses on hover/focus and respects reduced motion) | Done locally (`docs/HOMEPAGE.md` § Banners). **To do with the discount filter:** point the Winter Sale banner at discounted products |
 | **Product card hover actions** ✅ | On hover/focus: quick "Add to cart" (cheapest offer) and "View offers" | Done locally: Eneba-style slide-up panel, keyboard focus reveals it, touch shows it always, phones get an icon button; `cheapest_offer_id` in list items, so no extra requests |
 | **Favicon and app icons** | Our own icon (not Eneba's), `apple-touch-icon`, theme colour | |
 | **Other UI polish** | Spacing and typography review against `docs/DESIGN.md`, loading skeletons, empty states, mobile details | Re-run the browser suites after each change |
@@ -211,7 +213,7 @@ for development now and review them before release.
 
 - Start Claude Code **from the repository root** so the session is saved with the others (`docs/TRANSCRIPTS.md`).
 - Herd must be running: check `http://eneba-internship-2027.test/api/health`.
-- Run `php artisan test` before changing anything. Expect **173** passing tests.
+- Run `php artisan test` before changing anything. Expect **181** passing tests.
 - Check the live site: `https://eneba-internship-2027.onrender.com/api/health`.
 - Never paste connection strings into chat. Filter database test output (see `docs/TESTING.md`).
 - **Production database:** only with explicit approval. Recreate `.env.production` (gitignored) for the approved step,
