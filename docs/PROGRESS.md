@@ -24,7 +24,8 @@ release tag **`v0.1.0`** (commit `2bf8f4c`). The code is on GitHub at `Nikusho/e
 | Cart, atomic checkout (simulated payment), demo key delivery, order history | ✅ Done (`docs/CHECKOUT.md`) |
 | Homepage: banners, platform shortcuts, best sellers, deals; independent blocks; "See all" links from the backend | ✅ Done (`docs/HOMEPAGE.md`) |
 | Deployment: Dockerfile, trusted proxies, production settings, GitHub, Render, production database | ✅ **Done and verified** (`docs/DEPLOYMENT.md`) |
-| **Visual and catalog improvements** (planned below) | ⏭️ **Next (day 4)** |
+| Product artwork: 34 AI-generated covers, manifest, `covers:sync`, lazy loading with placeholder fallback | ✅ **Done locally (day 4)**, not pushed; production still shows placeholders (`docs/ARTWORK.md`) |
+| **Visual and catalog improvements** (planned below) | ⏭️ **In progress (day 4)** |
 | README, final transcript export, reviewer access, submission | ⏳ Days 5–6 |
 
 ## Commits
@@ -114,9 +115,8 @@ release tag **`v0.1.0`** (commit `2bf8f4c`). The code is on GitHub at `Nikusho/e
 
 ## Test results
 
-**PHP: 128 tests.** The last full run passed 126 tests (6,282 assertions) against the Neon test branch. The two tests
-added since then pass in their suites: `HomeTest` (9) for same-site "See all" links, and `AuthTest` (15) for spoofed
-forwarded IPs. A full run takes about 5–8 minutes; **run it first thing on day 4.**
+**PHP: 144 tests.** The last full run (day 4, after the product artwork) passed all 144 tests (6,473 assertions)
+against the Neon test branch. A full run takes about 6 minutes.
 
 | Suite | Covers |
 |---|---|
@@ -129,12 +129,16 @@ forwarded IPs. A full run takes about 5–8 minutes; **run it first thing on day
 | `Feature/Api/CheckoutTest` (19) | Quote, paid order and key delivery, stale prices, stock, no double sale, idempotency, declined payment, order ownership |
 | `Feature/Api/CheckoutConcurrencyTest` (1) | Two real database sessions: SKIP LOCKED never shares or waits for a locked key |
 | `Feature/Api/HomeTest` (9) | Layout and its endpoints, block order and visibility, banner schedule, best sellers, deals, same-site "See all" links |
+| `Feature/Database/CoversTest` (16) | Cover files are 450 × 600 WebP and nothing unlisted ships, manifest validation (8 invalid cases), seeder applies covers (shared covers, delisted product keeps the placeholder), API and cart return covers, `covers:sync` dry run, targeted and idempotent update, refuses unknown slugs and missing files |
 | `Unit/SeedDescriptionTest` (6) | Description grammar for every demo product |
 | Examples (2) | App boots, SPA route |
 
 **Browser checks** (headless Edge, desktop 1440 px, tablet and mobile 390 px): shell and search, store and product,
 auth, cart and checkout, homepage. All pass with no unexpected console errors; the auth, shell and store suites were
-re-run after the deployment changes. The scripts live outside the repository (session scratchpad).
+re-run after the deployment changes. **Covers (day 4, 16 checks):** lazy loading (nothing more than about 1,300 px below
+the fold is fetched early), every card loads its artwork, eager high-priority cover on the product page, placeholder
+fallback in the same frame when an image is blocked, search and cart thumbnails, mobile rows, CLS 0.0007, no console
+errors. The scripts live outside the repository (session scratchpad).
 
 ## Important decisions
 
@@ -156,7 +160,7 @@ Agreed scope. **Each item must work end to end:** no placeholder buttons or deco
 | Item | Scope | Notes |
 |---|---|---|
 | **Seller profiles** | A seller page (`/sellers/{slug}`): name, rating, sales count, member since, their offers; seller names on product pages link to it | Needs an API endpoint and possibly new seller columns: **a migration means a production migration, with approval** |
-| **Product images** | Real cover art instead of the generated placeholders | **Licensing:** no Eneba or publisher assets unless clearly licensed. Options: generated artwork, or openly licensed images with attribution. Decide first. Keep `cover_image_url` nullable with the placeholder as fallback; fixed aspect ratio so there's no layout shift |
+| **Product images** ✅ | Original AI-generated covers (ChatGPT image generation) for all 34 games, served as WebP from `public/covers` | Done locally (`docs/ARTWORK.md`). **Before the public release:** review the flagged artwork (below). **To go live (with approval):** push, then `covers:sync` on production |
 | **Promotional banners** | Richer homepage banners closer to Eneba's hero carousel (artwork, call to action, slide controls, autoplay that pauses on hover/focus and respects reduced motion) | Banner content stays in the database (`banners` table), so the homepage stays backend-driven |
 | **Product card hover actions** | On hover/focus: quick "Add to cart" (cheapest offer) and "View offers" | Must work with the keyboard and on touch (no hover-only actions); reuse the existing cart logic |
 | **Favicon and app icons** | Our own icon (not Eneba's), `apple-touch-icon`, theme colour | |
@@ -172,6 +176,19 @@ profiles → favicon and polish. Commit after each item; push and redeploy only 
 - **Transcripts:** final export, owner review, then decide how to submit them (they stay private until then).
 - **Submission** before 7 December, after waking the Render service so reviewers don't wait.
 
+**Flagged artwork (review before the public release):** 13 covers show real logos, brand names, text or clearly
+official characters, and 6 more are recognisable. The full list, and the options (regenerate, or fall back to the
+placeholder), are in `docs/ARTWORK.md` § "Flagged artwork". The owner decided on 2 December 2026 to integrate them
+for development now and review them before release.
+
+- **Replace (logos, brand names or text):** `gran-turismo-7`, `the-legend-of-zelda-tears-of-the-kingdom`,
+  `pokemon-scarlet`, `pokemon-violet`, `hogwarts-legacy`, `ea-sports-fc-25`.
+- **Replace (official characters or designs):** `hollow-knight`, `okami-hd`, `halo-infinite`, `god-of-war-ragnarok`,
+  `horizon-forbidden-west`, `super-mario-bros-wonder`, `mario-kart-8-deluxe`.
+- **Owner's call:** `the-witcher-3-wild-hunt`, `assassins-creed-mirage`, `hades`, `resident-evil-4`, and mildly
+  `sekiro-shadows-die-twice` and `elden-ring`.
+- **README:** include the AI-generated artwork disclosure drafted in `docs/ARTWORK.md`.
+
 **Small open items:**
 - Leftover check data in development (safe to leave): inactive "Checkout Race Check" fixture products and
   `e2e-…@example.test` users with orders.
@@ -181,7 +198,7 @@ profiles → favicon and polish. Commit after each item; push and redeploy only 
 
 - Start Claude Code **from the repository root** so the session is saved with the others (`docs/TRANSCRIPTS.md`).
 - Herd must be running: check `http://eneba-internship-2027.test/api/health`.
-- Run `php artisan test` before changing anything. Expect **128** passing tests.
+- Run `php artisan test` before changing anything. Expect **144** passing tests.
 - Check the live site: `https://eneba-internship-2027.onrender.com/api/health`.
 - Never paste connection strings into chat. Filter database test output (see `docs/TESTING.md`).
 - **Production database:** only with explicit approval. Recreate `.env.production` (gitignored) for the approved step,

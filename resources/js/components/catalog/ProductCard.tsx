@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { CoverPlaceholder } from '@/components/ui/CoverPlaceholder';
+import { ProductCover } from '@/components/ui/ProductCover';
 import { type ProductListItem, productUrl } from '@/lib/catalog';
 import { formatPrice } from '@/lib/format';
 
@@ -17,7 +17,7 @@ export function ProductCard({ product }: { product: ProductListItem }) {
             className="group flex h-full bg-surface-card transition-shadow hover:shadow-card md:flex-col"
         >
             <div className="relative w-[92px] shrink-0 self-start md:w-full">
-                <CoverPlaceholder slug={product.slug} title={product.title} className="w-full" size="card" />
+                <ProductCover src={product.cover_image_url} slug={product.slug} title={product.title} className="w-full" size="card" />
                 <span className="absolute inset-x-0 bottom-0 hidden truncate bg-surface-footer/85 px-3 py-1.5 text-2xs font-extrabold md:block">
                     {product.platform.name}
                 </span>

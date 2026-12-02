@@ -43,7 +43,7 @@ products         id · slug (unique)
                  platform_id → platforms (restrict) · region_id → regions (restrict)
                  publisher · developer · release_date
                  retail_price_cents     > 0 (DB); reference price for deal discounts
-                 cover_image_url · image_source_url · image_license    (placeholders for now)
+                 cover_image_url · image_source_url · image_license    (docs/ARTWORK.md)
                  is_active · timestamps
 ```
 

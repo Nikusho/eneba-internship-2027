@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { LoaderCircle, Search, X } from 'lucide-react';
 import { type FormEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
-import { CoverPlaceholder } from '@/components/ui/CoverPlaceholder';
+import { ProductCover } from '@/components/ui/ProductCover';
 import { Price } from '@/components/ui/Price';
 import { ApiError, apiGet } from '@/lib/api';
 import { type ProductListItem, productUrl, storeUrl } from '@/lib/catalog';
@@ -223,7 +223,7 @@ export function SearchBox({ autoFocus = false, onNavigate }: { autoFocus?: boole
                                 onMouseEnter={() => setActive(index)}
                                 className={`flex cursor-pointer items-center gap-3 border-l-[3px] px-4 py-2 ${index === active ? 'border-accent bg-surface-row' : 'border-transparent'}`}
                             >
-                                <CoverPlaceholder slug={option.product.slug} title={option.product.title} size="thumb" className="w-9 shrink-0" />
+                                <ProductCover src={option.product.cover_image_url} slug={option.product.slug} title={option.product.title} size="thumb" className="w-9 shrink-0" />
                                 <span className="min-w-0 flex-1">
                                     <span className="block truncate text-sm font-extrabold">{option.product.title}</span>
                                     <span className="block truncate text-xs text-fg-muted">

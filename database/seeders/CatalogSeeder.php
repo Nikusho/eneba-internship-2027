@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Catalog\CoverManifest;
 use App\Models\Product;
 use App\Models\ProductKey;
 use Illuminate\Database\Seeder;
@@ -23,6 +24,7 @@ class CatalogSeeder extends Seeder
     public function run(): void
     {
         $data = require __DIR__.'/data/catalog.php';
+        $covers = CoverManifest::load(); // products not listed keep the generated placeholder
         $now = now();
 
         $platforms = $this->upsertLookup('platforms', $data['platforms'], ['name'], $now);
@@ -35,8 +37,10 @@ class CatalogSeeder extends Seeder
         foreach ($data['products'] as $row) {
             [$title, $platform, $region, , $publisher, $developer, $released, $retail] = $row;
             $options = $row[9] ?? [];
+            $slug = self::productSlug($title, $platform, $regions[$region]['code']);
+            $image = $covers[$slug] ?? ['cover_image_url' => null, 'image_source_url' => null, 'image_license' => 'placeholder'];
             $products[] = [
-                'slug' => self::productSlug($title, $platform, $regions[$region]['code']),
+                'slug' => $slug,
                 'title' => $title,
                 'search_text' => Product::normalizeForSearch($title), // bulk insert skips model events
                 'description' => self::description($title, array_map(fn ($slug) => $genres[$slug]['name'], $row[3]), $developer),
@@ -46,9 +50,9 @@ class CatalogSeeder extends Seeder
                 'developer' => $developer,
                 'release_date' => $released,
                 'retail_price_cents' => (int) round($retail * 100),
-                'cover_image_url' => null,
-                'image_source_url' => null,
-                'image_license' => 'placeholder',
+                'cover_image_url' => $image['cover_image_url'],
+                'image_source_url' => $image['image_source_url'],
+                'image_license' => $image['image_license'],
                 'is_active' => $options['active'] ?? true,
                 'created_at' => $now,
                 'updated_at' => $now,

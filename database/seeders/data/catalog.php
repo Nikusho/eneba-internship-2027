@@ -2,9 +2,9 @@
 
 /*
  * Demo catalog. Game titles, publishers, developers and release dates are factual references;
- * descriptions are our own short summaries. No images are included: covers are placeholders
- * until the authorised assets are reviewed (docs/REQUIREMENTS.md D10). Sellers, prices,
- * stock and keys are fictional.
+ * descriptions are our own short summaries. Covers are original AI-generated artwork applied from
+ * public/covers/manifest.json (docs/ARTWORK.md); unlisted products keep a placeholder. Sellers,
+ * prices, stock and keys are fictional.
  *
  * `title` is the game/edition name only. Platform and region live in their own columns,
  * so searching "witch" can't match every "Nintendo Switch" listing.

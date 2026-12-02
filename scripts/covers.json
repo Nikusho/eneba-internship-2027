@@ -1,0 +1,23 @@
+{
+    "license": "AI-generated (ChatGPT image generation, OpenAI)",
+    "covers": {
+        "elden-ring": ["elden-ring-steam-global", "elden-ring-playstation-eu"],
+        "cyberpunk-2077": ["cyberpunk-2077-steam-global", "cyberpunk-2077-xbox-na"],
+        "baldurs-gate-3": ["baldurs-gate-3-steam-global"],
+        "red-dead-redemption-2": ["red-dead-redemption-2-steam-global"],
+        "grand-theft-auto-v": ["grand-theft-auto-v-steam-global"],
+        "stardew-valley": ["stardew-valley-steam-global"],
+        "celeste": ["celeste-steam-global"],
+        "resident-evil-4": ["resident-evil-4-steam-global"],
+        "sekiro-shadows-die-twice": ["sekiro-shadows-die-twice-steam-global"],
+        "cities-skylines-ii": ["cities-skylines-ii-steam-global"],
+        "sid-meiers-civilization-vi": ["sid-meiers-civilization-vi-steam-global"],
+        "forza-horizon-5": ["forza-horizon-5-xbox-global"],
+        "starfield": ["starfield-xbox-global"],
+        "marvels-spider-man-2": ["marvels-spider-man-2-playstation-na"],
+        "animal-crossing-new-horizons": ["animal-crossing-new-horizons-nintendo-eshop-na"],
+        "battlefield-2042": ["battlefield-2042-ea-app-global"],
+        "far-cry-6": ["far-cry-6-ubisoft-connect-eu"],
+        "tom-clancys-rainbow-six-siege": ["tom-clancys-rainbow-six-siege-ubisoft-connect-global"]
+    }
+}

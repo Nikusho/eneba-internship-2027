@@ -103,7 +103,13 @@ export type QuoteLine = {
     unit_price_cents: number | null;
     line_total_cents: number;
     problem: null | 'unavailable' | 'out_of_stock' | 'quantity_reduced';
-    product: { slug: string; title: string; platform: { name: string; slug: string }; region: { name: string; code: string } } | null;
+    product: {
+        slug: string;
+        title: string;
+        platform: { name: string; slug: string };
+        region: { name: string; code: string };
+        cover_image_url: string | null;
+    } | null;
     seller: { name: string; rating: number; is_verified: boolean } | null;
 };
 

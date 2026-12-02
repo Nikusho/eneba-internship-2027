@@ -197,7 +197,8 @@ These are our own React components (TypeScript), built from the tokens above. Th
 |---|---|
 | `ProductCard` | **Vertical** (grid, `md` and up): 3:4 cover, platform strip at the bottom of the cover, then on `surface-card` the title (12/18/800, 2 lines max), region (12/800, `region` colour, uppercase), "From" (muted), `Price`, optional `-x%`. **Horizontal** (below `md`): small cover on the left, the same text, an icon add-to-cart button bottom-right. The whole card is one link; the cart button is a separate control |
 | `ProductGrid` | Responsive grid: 1 column list (< `md`), 3 (`md`), 4 (`lg`, beside the sidebar) |
-| `CoverPlaceholder` | **Our generated cover** (no game art): a deterministic gradient from two palette colours chosen by the product slug, the game title in heavy type and a platform label strip. Used whenever `cover_image_url` is null (all products, for now) |
+| `CoverPlaceholder` | **Our generated cover** (no game art): a deterministic gradient from two palette colours chosen by the product slug, the game title in heavy type and a platform label strip. Used whenever `cover_image_url` is null or the image fails to load |
+| `ProductCover` | The product artwork (`docs/ARTWORK.md`) in a fixed 3:4 frame: lazy `img` with `width`/`height`, eager with high priority on the product page, `CoverPlaceholder` as the fallback |
 | `PlatformLabel`, `RegionLabel` | Text labels (no platform logos), e.g. "Steam", "GLOBAL" |
 
 ### Store (`resources/js/pages/store/`)
@@ -242,7 +243,7 @@ UI doesn't pretend they exist.
   `aria-busy`.
 - **Text:** at least 12 px, never paragraphs below 14 px; layouts survive 200 % zoom without horizontal scrolling.
 - **Motion:** `prefers-reduced-motion` disables transitions.
-- **Images:** generated covers are decorative (`alt=""`), because the title is always shown as text.
+- **Images:** covers (artwork and placeholders) are decorative (`alt=""`), because the title is always shown as text.
 
 ## 6. Behaviour shared by all screens
 
@@ -257,7 +258,7 @@ UI doesn't pretend they exist.
 | Reference element | Our version |
 |---|---|
 | Eneba logo and wordmark | **Our own wordmark**: the product name in Metropolis 800, lowercase, with a simple geometric mark built from our palette (to be agreed, see §9) |
-| Game artwork | `CoverPlaceholder` (generated gradient + title) |
+| Game artwork | Original AI-generated artwork (`ProductCover`, `docs/ARTWORK.md`); `CoverPlaceholder` (generated gradient + title) as the fallback |
 | Platform logos (Steam, PSN, Xbox…) | Text labels and generic Lucide icons (e.g. `Gamepad2`, `Monitor`) |
 | Seller logos | Initial-letter avatars |
 | Trustpilot, PayPal, payment, press badges | Left out |

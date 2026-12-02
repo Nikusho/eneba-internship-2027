@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { ButtonLink } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
-import { CoverPlaceholder } from '@/components/ui/CoverPlaceholder';
+import { ProductCover } from '@/components/ui/ProductCover';
 import { Notice } from '@/components/ui/Notice';
 import { Button } from '@/components/ui/Button';
 import { ApiError } from '@/lib/api';
@@ -54,7 +54,7 @@ function ProductView({ product }: { product: ProductDetail }) {
             <div className="mt-5 grid gap-6 lg:grid-cols-[1fr_350px] lg:gap-x-8">
                 {/* Title block */}
                 <div className="flex gap-4 md:gap-7 lg:col-start-1">
-                    <CoverPlaceholder slug={product.slug} title={product.title} className="w-[92px] shrink-0 self-start md:w-[224px]" />
+                    <ProductCover src={product.cover_image_url} slug={product.slug} title={product.title} priority className="w-[92px] shrink-0 self-start md:w-[224px]" />
                     <div className="min-w-0">
                         <ul className="flex flex-wrap gap-2" aria-label="Platform and region">
                             <li className="rounded-full border border-highlight px-3 py-0.5 text-xs font-extrabold text-highlight md:text-sm">{product.platform.name}</li>

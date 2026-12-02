@@ -81,6 +81,7 @@ final class CartQuote
             'title' => $offer->product->title,
             'platform' => ['name' => $offer->product->platform->name, 'slug' => $offer->product->platform->slug],
             'region' => ['name' => $offer->product->region->name, 'code' => $offer->product->region->code],
+            'cover_image_url' => $offer->product->cover_image_url,
         ];
     }
 

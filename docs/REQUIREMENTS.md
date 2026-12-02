@@ -158,4 +158,4 @@ Transcripts are exported at the end of every day.
 | Q1 | ~~Docker locally?~~ | **Resolved:** no; Docker for deployment only (D5). |
 | Q2 | ~~Local database?~~ | **Resolved:** Neon development and production branches (D4). |
 | Q3 | Which Brand Book elements are authorised (colours and type only, or logo and wordmark too)? | Open, to be reviewed before the styling work. Until then: colours, typography and layout only, no logo or wordmark. |
-| Q4 | ~~Product imagery?~~ | **Resolved for now:** placeholders until the authorised assets are reviewed (D10). |
+| Q4 | ~~Product imagery?~~ | **Resolved:** original AI-generated artwork (no publisher or Eneba assets), with its provenance recorded per product in `image_license`. Flagged images are reviewed before the public release (`docs/ARTWORK.md`). |

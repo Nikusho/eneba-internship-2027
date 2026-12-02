@@ -1,0 +1,117 @@
+{
+    "license": "AI-generated (ChatGPT image generation, OpenAI)",
+    "width": 450,
+    "height": 600,
+    "covers": {
+        "animal-crossing-new-horizons": {
+            "file": "animal-crossing-new-horizons.a144a918.webp",
+            "slugs": [
+                "animal-crossing-new-horizons-nintendo-eshop-na"
+            ]
+        },
+        "baldurs-gate-3": {
+            "file": "baldurs-gate-3.27572d5d.webp",
+            "slugs": [
+                "baldurs-gate-3-steam-global"
+            ]
+        },
+        "battlefield-2042": {
+            "file": "battlefield-2042.33cfb6bf.webp",
+            "slugs": [
+                "battlefield-2042-ea-app-global"
+            ]
+        },
+        "celeste": {
+            "file": "celeste.c0b79273.webp",
+            "slugs": [
+                "celeste-steam-global"
+            ]
+        },
+        "cities-skylines-ii": {
+            "file": "cities-skylines-ii.57183713.webp",
+            "slugs": [
+                "cities-skylines-ii-steam-global"
+            ]
+        },
+        "cyberpunk-2077": {
+            "file": "cyberpunk-2077.59d13d78.webp",
+            "slugs": [
+                "cyberpunk-2077-steam-global",
+                "cyberpunk-2077-xbox-na"
+            ]
+        },
+        "elden-ring": {
+            "file": "elden-ring.f75d4f8d.webp",
+            "slugs": [
+                "elden-ring-steam-global",
+                "elden-ring-playstation-eu"
+            ]
+        },
+        "far-cry-6": {
+            "file": "far-cry-6.f08ae8d9.webp",
+            "slugs": [
+                "far-cry-6-ubisoft-connect-eu"
+            ]
+        },
+        "forza-horizon-5": {
+            "file": "forza-horizon-5.d2123e62.webp",
+            "slugs": [
+                "forza-horizon-5-xbox-global"
+            ]
+        },
+        "grand-theft-auto-v": {
+            "file": "grand-theft-auto-v.2a7b2f6f.webp",
+            "slugs": [
+                "grand-theft-auto-v-steam-global"
+            ]
+        },
+        "marvels-spider-man-2": {
+            "file": "marvels-spider-man-2.c69c6662.webp",
+            "slugs": [
+                "marvels-spider-man-2-playstation-na"
+            ]
+        },
+        "red-dead-redemption-2": {
+            "file": "red-dead-redemption-2.bfaf7a9f.webp",
+            "slugs": [
+                "red-dead-redemption-2-steam-global"
+            ]
+        },
+        "resident-evil-4": {
+            "file": "resident-evil-4.9ece4dea.webp",
+            "slugs": [
+                "resident-evil-4-steam-global"
+            ]
+        },
+        "sekiro-shadows-die-twice": {
+            "file": "sekiro-shadows-die-twice.287caecf.webp",
+            "slugs": [
+                "sekiro-shadows-die-twice-steam-global"
+            ]
+        },
+        "sid-meiers-civilization-vi": {
+            "file": "sid-meiers-civilization-vi.ca73a6e7.webp",
+            "slugs": [
+                "sid-meiers-civilization-vi-steam-global"
+            ]
+        },
+        "stardew-valley": {
+            "file": "stardew-valley.e63b95f5.webp",
+            "slugs": [
+                "stardew-valley-steam-global"
+            ]
+        },
+        "starfield": {
+            "file": "starfield.2953748f.webp",
+            "slugs": [
+                "starfield-xbox-global"
+            ]
+        },
+        "tom-clancys-rainbow-six-siege": {
+            "file": "tom-clancys-rainbow-six-siege.ad091900.webp",
+            "slugs": [
+                "tom-clancys-rainbow-six-siege-ubisoft-connect-global"
+            ]
+        }
+    }
+}

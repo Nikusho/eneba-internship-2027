@@ -62,7 +62,7 @@ Every sort ends with a unique tie-breaker, so paging never shows a product twice
       "title": "Elden Ring",
       "platform": { "name": "Steam", "slug": "steam" },
       "region": { "name": "Global", "code": "GLOBAL", "slug": "global" },
-      "cover_image_url": null,
+      "cover_image_url": "/covers/elden-ring.f75d4f8d.webp",
       "release_date": "2022-02-25",
       "currency": "EUR",
       "retail_price_cents": 5999,
@@ -77,7 +77,9 @@ Every sort ends with a unique tie-breaker, so paging never shows a product twice
 }
 ```
 
-`cover_image_url` is `null` while product images are placeholders. The frontend renders a generated cover.
+`cover_image_url` is a relative URL to our AI-generated artwork (`docs/ARTWORK.md`), or `null` for a product without
+artwork. The frontend then renders a generated placeholder cover, and also falls back to it if the image fails to load.
+The cart quote (`POST /api/cart/quote`) includes `product.cover_image_url` too.
 
 ## `GET /api/products/filters`
 
@@ -112,7 +114,7 @@ offers come last.
     "publisher": "Bandai Namco Entertainment",
     "developer": "FromSoftware",
     "release_date": "2022-02-25",
-    "cover_image_url": null,
+    "cover_image_url": "/covers/elden-ring.f75d4f8d.webp",
     "currency": "EUR",
     "retail_price_cents": 5999,
     "lowest_price_cents": 4649,

@@ -2,7 +2,7 @@ import { AlertTriangle, Minus, Plus, Trash2 } from 'lucide-react';
 import { Link } from 'react-router';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
-import { CoverPlaceholder } from '@/components/ui/CoverPlaceholder';
+import { ProductCover } from '@/components/ui/ProductCover';
 import { Notice } from '@/components/ui/Notice';
 import { useUser } from '@/lib/auth';
 import { MAX_QUANTITY, type QuoteLine, cart, useCart, useQuote } from '@/lib/cart';
@@ -112,7 +112,7 @@ function CartLine({ line, quantity }: { line: QuoteLine; quantity: number }) {
         <li className={`flex gap-4 bg-surface-card p-4 ${line.problem ? 'outline outline-1 -outline-offset-1 outline-accent' : ''}`}>
             {line.product ? (
                 <Link to={productUrl(line.product.slug)} tabIndex={-1} aria-hidden="true" className="w-16 shrink-0 md:w-20">
-                    <CoverPlaceholder slug={line.product.slug} title={line.product.title} size="thumb" />
+                    <ProductCover src={line.product.cover_image_url} slug={line.product.slug} title={line.product.title} size="thumb" />
                 </Link>
             ) : (
                 <div className="aspect-[3/4] w-16 shrink-0 bg-surface-row md:w-20" />
