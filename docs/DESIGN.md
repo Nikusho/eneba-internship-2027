@@ -259,7 +259,20 @@ UI doesn't pretend they exist.
 
 | Reference element | Our version |
 |---|---|
-| Eneba logo and wordmark | **Our own wordmark**: the product name in Metropolis 800, lowercase, with a simple geometric mark built from our palette (to be agreed, see §9) |
+| Eneba logo and wordmark | **Our own wordmark**: the product name in Metropolis 800, lowercase, with a simple geometric mark built from our palette (`Logo`: a rounded diamond with an `accent` → `highlight` gradient and a dark `surface-card` "M") |
+| Eneba favicon | **Our mark** (see below) |
+
+**Favicon and browser branding** (`resources/views/app.blade.php`):
+
+| File | Use | Notes |
+|---|---|---|
+| `public/favicon.svg` | Browser tabs (modern browsers) | The logo's diamond, enlarged to fill the 32-unit box, transparent around it so the yellow → teal shape stands out on light and dark tabs. The M is drawn on the 16 px pixel grid (2 px legs, 1 px diagonals): a stroked M closes its V at 16 px and reads as an "H" |
+| `public/favicon.ico` | Fallback (`sizes="32x32"`) | 16, 32 and 48 px PNG images rendered from `favicon.svg` |
+| `public/apple-touch-icon.png` | iOS home screen, 180 × 180 | From `resources/branding/apple-touch-icon.svg`: the smooth logo mark on `surface-page` (iOS fills transparency with black and rounds the corners itself) |
+| `<meta name="theme-color" content="#4618ac">` | Mobile browser bars | The header colour (`surface-page`) |
+
+The PNGs are regenerated from the SVG sources with sharp (ICO entries are PNG images). `tests/Feature/BrandingTest.php`
+checks the head tags on SPA routes and the files' sizes and palette.
 | Game artwork | Original AI-generated artwork (`ProductCover`, `docs/ARTWORK.md`); `CoverPlaceholder` (generated gradient + title) as the fallback |
 | Banner artwork | Original AI-generated artwork (`docs/HOMEPAGE.md` § Banners), with text as real HTML over or below it; our gradients as the fallback |
 | Platform icons on the homepage | Generic Lucide icons per platform (`MonitorPlay`, `Gamepad2`, `Joystick`, `Gamepad`, `Trophy`, `Swords`), never platform logos |

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges">
+  <!-- The marketplace mark (resources/js/components/layout/Logo.tsx): gradient diamond and "M".
+       The M is drawn on the 16px pixel grid (2 units = 1px) so its V stays open in browser tabs. -->
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fad318"/>
+      <stop offset="1" stop-color="#63e3c2"/>
+    </linearGradient>
+  </defs>
+  <rect x="5.25" y="5.25" width="21.5" height="21.5" rx="3" transform="rotate(45 16 16)" fill="url(#g)" shape-rendering="geometricPrecision"/>
+  <g fill="#1f0a4d">
+    <!-- 7 x 6 px bitmap M: 2px legs, 1px diagonals meeting in the middle column. -->
+    <rect x="10" y="10" width="4" height="12"/>
+    <rect x="20" y="10" width="4" height="12"/>
+    <rect x="14" y="12" width="2" height="2"/>
+    <rect x="18" y="12" width="2" height="2"/>
+    <rect x="16" y="14" width="2" height="2"/>
+  </g>
+</svg>
