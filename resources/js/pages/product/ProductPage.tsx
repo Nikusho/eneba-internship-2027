@@ -15,10 +15,12 @@ import { BuyBox } from './BuyBox';
 import { OfferList } from './OfferList';
 
 /**
- * /product/:slug (docs/DESIGN.md §4). DOM order follows the mobile reading order
- * (title → best offer → activation facts and "Works on" → offers → About); on lg the buy box moves
- * into a sticky 350px right column via grid placement. Publisher, developer, release date and genres
- * appear once, in About, at every screen size.
+ * /product/:slug (docs/DESIGN.md §4). From md up, the activation facts and "Works on" sit beside
+ * the cover, under the title; on lg the buy box is a sticky 350px right column. Phones (where the
+ * cover is only 92px wide) read title → best offer → facts → offers → About: the title block's
+ * parts become items of the page grid (display: contents) and CSS order places the facts after the
+ * buy box, so nothing is rendered twice. Publisher, developer, release date and genres appear once,
+ * in About, at every screen size.
  */
 export function ProductPage() {
     const { slug = '' } = useParams();
@@ -54,12 +56,12 @@ function ProductView({ product }: { product: ProductDetail }) {
             <Breadcrumbs product={product} />
 
             <div className="mt-5 grid gap-6 lg:grid-cols-[1fr_350px] lg:gap-x-8">
-                {/* Title block */}
-                <div className="flex gap-4 md:gap-7 lg:col-start-1">
-                    <ProductCover src={product.cover_image_url} slug={product.slug} title={product.title} priority className="w-[92px] shrink-0 self-start md:w-[224px]" />
-                    <div className="min-w-0 flex-1">
+                {/* Title block: cover on the left; title, then facts and "Works on" beside it (md+) */}
+                <div className="contents md:grid md:grid-cols-[224px_minmax(0,1fr)] md:grid-rows-[auto_1fr] md:gap-x-7 md:gap-y-5 lg:col-start-1">
+                    <div className="flex gap-4 md:contents">
+                        <ProductCover src={product.cover_image_url} slug={product.slug} title={product.title} priority className="w-[92px] shrink-0 self-start md:row-span-2 md:w-[224px]" />
                         {/* Chips and title on the left, the wishlist heart on the right (like the reference). */}
-                        <div className="flex items-start justify-between gap-3">
+                        <div className="flex min-w-0 flex-1 items-start justify-between gap-3 md:col-start-2">
                             <div className="min-w-0">
                                 <ul className="flex flex-wrap gap-2" aria-label="Platform and region">
                                     <li className="rounded-full border border-highlight px-3 py-0.5 text-xs font-extrabold text-highlight md:text-sm">{product.platform.name}</li>
@@ -75,39 +77,39 @@ function ProductView({ product }: { product: ProductDetail }) {
                             <WishlistButton slug={product.slug} title={product.title} variant="inline" />
                         </div>
                     </div>
+
+                    {/* Phones: after the buy box (order), full width. md+: under the title, beside the cover. */}
+                    <div className="max-md:order-1 max-md:border-y max-md:border-surface-nav max-md:py-5 md:col-start-2">
+                        <ul aria-label="Activation details" className="space-y-4">
+                            <Fact icon={<Globe />} title={product.region.name}>
+                                {regionText}.
+                            </Fact>
+                            <Fact icon={<MonitorPlay />} title={product.platform.name}>
+                                Activate and redeem on {product.platform.name}.
+                            </Fact>
+                            <Fact icon={<KeyRound />} title="Digital key">
+                                You receive a code instead of a boxed copy. <span className="font-semibold text-region">Instant delivery</span> after payment.
+                            </Fact>
+                            <Fact icon={<Info />} title="Demo listing">
+                                Keys on this marketplace are fictional and can’t be redeemed. No real payments are taken.
+                            </Fact>
+                        </ul>
+                        <WorksOn devices={product.works_on} />
+                    </div>
                 </div>
 
                 {/* Best offer: right column on lg, directly under the title below lg */}
-                <div className="lg:sticky lg:top-5 lg:col-start-2 lg:row-span-4 lg:row-start-1 lg:self-start">
+                <div className="lg:sticky lg:top-5 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:self-start">
                     <BuyBox product={product} />
                 </div>
 
-                {/* Activation facts, then the devices this edition works on */}
-                <div className="border-y border-surface-nav py-6 lg:col-start-1">
-                    <section aria-label="Activation details" className="grid gap-5 sm:grid-cols-2">
-                        <Fact icon={<Globe />} title={product.region.name}>
-                            {regionText}.
-                        </Fact>
-                        <Fact icon={<MonitorPlay />} title={product.platform.name}>
-                            Activate and redeem on {product.platform.name}.
-                        </Fact>
-                        <Fact icon={<KeyRound />} title="Digital key">
-                            You receive a code instead of a boxed copy. <span className="font-semibold text-region">Instant delivery</span> after payment.
-                        </Fact>
-                        <Fact icon={<Info />} title="Demo listing">
-                            Keys on this marketplace are fictional and can’t be redeemed. No real payments are taken.
-                        </Fact>
-                    </section>
-                    <WorksOn devices={product.works_on} />
-                </div>
-
                 {/* Offers */}
-                <div className="lg:col-start-1">
+                <div className="max-md:order-2 lg:col-start-1">
                     <OfferList product={product} />
                 </div>
 
                 {/* Description and details */}
-                <section aria-labelledby="about-heading" className="lg:col-start-1">
+                <section aria-labelledby="about-heading" className="max-md:order-2 lg:col-start-1">
                     <h2 id="about-heading" className="text-lg font-extrabold">
                         About {product.title}
                     </h2>
@@ -174,7 +176,7 @@ const DEVICE_ICONS: Record<string, LucideIcon> = {
 function WorksOn({ devices }: { devices: ProductDetail['works_on'] }) {
     if (devices.length === 0) return null;
     return (
-        <section aria-labelledby="works-on-heading" className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <section aria-labelledby="works-on-heading" className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-surface-nav pt-4">
             <h3 id="works-on-heading" className="text-sm font-bold">
                 Works on:
             </h3>
@@ -193,15 +195,18 @@ function WorksOn({ devices }: { devices: ProductDetail['works_on'] }) {
     );
 }
 
+/** One activation fact: a 24px icon beside a bold title and a short line of help text. */
 function Fact({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
     return (
-        <div className="flex gap-4">
-            <span className="mt-0.5 shrink-0 text-highlight [&>svg]:size-8 [&>svg]:stroke-[1.5]">{icon}</span>
-            <div>
-                <h3 className="text-base font-bold">{title}</h3>
-                <p className="mt-1 text-xs text-fg-secondary">{children}</p>
+        <li className="flex gap-3">
+            <span aria-hidden="true" className="shrink-0 text-highlight [&>svg]:size-6 [&>svg]:stroke-[1.5]">
+                {icon}
+            </span>
+            <div className="min-w-0">
+                <h3 className="text-sm leading-6 font-bold">{title}</h3>
+                <p className="text-xs text-fg-secondary">{children}</p>
             </div>
-        </div>
+        </li>
     );
 }
 
@@ -222,16 +227,16 @@ function ProductSkeleton() {
             <div aria-busy="true" aria-label="Loading product">
                 <div className={`h-4 w-48 ${bar}`} />
                 <div className="mt-5 grid gap-6 lg:grid-cols-[1fr_350px] lg:gap-x-8">
-                    <div className="flex gap-4 md:gap-7">
-                        <div className={`aspect-[3/4] w-[92px] shrink-0 md:w-[224px] ${bar}`} />
+                    <div className="flex gap-4 md:gap-7 lg:col-start-1">
+                        <div className={`aspect-[3/4] w-[92px] shrink-0 self-start md:w-[224px] ${bar}`} />
                         <div className="flex-1 space-y-3">
                             <div className={`h-6 w-40 ${bar}`} />
                             <div className={`h-8 w-3/4 ${bar}`} />
-                            <div className={`h-4 w-1/2 ${bar}`} />
+                            <div className={`hidden h-56 md:block ${bar}`} />
                         </div>
                     </div>
-                    <div className={`h-[300px] lg:row-span-3 ${bar}`} />
-                    <div className={`h-40 ${bar}`} />
+                    <div className={`h-[300px] lg:col-start-2 lg:row-span-2 lg:row-start-1 ${bar}`} />
+                    <div className={`h-40 lg:col-start-1 ${bar}`} />
                 </div>
             </div>
         </Container>

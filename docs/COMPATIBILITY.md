@@ -52,7 +52,7 @@ One, Series X|S; Nintendo eShop: Switch).
 
 ## Product page
 
-- **"Works on:"** a row of chips under the activation facts: a generic icon (by device slug, never a platform logo) and
+- **"Works on:"** a row of chips under the activation facts (beside the cover from md up, after a subtle divider): a generic icon (by device slug, never a platform logo) and
   the name from the API. Hidden when the list is empty.
 - **About** (below the seller offers): the description, then publisher, developer, release date and genres, **once
   at every screen size**. Each genre links to the store with that genre filter.
@@ -67,7 +67,10 @@ One, Series X|S; Nintendo eShop: Switch).
     keys and orders compared before and after;
   - `SellerProfileSeeder` only changes seller profile fields;
   - a fixed query count.
-- **Browser (20 checks):**
+- **Browser (47 checks):**
+  - every product page on desktop: the four facts stacked beside the cover under the title, 24 px icons, the divider
+    and "Works on" below them, the buy box on the right, offers below;
+  - 13 widths from 320 to 1920 px (phone order: title, buy box, facts, offers, About), no overlap or horizontal scroll;
   - "Works on" equals the API for PC, PlayStation, Xbox and Switch games, under the activation facts;
   - no section when nothing is verified;
   - the details exactly once, in About below the offers;
