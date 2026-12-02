@@ -89,9 +89,10 @@ function ProfileHeader({ seller }: { seller: SellerProfile }) {
                         </span>
                     )}
                 </h1>
-                <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-0 sm:gap-y-2">
+                {/* Statistics spread evenly over the full width (equal columns, dividers on wide screens); 3, then 2 columns on smaller screens. */}
+                <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 lg:grid-cols-5 lg:gap-x-0">
                     {stats.map(({ icon: Icon, value, label, tint }, i) => (
-                        <div key={label} className={`flex items-center gap-2 sm:pr-5 ${i > 0 ? 'sm:border-l sm:border-surface-row sm:pl-5' : ''}`}>
+                        <div key={label} className={`flex min-w-0 items-center gap-2 lg:justify-center lg:px-4 ${i > 0 ? 'lg:border-l lg:border-surface-row' : 'lg:justify-start lg:pl-0'}`}>
                             <Icon aria-hidden="true" className={`size-5 shrink-0 ${tint} ${Icon === Star ? 'fill-current' : ''}`} />
                             <div className="flex flex-col-reverse leading-tight">
                                 <dt className="text-xs text-fg-secondary">{label}</dt>

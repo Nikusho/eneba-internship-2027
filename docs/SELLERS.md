@@ -65,8 +65,9 @@ How the scope works (`ProductCatalog::base($seller)`):
 - **Profile bar** (compact, like the reference):
   - avatar: our initial-letter style with a colour from the slug (`SellerAvatar`), also used in the offer rows;
   - the name with "Verified seller", **above one row of statistics**, each with an icon, a value and a label: rating
-    (with review count), completed sales, active offers, in stock and member since. On phones they wrap into two
-    columns;
+    (with review count), completed sales, active offers, in stock and member since. On wide screens they are spread
+    evenly over the full width (five equal columns with dividers); they wrap into three, then two columns on
+    smaller screens;
   - the full description below, never shortened, so everyone can read all of it;
   - about 160 px tall on desktop. No statistics we don't have (response times, feedback percentages).
 - **"Offers from {name}":** the store's own catalog area (`Catalog` in `StorePage.tsx`) with `seller` set. Filters
