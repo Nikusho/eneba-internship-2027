@@ -35,15 +35,17 @@ export function ButtonLink({
     size = 'md',
     className = '',
     children,
+    'aria-label': ariaLabel,
 }: {
     to: string;
+    'aria-label'?: string;
     variant?: Variant;
     size?: Size;
     className?: string;
     children: ReactNode;
 }) {
     return (
-        <Link to={to} className={buttonClass(variant, size, className)}>
+        <Link to={to} aria-label={ariaLabel} className={buttonClass(variant, size, className)}>
             {children}
         </Link>
     );

@@ -226,6 +226,42 @@ class CatalogApiTest extends TestCase
         $this->assertSame($count('/api/products?per_page=2'), $count('/api/products?per_page=40'), 'Possible N+1 query.');
     }
 
+    // ---- cheapest offer (product card "Add to cart") ------------------------------------------
+
+    public function test_listing_names_the_cheapest_in_stock_offer_of_every_product(): void
+    {
+        $expected = Product::where('is_active', true)
+            ->with(['offers' => fn ($q) => $q->where('is_active', true)->withCount('availableKeys')])->get()
+            ->mapWithKeys(fn ($p) => [$p->slug => $p->offers->where('available_keys_count', '>', 0)
+                ->sortBy([['price_cents', 'asc'], ['id', 'asc']])->first()?->id])
+            ->all();
+
+        $listed = collect($this->getJson('/api/products?per_page=48')->assertOk()->json('data'))->pluck('cheapest_offer_id', 'slug')->all();
+
+        $this->assertEquals($expected, $listed);
+        $this->assertContains(null, $listed, 'an out-of-stock product has no offer');
+    }
+
+    public function test_cheapest_offer_ties_and_inactive_offers_match_the_product_page(): void
+    {
+        $product = Product::where('slug', 'elden-ring-steam-global')->firstOrFail();
+        $offers = $product->offers()->where('is_active', true)->whereHas('availableKeys')->orderBy('id')->get();
+        $this->assertGreaterThanOrEqual(2, $offers->count());
+
+        // Same price on two offers: the lower id wins. A cheaper but inactive offer is ignored.
+        $price = $offers->min('price_cents') - 100;
+        Offer::whereIn('id', $offers->take(2)->pluck('id'))->update(['price_cents' => $price]);
+        $inactive = $product->offers()->where('is_active', false)->first();
+        $inactive?->update(['price_cents' => $price - 50]);
+
+        $card = $this->getJson('/api/products?q=elden&per_page=48')->assertOk()->collect('data')->firstWhere('slug', $product->slug);
+        $page = $this->getJson("/api/products/{$product->slug}")->assertOk()->json('data.offers.0');
+
+        $this->assertSame($offers->first()->id, $card['cheapest_offer_id']);
+        $this->assertSame($page['id'], $card['cheapest_offer_id'], 'the card adds the product page\'s best offer');
+        $this->assertSame($price, $card['lowest_price_cents']);
+    }
+
     // ---- helpers: independent expectations, computed with Eloquent and PHP ---------------------
 
     /** @return array<string, ?int> slug => lowest active in-stock price (null when nothing in stock) */

@@ -18,6 +18,7 @@ export type ProductListItem = {
     discount_percent: number;
     in_stock: boolean;
     offers_in_stock: number;
+    cheapest_offer_id: number | null; // cheapest in-stock offer, for the card's quick "Add to cart"
 };
 
 export type Offer = {
@@ -30,7 +31,7 @@ export type Offer = {
     in_stock: boolean;
 };
 
-export type ProductDetail = Omit<ProductListItem, 'offers_in_stock'> & {
+export type ProductDetail = Omit<ProductListItem, 'offers_in_stock' | 'cheapest_offer_id'> & {
     description: string;
     genres: NamedOption[];
     publisher: string | null;

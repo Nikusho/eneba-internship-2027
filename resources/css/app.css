@@ -2,6 +2,9 @@
 
 @source '../js/**/*.{ts,tsx}';
 
+/* Devices with a real hover (mouse, trackpad). Touch screens get always-visible controls instead. */
+@custom-variant can-hover (@media (hover: hover));
+
 /*
  * Design tokens (docs/DESIGN.md §3). Values are measured from the public eneba.com website.
  * Tailwind's default palette is switched off, so components can only use these colours.

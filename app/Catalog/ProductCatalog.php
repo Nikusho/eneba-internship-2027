@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
  *
  * Every listing row carries:
  *   lowest_price_cents  cheapest active offer that has stock (NULL when nothing is in stock)
+ *   cheapest_offer_id   that offer (ties: lowest id, the same order as the product page)
  *   offers_in_stock     number of active offers with stock
  *   units_sold          units sold across all paid orders (for "bestselling")
  *
@@ -145,7 +146,7 @@ final class ProductCatalog
             ->where('products.is_active', true)
             ->leftJoinSub(self::offerSummary(), 'summary', 'summary.product_id', '=', 'products.id')
             ->leftJoinSub(self::sales(), 'sales', 'sales.product_id', '=', 'products.id')
-            ->select('products.*', 'summary.lowest_price_cents')
+            ->select('products.*', 'summary.lowest_price_cents', 'summary.cheapest_offer_id')
             ->selectRaw('coalesce(summary.offers_in_stock, 0) as offers_in_stock')
             ->selectRaw('coalesce(sales.units_sold, 0) as units_sold');
     }
@@ -178,7 +179,7 @@ final class ProductCatalog
         )->orderByRaw('word_similarity(?, products.search_text) desc', [$term]);
     }
 
-    /** Per product: cheapest active in-stock offer and number of such offers. */
+    /** Per product: cheapest active in-stock offer (price and id) and number of such offers. */
     private static function offerSummary(): QueryBuilder
     {
         $stock = DB::table('product_keys')
@@ -192,6 +193,7 @@ final class ProductCatalog
             ->groupBy('offers.product_id')
             ->select('offers.product_id')
             ->selectRaw('min(offers.price_cents) as lowest_price_cents')
+            ->selectRaw('(array_agg(offers.id order by offers.price_cents, offers.id))[1] as cheapest_offer_id')
             ->selectRaw('count(*) as offers_in_stock');
     }
 

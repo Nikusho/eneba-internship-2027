@@ -69,7 +69,8 @@ Every sort ends with a unique tie-breaker, so paging never shows a product twice
       "lowest_price_cents": 4649,
       "discount_percent": 23,
       "in_stock": true,
-      "offers_in_stock": 3
+      "offers_in_stock": 3,
+      "cheapest_offer_id": 1
     }
   ],
   "links": { "first": "…", "last": "…", "prev": null, "next": "…" },
@@ -80,6 +81,11 @@ Every sort ends with a unique tie-breaker, so paging never shows a product twice
 `cover_image_url` is a relative URL to our AI-generated artwork (`docs/ARTWORK.md`), or `null` for a product without
 artwork. The frontend then renders a generated placeholder cover, and also falls back to it if the image fails to load.
 The cart quote (`POST /api/cart/quote`) includes `product.cover_image_url` too.
+
+`cheapest_offer_id` is the cheapest active in-stock offer (ties: lowest id, the same order as the product page's
+offers), or `null` when nothing is in stock. Product cards use it for their quick "Add to cart", so no extra request is
+needed; the cart quote and checkout re-check price and stock as usual. It is also in homepage blocks and search
+suggestions, which use the same list item.
 
 ## `GET /api/products/filters`
 

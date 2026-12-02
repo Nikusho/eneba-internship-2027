@@ -25,6 +25,7 @@ release tag **`v0.1.0`** (commit `2bf8f4c`). The code is on GitHub at `Nikusho/e
 | Homepage: banners, platform shortcuts, best sellers, deals; independent blocks; "See all" links from the backend | ✅ Done (`docs/HOMEPAGE.md`) |
 | Deployment: Dockerfile, trusted proxies, production settings, GitHub, Render, production database | ✅ **Done and verified** (`docs/DEPLOYMENT.md`) |
 | Product artwork: 34 AI-generated covers, manifest, `covers:sync`, lazy loading with placeholder fallback | ✅ **Done locally (day 4)**, not pushed; production still shows placeholders (`docs/ARTWORK.md`) |
+| Product card quick actions: "Add to cart" (cheapest offer) and "View offers" on hover, focus and touch | ✅ **Done locally (day 4)**, not pushed (`docs/DESIGN.md` `ProductCard`) |
 | **Visual and catalog improvements** (planned below) | ⏭️ **In progress (day 4)** |
 | README, final transcript export, reviewer access, submission | ⏳ Days 5–6 |
 
@@ -115,7 +116,7 @@ release tag **`v0.1.0`** (commit `2bf8f4c`). The code is on GitHub at `Nikusho/e
 
 ## Test results
 
-**PHP: 144 tests.** The last full run (day 4, after the product artwork) passed all 144 tests (6,473 assertions)
+**PHP: 146 tests.** The last full run (day 4, after the product card actions) passed all 146 tests (6,483 assertions)
 against the Neon test branch. A full run takes about 6 minutes.
 
 | Suite | Covers |
@@ -123,7 +124,7 @@ against the Neon test branch. A full run takes about 6 minutes.
 | `Unit/TestDatabaseGuardTest` (18) | Tests can't reach the development or production database |
 | `Feature/Database/InventoryConsistencyTest` (16) | Every database-enforced rule, each expecting a specific SQLSTATE |
 | `Feature/Database/DemoSeederTest` (4) | Data variety, demo-order consistency, re-runs change nothing |
-| `Feature/Api/CatalogApiTest` (15) | Filters, sorting, pagination, product page, 404s, validation, key-code exposure, N+1 guard |
+| `Feature/Api/CatalogApiTest` (17) | Filters, sorting, pagination, product page, 404s, validation, key-code exposure, N+1 guard, cheapest offer per card (ties, inactive offers, same as the product page) |
 | `Feature/Api/SearchTest` (23) | Partial names, misspellings, accents and case, near misses, search with filters |
 | `Feature/Api/AuthTest` (15) | Register, validation, login, rate limits (including spoofed IPs), generic errors, current user, logout |
 | `Feature/Api/CheckoutTest` (19) | Quote, paid order and key delivery, stale prices, stock, no double sale, idempotency, declined payment, order ownership |
@@ -138,7 +139,11 @@ auth, cart and checkout, homepage. All pass with no unexpected console errors; t
 re-run after the deployment changes. **Covers (day 4, 16 checks):** lazy loading (nothing more than about 1,300 px below
 the fold is fetched early), every card loads its artwork, eager high-priority cover on the product page, placeholder
 fallback in the same frame when an image is blocked, search and cart thumbnails, mobile rows, CLS 0.0007, no console
-errors. The scripts live outside the repository (session scratchpad).
+errors. **Card actions (day 4, 36 checks):** hover and keyboard reveal (Tab order title → Add to cart → View offers, focus ring,
+the card never scrolls), text stays visible, no size or position change, animated 300 ms slide, instant under reduced
+motion, Add to cart adds the product page's best offer with no API request, View offers, cover and price clicks, out
+of stock, search results, homepage rails, no nested controls, phone icon button and row taps, touch tablet. The scripts
+live outside the repository (session scratchpad).
 
 ## Important decisions
 
@@ -162,7 +167,7 @@ Agreed scope. **Each item must work end to end:** no placeholder buttons or deco
 | **Seller profiles** | A seller page (`/sellers/{slug}`): name, rating, sales count, member since, their offers; seller names on product pages link to it | Needs an API endpoint and possibly new seller columns: **a migration means a production migration, with approval** |
 | **Product images** ✅ | Original AI-generated covers (ChatGPT image generation) for all 34 games, served as WebP from `public/covers` | Done locally (`docs/ARTWORK.md`). **Before the public release:** review the flagged artwork (below). **To go live (with approval):** push, then `covers:sync` on production |
 | **Promotional banners** | Richer homepage banners closer to Eneba's hero carousel (artwork, call to action, slide controls, autoplay that pauses on hover/focus and respects reduced motion) | Banner content stays in the database (`banners` table), so the homepage stays backend-driven |
-| **Product card hover actions** | On hover/focus: quick "Add to cart" (cheapest offer) and "View offers" | Must work with the keyboard and on touch (no hover-only actions); reuse the existing cart logic |
+| **Product card hover actions** ✅ | On hover/focus: quick "Add to cart" (cheapest offer) and "View offers" | Done locally: Eneba-style slide-up panel, keyboard focus reveals it, touch shows it always, phones get an icon button; `cheapest_offer_id` in list items, so no extra requests |
 | **Favicon and app icons** | Our own icon (not Eneba's), `apple-touch-icon`, theme colour | |
 | **Other UI polish** | Spacing and typography review against `docs/DESIGN.md`, loading skeletons, empty states, mobile details | Re-run the browser suites after each change |
 
@@ -198,7 +203,7 @@ for development now and review them before release.
 
 - Start Claude Code **from the repository root** so the session is saved with the others (`docs/TRANSCRIPTS.md`).
 - Herd must be running: check `http://eneba-internship-2027.test/api/health`.
-- Run `php artisan test` before changing anything. Expect **144** passing tests.
+- Run `php artisan test` before changing anything. Expect **146** passing tests.
 - Check the live site: `https://eneba-internship-2027.onrender.com/api/health`.
 - Never paste connection strings into chat. Filter database test output (see `docs/TESTING.md`).
 - **Production database:** only with explicit approval. Recreate `.env.production` (gitignored) for the approved step,
