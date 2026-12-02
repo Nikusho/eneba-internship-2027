@@ -1,6 +1,8 @@
-import { Link } from 'react-router';
 import { BadgeCheck, Star } from 'lucide-react';
+import { Link } from 'react-router';
 import { AddToCartButton } from '@/components/cart/AddToCartButton';
+import { ButtonLink } from '@/components/ui/Button';
+import { buyNowUrl } from '@/lib/cart';
 import type { ProductDetail } from '@/lib/catalog';
 import { formatPrice } from '@/lib/format';
 import { sellerUrl } from '@/lib/sellers';
@@ -9,7 +11,8 @@ import { sellerUrl } from '@/lib/sellers';
  * The best (cheapest in-stock) offer, prominently (docs/DESIGN.md §4). The API already sorts
  * offers in stock first, cheapest first, so it is offers[0] when that one is in stock.
  * Text on surface-raised uses fg / fg-secondary / highlight / positive / accent only (contrast rule).
- * "Buy now" adds the best offer and opens the cart; the icon button only adds it.
+ * "Buy now" opens an express checkout of this offer only (the cart is left as it is); the icon
+ * button adds it to the cart.
  */
 export function BuyBox({ product }: { product: ProductDetail }) {
     const best = product.offers[0]?.in_stock ? product.offers[0] : undefined;
@@ -19,7 +22,7 @@ export function BuyBox({ product }: { product: ProductDetail }) {
         <section aria-labelledby="best-offer-heading" className="bg-surface-raised">
             <div className="p-5">
                 <h2 id="best-offer-heading" className="text-xs font-extrabold tracking-wide text-accent uppercase">
-                    {best ? 'Best price' : 'Currently unavailable'}
+                    {best ? 'Lowest price' : 'Currently unavailable'}
                 </h2>
 
                 {best ? (
@@ -60,8 +63,10 @@ export function BuyBox({ product }: { product: ProductDetail }) {
                             </p>
                         </div>
                         <div className="mt-5 flex gap-3">
-                            <AddToCartButton offerId={best.id} buyNow variant="primary" size="lg" className="flex-1" label={`Buy ${product.title} from ${best.seller.name}`} />
-                            <AddToCartButton offerId={best.id} iconOnly size="lg" className="w-14" label={`Add ${product.title} from ${best.seller.name} to cart`} />
+                            <ButtonLink to={buyNowUrl(best.id)} size="lg" className="flex-1" aria-label={`Buy now: ${product.title} from ${best.seller.name}`}>
+                                Buy now
+                            </ButtonLink>
+                            <AddToCartButton offerId={best.id} iconOnly size="lg" className="w-14" label={`Add to cart: ${product.title} from ${best.seller.name}`} />
                         </div>
                     </>
                 ) : (

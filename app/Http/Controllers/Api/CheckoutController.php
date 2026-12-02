@@ -31,7 +31,7 @@ class CheckoutController extends Controller
         }
 
         try {
-            [$order, $created] = $checkout->checkout($request->user(), $key, $request->items(), (int) $request->validated('expected_total_cents'));
+            [$order, $created] = $checkout->checkout($request->user(), $key, $request->items(), (int) $request->validated('expected_total_cents'), keepCart: $request->isBuyNow());
         } catch (CheckoutRejected $e) {
             return response()->json(array_filter([
                 'message' => $e->getMessage(),

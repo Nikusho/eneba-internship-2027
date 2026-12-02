@@ -16,7 +16,7 @@ export function SellerAvatar({ name, slug, size = 'md' }: { name: string; slug: 
     return (
         <span
             aria-hidden="true"
-            className={`flex shrink-0 items-center justify-center font-extrabold ${BACKGROUNDS[i]} ${FOREGROUNDS[i]} ${size === 'lg' ? 'size-16 text-[28px] md:size-20 md:text-[34px]' : 'size-10 text-base'}`}
+            className={`flex shrink-0 items-center justify-center font-extrabold ${BACKGROUNDS[i]} ${FOREGROUNDS[i]} ${size === 'lg' ? 'size-14 text-[24px] md:size-16 md:text-[28px]' : 'size-10 text-base'}`}
         >
             {name[0]}
         </span>

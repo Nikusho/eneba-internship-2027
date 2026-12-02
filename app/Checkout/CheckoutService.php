@@ -20,10 +20,11 @@ final class CheckoutService
 
     /**
      * @param  list<array{offer_id: int, quantity: int}>  $items
+     * @param  bool  $keepCart  Buy now: leave the user's saved cart untouched (docs/CHECKOUT.md § Buy now)
      * @return array{0: Order, 1: bool} the order, and whether it was created by this call
      *                                  (false = a repeated request with the same idempotency key)
      */
-    public function checkout(User $user, string $idempotencyKey, array $items, int $expectedTotalCents): array
+    public function checkout(User $user, string $idempotencyKey, array $items, int $expectedTotalCents, bool $keepCart = false): array
     {
         $requestHash = self::hash($items, $expectedTotalCents);
 
@@ -33,7 +34,7 @@ final class CheckoutService
         }
 
         try {
-            $order = DB::transaction(fn () => $this->placeOrder($user, $idempotencyKey, $requestHash, $items, $expectedTotalCents));
+            $order = DB::transaction(fn () => $this->placeOrder($user, $idempotencyKey, $requestHash, $items, $expectedTotalCents, $keepCart));
         } catch (UniqueConstraintViolationException) {
             // 2. Two identical requests arrived at the same moment: both passed step 1, and the database's
             //    unique (user_id, idempotency_key) let only one insert win. Return the winner's order.
@@ -48,7 +49,7 @@ final class CheckoutService
         return [$order, true];
     }
 
-    private function placeOrder(User $user, string $idempotencyKey, string $requestHash, array $items, int $expectedTotalCents): Order
+    private function placeOrder(User $user, string $idempotencyKey, string $requestHash, array $items, int $expectedTotalCents, bool $keepCart): Order
     {
         // a) Current prices and stock, with the offer rows locked so prices can't change mid-checkout.
         $quote = CartQuote::build($items, lock: true);
@@ -115,7 +116,10 @@ final class CheckoutService
 
         // f) The purchased lines leave the account's cart, in the same transaction: a failed
         //    checkout keeps them, and a replayed request (same Idempotency-Key) never gets here.
-        DB::table('cart_items')->where('user_id', $user->id)->whereIn('offer_id', array_column($quote['lines'], 'offer_id'))->delete();
+        //    Buy now leaves the cart alone, even when the same offer is in it.
+        if (! $keepCart) {
+            DB::table('cart_items')->where('user_id', $user->id)->whereIn('offer_id', array_column($quote['lines'], 'offer_id'))->delete();
+        }
 
         return $order;
     }

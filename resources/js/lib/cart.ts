@@ -409,15 +409,70 @@ export type Order = {
     }[];
 };
 
+export type CheckoutSource = 'cart' | 'buy_now';
+
+/** Buy now: an express checkout of one offer; the cart is left untouched (docs/CHECKOUT.md § Buy now). */
+export function buyNowUrl(offerId: number, quantity = 1): string {
+    return `/checkout?buy=${offerId}${quantity > 1 ? `&qty=${quantity}` : ''}`;
+}
+
 /**
- * POST /api/checkout. `idempotencyKey` is created once per checkout attempt, so a double click or a
- * retry sends the same key and the server returns the same order instead of creating another.
+ * The Idempotency-Key for one checkout attempt, kept in sessionStorage per purchase (what is being
+ * bought), so a refresh, a double click or a retry re-sends the SAME key and the server returns
+ * the order it already created instead of charging twice. A new key is made only for a new
+ * attempt (`rotate`, after the server refused one) and dropped after success (`forget`).
+ */
+const KEY_PREFIX = 'checkout-key:';
+const memoryKeys = new Map<string, string>(); // when sessionStorage is unavailable
+
+export function checkoutKey(purchase: string): { key: string; rotate: () => string; forget: () => void } {
+    const name = KEY_PREFIX + purchase;
+    const read = () => {
+        try {
+            return sessionStorage.getItem(name);
+        } catch {
+            return memoryKeys.get(name) ?? null;
+        }
+    };
+    const write = (value: string | null) => {
+        try {
+            if (value === null) sessionStorage.removeItem(name);
+            else sessionStorage.setItem(name, value);
+        } catch {
+            if (value === null) memoryKeys.delete(name);
+            else memoryKeys.set(name, value);
+        }
+    };
+    let key = read();
+    if (!key) {
+        key = newIdempotencyKey();
+        write(key);
+    }
+    return {
+        key,
+        rotate: () => {
+            const fresh = newIdempotencyKey();
+            write(fresh);
+            return fresh;
+        },
+        forget: () => write(null),
+    };
+}
+
+/** What a checkout buys, as a stable string (items sorted), for checkoutKey(). */
+export function purchaseSignature(source: CheckoutSource, items: CartItem[]): string {
+    return `${source}:${[...items].sort((a, b) => a.offer_id - b.offer_id).map((i) => `${i.offer_id}x${i.quantity}`).join(',')}`;
+}
+
+/**
+ * POST /api/checkout. `idempotencyKey` comes from checkoutKey(): the same purchase always sends
+ * the same key, so repeated attempts return the same order instead of creating another.
  */
 export function useCheckout() {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: ({ items, expectedTotalCents, idempotencyKey }: { items: CartItem[]; expectedTotalCents: number; idempotencyKey: string }) =>
-            apiSend<{ data: Order }>('POST', '/checkout', { items, expected_total_cents: expectedTotalCents }, { 'Idempotency-Key': idempotencyKey }),
+        mutationFn: ({ items, expectedTotalCents, idempotencyKey, source = 'cart' }: { items: CartItem[]; expectedTotalCents: number; idempotencyKey: string; source?: CheckoutSource }) =>
+            apiSend<{ data: Order }>('POST', '/checkout', { items, expected_total_cents: expectedTotalCents, source }, { 'Idempotency-Key': idempotencyKey }),
         onSuccess: ({ data }) => {
             queryClient.setQueryData(['order', data.reference], { data });
             queryClient.invalidateQueries({ queryKey: ['orders'] });

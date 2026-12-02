@@ -62,10 +62,13 @@ How the scope works (`ProductCatalog::base($seller)`):
 
 `resources/js/pages/sellers/SellerPage.tsx`
 
-- **Header:**
-  - avatar: our initial-letter style with a colour from the slug (`SellerAvatar`), also used in the offer list;
-  - name, "Verified seller", rating with review count, "Member since March 2019" and the about text;
-  - three statistics: completed sales, active offers, in stock.
+- **Profile bar** (compact, like the reference):
+  - avatar: our initial-letter style with a colour from the slug (`SellerAvatar`), also used in the offer rows;
+  - the name with "Verified seller", **above one row of statistics**, each with an icon, a value and a label: rating
+    (with review count), completed sales, active offers, in stock and member since. On phones they wrap into two
+    columns;
+  - the full description below, never shortened, so everyone can read all of it;
+  - about 160 px tall on desktop. No statistics we don't have (response times, feedback percentages).
 - **"Offers from {name}":** the store's own catalog area (`Catalog` in `StorePage.tsx`) with `seller` set. Filters
   with faceted counts, chips, sort, pagination and the phone drawer all work as in the store.
   - The URL stays on the seller page, e.g. `/sellers/pixelvault?platform[]=steam`; pagination links follow the
@@ -89,7 +92,9 @@ How the scope works (`ProductCatalog::base($seller)`):
   - faceted counts equal the scoped listing totals;
   - product page offers link to their own seller;
   - the profile uses one query.
-- **Browser (20 checks):**
+- **Browser:** 20 checks for the profile and catalog; the profile bar layout is also checked by the Buy now suite
+  (25 checks, `docs/CHECKOUT.md` § Buy now).
+- **Earlier browser checks (20):**
   - links from the best-price box and every offer row;
   - the profile against the API;
   - every card's price against the seller's offer on the product page (13 products are cheaper elsewhere, yet show

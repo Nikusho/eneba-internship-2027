@@ -77,6 +77,33 @@ the current price, the stock and a `problem` if something changed:
 
 The cart highlights those lines, and checkout stays blocked until the buyer has reviewed them.
 
+## Buy now (express checkout)
+
+Every in-stock offer on a product page (the lowest-price box and every row of "Compare sellers") has **Add to cart**
+and **Buy now**. Both use **that offer's ID**, so a buyer can choose any seller, not just the cheapest. The server
+prices by offer ID, so that seller's own price is what's charged.
+
+**Buy now buys only that offer and leaves the cart untouched**, including when the cart already holds the same offer.
+
+| Step | What happens |
+|---|---|
+| Link | `/checkout?buy={offerId}` (and `&qty=2…10` after changing the quantity) |
+| Signed out | Login (or register) with `redirect=/checkout?buy=…`, then straight back to the same express checkout. A guest cart is merged into the account as usual and is **not** bought |
+| Page | Heading "Buy now" and "You're buying only this offer. Your cart isn't changed." One line, priced by `POST /api/cart/quote`. Quantity − / + limited to 10 and to the stock; the quantity lives in the URL, so a refresh shows the same purchase |
+| Pay | `POST /api/checkout` with `source: "buy_now"` and one item. The same transaction as a cart checkout (re-price, lock keys, simulated payment, order, keys sold), but **the saved cart isn't changed** |
+| After | The order page. The cart and its counter are exactly as before |
+
+**Validation and safety:**
+
+| Case | Handling |
+|---|---|
+| `source` | `cart` (default) or `buy_now`; anything else → 422 |
+| `buy_now` | Exactly one item, quantity 1–10 → otherwise 422 |
+| Unknown, inactive, sold-out offer or too little stock | 409 `cart_changed` with a fresh quote. The page says why, with "See other offers" or a way back to the store |
+| Invalid link (`?buy=abc`) | Explained, no Pay button |
+| Price changed | 409 `price_changed`. The page shows the new total; paying again is a new attempt |
+| Repeated clicks, retries and refreshes | The Idempotency-Key is kept **per purchase in `sessionStorage`** (`checkout-key:{source}:{offer}x{qty}`), so after a refresh, even mid-payment, paying again re-sends the same key and the server returns the order it already created. A key is replaced only after the server refused an attempt (409), and removed after success. The cart checkout uses the same mechanism |
+
 ## The checkout transaction
 
 `POST /api/checkout` (signed in) sends:

@@ -219,8 +219,8 @@ These are our own React components (TypeScript), built from the tokens above. Th
 | `ProductPage` | Breadcrumbs → header → (mobile: buy box) → facts → description → offer list. Desktop: content on the left, buy box sticky in the 350 px right column |
 | `Breadcrumbs` | `nav` with `aria-label="Breadcrumb"`; Store → platform → title |
 | `ProductFacts` | 2 × 2 grid: Region ("Can be activated in …"), Platform ("Activate on …"), Digital key ("Instant delivery"), Demo notice ("Keys are fictional and can't be redeemed") |
-| `BuyBox` | Best (cheapest in-stock) offer: "BEST PRICE" label, struck-through retail price and lime discount, large price, seller name and rating, **Buy now** (primary) and add to cart (icon), "+N offers from €x" that scrolls to the list. Out of stock: disabled, with a message |
-| `OfferList` / `OfferRow` | All active offers on `surface-row`: seller initial avatar (no logos), name, verified badge, rating and review count, stock ("6 in stock" / "Out of stock"), price, add to cart (outline). The best offer is highlighted with a `highlight` chip |
+| `BuyBox` | Lowest-price (cheapest in-stock) offer: "LOWEST PRICE" label, struck-through retail price and lime discount, large price, seller name and rating, **Buy now** (primary) and add to cart (icon), "+N offers from €x" that scrolls to the list. Out of stock: disabled, with a message |
+| `OfferList` / `OfferRow` | All active offers on `surface-row`. **Left:** seller avatar (no logos), the name linking to the seller profile, verified badge, rating and review count. **Right:** retail price and discount, price, stock ("6 in stock" / "Out of stock"), an outlined cart icon button (44 px) and a yellow **Buy now** (express checkout of that offer). Both use that row's offer. The cheapest in-stock offer has a "Lowest price" chip and a `highlight` outline: a fact, not a recommendation. Out-of-stock rows have no buttons. Phones: seller on top, price and buttons below |
 
 ### Not part of this milestone
 
