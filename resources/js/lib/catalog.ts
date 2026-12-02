@@ -34,6 +34,7 @@ export type Offer = {
 export type ProductDetail = Omit<ProductListItem, 'offers_in_stock' | 'cheapest_offer_id'> & {
     description: string;
     genres: NamedOption[];
+    works_on: NamedOption[]; // verified devices for this edition; empty = nothing to show (docs/COMPATIBILITY.md)
     publisher: string | null;
     developer: string | null;
     offers: Offer[]; // in stock first, cheapest first (API order)

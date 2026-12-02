@@ -66,6 +66,12 @@ class Product extends Model
         return $this->belongsToMany(Genre::class, 'product_genre');
     }
 
+    /** Verified devices this edition works on, PC systems first (docs/COMPATIBILITY.md). @return BelongsToMany<Device, $this> */
+    public function devices(): BelongsToMany
+    {
+        return $this->belongsToMany(Device::class, 'product_device')->orderBy('devices.position');
+    }
+
     /** @return HasMany<Offer, $this> */
     public function offers(): HasMany
     {

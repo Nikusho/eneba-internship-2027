@@ -1,4 +1,4 @@
-import { ChevronRight, Globe, KeyRound, MonitorPlay, Info } from 'lucide-react';
+import { ChevronRight, Cpu, Gamepad, Gamepad2, Globe, Info, Joystick, KeyRound, Laptop, type LucideIcon, Monitor, MonitorPlay, Terminal } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { ButtonLink } from '@/components/ui/Button';
@@ -16,8 +16,9 @@ import { OfferList } from './OfferList';
 
 /**
  * /product/:slug (docs/DESIGN.md §4). DOM order follows the mobile reading order
- * (title → best offer → facts → offers → description); on lg the buy box moves into a
- * sticky 350px right column via grid placement.
+ * (title → best offer → activation facts and "Works on" → offers → About); on lg the buy box moves
+ * into a sticky 350px right column via grid placement. Publisher, developer, release date and genres
+ * appear once, in About, at every screen size.
  */
 export function ProductPage() {
     const { slug = '' } = useParams();
@@ -73,21 +74,6 @@ function ProductView({ product }: { product: ProductDetail }) {
                             </div>
                             <WishlistButton slug={product.slug} title={product.title} variant="inline" />
                         </div>
-                        <dl className="mt-4 hidden gap-x-6 gap-y-1 text-sm md:grid md:grid-cols-[auto_1fr]">
-                            <Detail label="Publisher">{product.publisher ?? '—'}</Detail>
-                            <Detail label="Developer">{product.developer ?? '—'}</Detail>
-                            <Detail label="Release date">{product.release_date ? formatDate(product.release_date) : '—'}</Detail>
-                            <Detail label="Genres">
-                                {product.genres.map((genre, i) => (
-                                    <span key={genre.slug}>
-                                        {i > 0 && ', '}
-                                        <Link to={storeUrl({ genre: genre.slug })} className="text-accent hover:underline">
-                                            {genre.name}
-                                        </Link>
-                                    </span>
-                                ))}
-                            </Detail>
-                        </dl>
                     </div>
                 </div>
 
@@ -96,21 +82,24 @@ function ProductView({ product }: { product: ProductDetail }) {
                     <BuyBox product={product} />
                 </div>
 
-                {/* Facts */}
-                <section aria-label="Activation details" className="grid gap-5 border-y border-surface-nav py-6 sm:grid-cols-2 lg:col-start-1">
-                    <Fact icon={<Globe />} title={product.region.name}>
-                        {regionText}.
-                    </Fact>
-                    <Fact icon={<MonitorPlay />} title={product.platform.name}>
-                        Activate and redeem on {product.platform.name}.
-                    </Fact>
-                    <Fact icon={<KeyRound />} title="Digital key">
-                        You receive a code instead of a boxed copy. <span className="font-semibold text-region">Instant delivery</span> after payment.
-                    </Fact>
-                    <Fact icon={<Info />} title="Demo listing">
-                        Keys on this marketplace are fictional and can’t be redeemed. No real payments are taken.
-                    </Fact>
-                </section>
+                {/* Activation facts, then the devices this edition works on */}
+                <div className="border-y border-surface-nav py-6 lg:col-start-1">
+                    <section aria-label="Activation details" className="grid gap-5 sm:grid-cols-2">
+                        <Fact icon={<Globe />} title={product.region.name}>
+                            {regionText}.
+                        </Fact>
+                        <Fact icon={<MonitorPlay />} title={product.platform.name}>
+                            Activate and redeem on {product.platform.name}.
+                        </Fact>
+                        <Fact icon={<KeyRound />} title="Digital key">
+                            You receive a code instead of a boxed copy. <span className="font-semibold text-region">Instant delivery</span> after payment.
+                        </Fact>
+                        <Fact icon={<Info />} title="Demo listing">
+                            Keys on this marketplace are fictional and can’t be redeemed. No real payments are taken.
+                        </Fact>
+                    </section>
+                    <WorksOn devices={product.works_on} />
+                </div>
 
                 {/* Offers */}
                 <div className="lg:col-start-1">
@@ -123,11 +112,20 @@ function ProductView({ product }: { product: ProductDetail }) {
                         About {product.title}
                     </h2>
                     <p className="mt-3 max-w-3xl text-sm text-fg-secondary">{product.description}</p>
-                    <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm md:hidden">
+                    <dl className="mt-4 grid max-w-xl grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-sm">
                         <Detail label="Publisher">{product.publisher ?? '—'}</Detail>
                         <Detail label="Developer">{product.developer ?? '—'}</Detail>
                         <Detail label="Release date">{product.release_date ? formatDate(product.release_date) : '—'}</Detail>
-                        <Detail label="Genres">{product.genres.map((g) => g.name).join(', ')}</Detail>
+                        <Detail label="Genres">
+                            {product.genres.map((genre, i) => (
+                                <span key={genre.slug}>
+                                    {i > 0 && ', '}
+                                    <Link to={storeUrl({ genre: genre.slug })} className="text-accent hover:underline">
+                                        {genre.name}
+                                    </Link>
+                                </span>
+                            ))}
+                        </Detail>
                     </dl>
                 </section>
             </div>
@@ -157,6 +155,41 @@ function Breadcrumbs({ product }: { product: ProductDetail }) {
                 </li>
             </ol>
         </nav>
+    );
+}
+
+/** Generic icons by device slug (no brand logos); the names come from the API. */
+const DEVICE_ICONS: Record<string, LucideIcon> = {
+    windows: Monitor,
+    macos: Laptop,
+    linux: Terminal,
+    ps4: Gamepad2,
+    ps5: Gamepad2,
+    'xbox-one': Joystick,
+    'xbox-series': Joystick,
+    switch: Gamepad,
+};
+
+/** "Works on:" the verified devices of this edition (docs/COMPATIBILITY.md). Nothing when none are verified. */
+function WorksOn({ devices }: { devices: ProductDetail['works_on'] }) {
+    if (devices.length === 0) return null;
+    return (
+        <section aria-labelledby="works-on-heading" className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <h3 id="works-on-heading" className="text-sm font-bold">
+                Works on:
+            </h3>
+            <ul className="flex flex-wrap gap-2">
+                {devices.map((device) => {
+                    const Icon = DEVICE_ICONS[device.slug] ?? Cpu;
+                    return (
+                        <li key={device.slug} className="inline-flex items-center gap-1.5 rounded-full border border-surface-raised bg-surface-card px-3 py-1 text-xs font-extrabold">
+                            <Icon aria-hidden="true" className="size-4 text-highlight" />
+                            {device.name}
+                        </li>
+                    );
+                })}
+            </ul>
+        </section>
     );
 }
 

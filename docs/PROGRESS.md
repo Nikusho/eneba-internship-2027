@@ -28,8 +28,9 @@ release tag **`v0.1.0`** (commit `2bf8f4c`). The code is on GitHub at `Nikusho/e
 | Product card quick actions: "Add to cart" (cheapest offer) and "View offers" on hover, focus and touch | ✅ **Done locally (day 4)**, not pushed (`docs/DESIGN.md` `ProductCard`) |
 | Wishlist: hearts on covers and the product page, header counter, `/wishlist` page, saved per account | ✅ **Done locally (day 4)**, not pushed. **Needs a production migration** (`wishlist_items`) with approval (`docs/WISHLIST.md`) |
 | Responsive header fix: no logo/search overlap at 1024–1180 px; overflowing nav links hidden whole and listed in Categories | ✅ **Done locally (day 4)**, not pushed (`docs/DESIGN.md` Header) |
+| Product page: "Works on:" (verified devices per edition, from `devices` / `product_device`, sources in `docs/COMPATIBILITY.md`); publisher, developer, release date and genres once, in About, with genre links | ✅ **Done locally (day 4)**, not pushed. Needs a production migration and `compatibility:sync`, with approval |
 | Buy now on every offer (express checkout of that seller's offer; the cart is untouched), redesigned offer rows, compact seller profile bar | ✅ **Done locally (day 4)**, not pushed. No migration (`docs/CHECKOUT.md` § Buy now) |
-| Seller profiles: `/sellers/{slug}` with avatar, rating, verified, member since, about, completed sales (from paid orders), offer counts; the store catalog scoped to the seller (their prices, stock, offers, faceted counts); seller links on product pages | ✅ **Done locally (day 4)**, not pushed. **Needs a production migration** (`sellers` columns) and `db:seed --class=CatalogSeeder` for the new seller data, with approval (`docs/SELLERS.md`) |
+| Seller profiles: `/sellers/{slug}` with avatar, rating, verified, member since, about, completed sales (from paid orders), offer counts; the store catalog scoped to the seller (their prices, stock, offers, faceted counts); seller links on product pages | ✅ **Done locally (day 4)**, not pushed. **Needs a production migration** (`sellers` columns) and `db:seed --class=SellerProfileSeeder` for the new seller data (only seller columns), with approval (`docs/SELLERS.md`) |
 | Faceted filter counts: each group counts with the other groups' filters (OR within, AND between), zero options disabled unless selected, price range follows other filters, one counts query | ✅ **Done locally (day 4)**, not pushed. No migration (`docs/API.md` § Filter counts) |
 | Store discount filter: All products / Any discount / 10% / 25% / 50% or more, server-side, in the URL, with counts; Winter Sale and Top deals link to it | ✅ **Done locally (day 4)**, not pushed. No migration; production needs only the planned `HomepageSeeder` step (`docs/API.md` § Discount) |
 | Homepage banners: 4-slide hero carousel (arrows, dots, autoplay with pause, swipe), 2 secondary banners, responsive AI artwork, distinct platform icons with game counts | ✅ **Done locally (day 4)**, not pushed. **Needs a production migration** (`banners` columns) and `db:seed --class=HomepageSeeder`, with approval (`docs/HOMEPAGE.md`) |
@@ -141,6 +142,7 @@ Neon test branch. A full run takes about 15 minutes.
 | `Feature/Api/AccountCartConcurrencyTest` (1) | Two real database sessions: a simultaneous add can't pass the 20-line limit |
 | `Feature/Api/WishlistTest` (11) | Guests 401, save/list/remove, card format, idempotency and no duplicate rows, unknown and delisted products, account isolation, the 100-item limit, no N+1, user deletion |
 | `Feature/Api/WishlistConcurrencyTest` (1) | Two real database sessions: a simultaneous save waits for the user lock and can't pass the limit |
+| `Feature/Api/CompatibilityTest` (8) | Compatibility data integrity and store consistency, API order, empty when unverified, sync re-runs and corrections, the targeted command touches only device tables, SellerProfileSeeder touches only seller fields, fixed queries |
 | `Feature/Api/BuyNowTest` (8) | Buy now charges the chosen seller's price even when another is cheaper, leaves the cart untouched (also with the same offer in it), a cart checkout still clears lines, exactly one item and a valid quantity, login required, changed price and short stock refused, repeated key → same order |
 | `Feature/Api/SellerTest` (11) | Profile and calculated statistics, sales after a checkout, unknown seller, realistic reviews, the seller-scoped listing (their price, discount, stock, offer), exclusions, filters, sort, paging, scoped facets, product page links, one query |
 | `Feature/Api/FacetTest` (20) | Every count equals the results of applying it (7 filter combinations), price range ignores its own selection, OR within and AND between groups, no double counting across genres, zero counts listed, a fixed number of queries, validation like the listing |
@@ -160,7 +162,7 @@ errors. **Card actions (day 4, 36 checks):** hover and keyboard reveal (Tab orde
 the card never scrolls), text stays visible, no size or position change, animated 300 ms slide, instant under reduced
 motion, Add to cart adds the product page's best offer with no API request, View offers, cover and price clicks, out
 of stock, search results, homepage rails, no nested controls, phone icon button and row taps, touch tablet. The scripts
-live outside the repository (session scratchpad). **Wishlist (day 4, 51 checks):** see `docs/WISHLIST.md` § Tests. **Account cart (day 4, 31 checks):** see `docs/CHECKOUT.md` § Verification. **Homepage banners (day 4, 40 checks):** see `docs/HOMEPAGE.md` § Verification. **Buy now (day 4, 25 checks):** see `docs/CHECKOUT.md` § Buy now. **Seller profiles (day 4, 20 checks):** see `docs/SELLERS.md` § Tests. **Faceted counts (day 4, 18 checks):** every count matches the API with no filters, Steam, genres, a price range; own-group counts unchanged; zero options disabled; a count equals the results of clicking it; OR within a group; no duplicates; selected zero options stay usable and removable; stale counts never disable options while loading; price hint; native disabled inputs; phone drawer. **Header (day 4):** every 20 px from 320 to 1920 px, guest and signed in. **Discount filter (day 4, 28 checks):** options and counts match the API, each option against the URL, results and cards, back button, keyboard, "All products", chip, a shared URL with search, platform, sort and page, other filters, invalid and valid values on both sides, homepage links, the phone drawer.
+live outside the repository (session scratchpad). **Wishlist (day 4, 51 checks):** see `docs/WISHLIST.md` § Tests. **Account cart (day 4, 31 checks):** see `docs/CHECKOUT.md` § Verification. **Homepage banners (day 4, 40 checks):** see `docs/HOMEPAGE.md` § Verification. **Product page "Works on" and About (day 4, 20 checks):** see `docs/COMPATIBILITY.md` § Tests. **Buy now (day 4, 25 checks):** see `docs/CHECKOUT.md` § Buy now. **Seller profiles (day 4, 20 checks):** see `docs/SELLERS.md` § Tests. **Faceted counts (day 4, 18 checks):** every count matches the API with no filters, Steam, genres, a price range; own-group counts unchanged; zero options disabled; a count equals the results of clicking it; OR within a group; no duplicates; selected zero options stay usable and removable; stale counts never disable options while loading; price hint; native disabled inputs; phone drawer. **Header (day 4):** every 20 px from 320 to 1920 px, guest and signed in. **Discount filter (day 4, 28 checks):** options and counts match the API, each option against the URL, results and cards, back button, keyboard, "All products", chip, a shared URL with search, platform, sort and page, other filters, invalid and valid values on both sides, homepage links, the phone drawer.
 
 ## Important decisions
 
@@ -217,6 +219,23 @@ for development now and review them before release.
 - Leftover check data in development (safe to leave): inactive "Checkout Race Check" fixture products and
   `e2e-…@example.test` users with orders.
 - Free tier: Render sleeps after about 15 minutes idle (first request 30–60 s); Neon pauses idle compute.
+
+## Next production deploy (each step needs approval)
+
+Targeted steps only. **CatalogSeeder is not run on production**, so existing orders, offers, inventory and sold keys
+stay untouched.
+
+1. Push. Render rebuilds the image, including `public/covers` and `public/banners`.
+2. `php artisan migrate`: wishlist_items, cart_items, the banner columns, the seller columns, devices and
+   product_device.
+3. `php artisan covers:sync`: product image columns only (`docs/ARTWORK.md`).
+4. `php artisan db:seed --class=HomepageSeeder`: only `home_blocks` and `banners` (`docs/HOMEPAGE.md`).
+5. `php artisan db:seed --class=SellerProfileSeeder`: only seller rating, review count, verified, member since and
+   about (`docs/SELLERS.md`).
+6. `php artisan compatibility:sync`: only `devices` and `product_device` (`docs/COMPATIBILITY.md`).
+
+Each step that writes has a dry run or is idempotent. Follow the `.env.production` procedure in `docs/DEPLOYMENT.md`
+and delete the file afterwards.
 
 ## Resuming safely
 

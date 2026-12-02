@@ -16,7 +16,8 @@ names on product pages (the best-price box and every offer row) link to it.
 | `member_since` | Date, added on day 4; fictional join date |
 | `about` | Up to 300 characters, added on day 4 |
 
-Migration: `2026_12_02_100010_add_profile_fields_to_sellers_table.php`.
+Migration: `2026_12_02_100010_add_profile_fields_to_sellers_table.php`. On production the profile data is applied
+with `php artisan db:seed --class=SellerProfileSeeder`, which only updates those seller columns (not CatalogSeeder).
 
 - **Statistics are calculated, never stored**, so they can't go out of date.
 - **Review counts:** the original demo values were in the thousands (up to 18,240) while the whole demo has a few

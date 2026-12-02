@@ -93,6 +93,8 @@ wishlist_items   id · user_id (FK, cascade) · product_id (FK, cascade, indexed
                  UNIQUE (user_id, product_id)          one entry per game; repeated saves are a no-op
 cart_items       id · user_id (FK, cascade) · offer_id (FK, cascade, indexed) · quantity 1–10 (DB) · timestamps
                  UNIQUE (user_id, offer_id)            no prices: the quote and checkout always re-price
+devices          id · slug (unique) · name · position   (Windows … Nintendo Switch)
+product_device   product_id · device_id (both FK, cascade) · PK (product_id, device_id)   verified compatibility
 ```
 
 Laravel's base tables (`users`, `sessions`, `cache`, `jobs`, …) come from the framework's migrations. Sessions use the
@@ -108,6 +110,7 @@ offer    1─* product_key
 user     1─* order 1─* order_item *─1 offer
 user     *─* product                       (wishlist_items)
 user     *─* offer                         (cart_items, with quantity)
+product  *─* device                        (product_device; docs/COMPATIBILITY.md)
 order_item 1─* product_key                (the keys delivered for that line; same offer, enforced by the DB)
 home_blocks: layout only; each block type reads its own source (banners table, orders, offers)
 ```

@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Catalog\Compatibility;
 use App\Catalog\CoverManifest;
 use App\Models\Product;
 use App\Models\ProductKey;
@@ -109,6 +110,9 @@ class CatalogSeeder extends Seeder
         foreach (array_chunk($keys, 500) as $chunk) {
             DB::table('product_keys')->insertOrIgnore($chunk);
         }
+
+        // Verified device compatibility (docs/COMPATIBILITY.md); production uses `compatibility:sync`.
+        Compatibility::sync();
     }
 
     public static function productSlug(string $title, string $platformSlug, string $regionCode): string

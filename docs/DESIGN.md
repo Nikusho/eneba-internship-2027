@@ -216,7 +216,8 @@ These are our own React components (TypeScript), built from the tokens above. Th
 
 | Component | Notes |
 |---|---|
-| `ProductPage` | Breadcrumbs → header → (mobile: buy box) → facts → description → offer list. Desktop: content on the left, buy box sticky in the 350 px right column |
+| `ProductPage` | Breadcrumbs → header (cover, chips, title, wishlist) → (mobile: buy box) → activation facts and "Works on" → offer list → About (description, then publisher, developer, release date and genre links, once at every size). Desktop: content on the left, buy box sticky in the 350 px right column |
+| `WorksOn` | "Works on:" and a row of pill chips (generic Lucide icon by device slug, never a brand logo, plus the API name) under the activation facts. Rendered only when the product has verified devices (`docs/COMPATIBILITY.md`) |
 | `Breadcrumbs` | `nav` with `aria-label="Breadcrumb"`; Store → platform → title |
 | `ProductFacts` | 2 × 2 grid: Region ("Can be activated in …"), Platform ("Activate on …"), Digital key ("Instant delivery"), Demo notice ("Keys are fictional and can't be redeemed") |
 | `BuyBox` | Lowest-price (cheapest in-stock) offer: "LOWEST PRICE" label, struck-through retail price and lime discount, large price, seller name and rating, **Buy now** (primary) and add to cart (icon), "+N offers from €x" that scrolls to the list. Out of stock: disabled, with a message |

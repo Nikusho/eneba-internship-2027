@@ -174,6 +174,7 @@ offers come last.
     "platform": { "name": "Steam", "slug": "steam" },
     "region": { "name": "Global", "code": "GLOBAL", "slug": "global" },
     "genres": [{ "name": "Action", "slug": "action" }],
+    "works_on": [{ "name": "Windows", "slug": "windows" }],
     "publisher": "Bandai Namco Entertainment",
     "developer": "FromSoftware",
     "release_date": "2022-02-25",
@@ -199,6 +200,8 @@ offers come last.
 ```
 
 The offer `id` is what the cart and checkout use. An unknown or delisted slug returns `404` / `not_found`.
+
+`works_on` lists the verified devices of this edition, PC systems first, or `[]` (`docs/COMPATIBILITY.md`).
 
 ## `GET /api/search/suggest?q=`
 
