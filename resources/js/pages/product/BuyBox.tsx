@@ -1,7 +1,9 @@
+import { Link } from 'react-router';
 import { BadgeCheck, Star } from 'lucide-react';
 import { AddToCartButton } from '@/components/cart/AddToCartButton';
 import type { ProductDetail } from '@/lib/catalog';
 import { formatPrice } from '@/lib/format';
+import { sellerUrl } from '@/lib/sellers';
 
 /**
  * The best (cheapest in-stock) offer, prominently (docs/DESIGN.md §4). The API already sorts
@@ -38,7 +40,9 @@ export function BuyBox({ product }: { product: ProductDetail }) {
                         <div className="mt-4 space-y-1 text-sm">
                             <p className="flex flex-wrap items-center gap-x-2">
                                 <span className="text-fg-secondary">Sold by</span>
-                                <span className="font-extrabold">{best.seller.name}</span>
+                                <Link to={sellerUrl(best.seller.slug)} className="font-extrabold hover:text-accent hover:underline">
+                                    {best.seller.name}
+                                </Link>
                                 {best.seller.is_verified && (
                                     <span className="inline-flex items-center gap-1 text-highlight">
                                         <BadgeCheck className="size-4" />

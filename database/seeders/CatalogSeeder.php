@@ -30,7 +30,7 @@ class CatalogSeeder extends Seeder
         $platforms = $this->upsertLookup('platforms', $data['platforms'], ['name'], $now);
         $regions = $this->upsertLookup('regions', $data['regions'], ['name', 'code'], $now);
         $genres = $this->upsertLookup('genres', $data['genres'], ['name'], $now);
-        $sellers = $this->upsertLookup('sellers', $data['sellers'], ['name', 'rating', 'reviews_count', 'is_verified'], $now);
+        $sellers = $this->upsertLookup('sellers', $data['sellers'], ['name', 'rating', 'reviews_count', 'is_verified', 'member_since', 'about'], $now);
 
         // Products
         $products = [];

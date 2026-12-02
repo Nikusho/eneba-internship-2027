@@ -27,6 +27,8 @@ class ProductIndexRequest extends FormRequest
             'in_stock' => ['nullable', 'boolean'],
             // Only the offered options, so the API and the store URL accept exactly the same values.
             'discount_min' => ['nullable', 'integer', Rule::in(ProductCatalog::DISCOUNT_OPTIONS)],
+            // A seller's own catalog (docs/SELLERS.md); unknown sellers are refused.
+            'seller' => ['nullable', 'string', 'max:100', Rule::exists('sellers', 'slug')],
             'sort' => ['nullable', Rule::in(ProductCatalog::SORTS)],
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:'.ProductCatalog::MAX_PER_PAGE],

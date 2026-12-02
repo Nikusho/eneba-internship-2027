@@ -52,11 +52,17 @@ return [
 
     // Fictional sellers.
     'sellers' => [
-        ['slug' => 'pixelvault', 'name' => 'PixelVault', 'rating' => 4.9, 'reviews_count' => 18240, 'is_verified' => true],
-        ['slug' => 'keyharbor', 'name' => 'KeyHarbor', 'rating' => 4.7, 'reviews_count' => 9310, 'is_verified' => true],
-        ['slug' => 'nordickeys', 'name' => 'NordicKeys', 'rating' => 4.8, 'reviews_count' => 5120, 'is_verified' => true],
-        ['slug' => 'lootlane', 'name' => 'LootLane', 'rating' => 4.4, 'reviews_count' => 2150, 'is_verified' => false],
-        ['slug' => 'budgetbytes', 'name' => 'BudgetBytes', 'rating' => 3.9, 'reviews_count' => 640, 'is_verified' => false],
+        // Review counts are kept in proportion to the demo's order history (docs/SELLERS.md).
+        ['slug' => 'pixelvault', 'name' => 'PixelVault', 'rating' => 4.9, 'reviews_count' => 48, 'is_verified' => true, 'member_since' => '2019-03-14',
+            'about' => 'Fast, reliable keys for PC and console. Every code is checked before it is listed.'],
+        ['slug' => 'keyharbor', 'name' => 'KeyHarbor', 'rating' => 4.7, 'reviews_count' => 36, 'is_verified' => true, 'member_since' => '2020-06-02',
+            'about' => 'A wide range of PC and console keys at fair prices, delivered instantly.'],
+        ['slug' => 'nordickeys', 'name' => 'NordicKeys', 'rating' => 4.8, 'reviews_count' => 29, 'is_verified' => true, 'member_since' => '2021-01-19',
+            'about' => 'Region-checked keys with clear activation details for every listing.'],
+        ['slug' => 'lootlane', 'name' => 'LootLane', 'rating' => 4.4, 'reviews_count' => 17, 'is_verified' => false, 'member_since' => '2022-09-08',
+            'about' => 'Indie favourites and big releases, with weekly price drops.'],
+        ['slug' => 'budgetbytes', 'name' => 'BudgetBytes', 'rating' => 3.9, 'reviews_count' => 12, 'is_verified' => false, 'member_since' => '2023-11-27',
+            'about' => 'Budget-friendly keys for players who like a bargain.'],
     ],
 
     // [title, platform, region, genres, publisher, developer, release date, retail EUR, profile, options]

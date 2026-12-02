@@ -8,6 +8,7 @@ import { HomePage } from '@/pages/home/HomePage';
 import { OrderPage, OrdersPage } from '@/pages/orders/OrderPages';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { ProductPage } from '@/pages/product/ProductPage';
+import { SellerPage } from '@/pages/sellers/SellerPage';
 import { StorePage } from '@/pages/store/StorePage';
 import { WishlistPage } from '@/pages/wishlist/WishlistPage';
 
@@ -18,6 +19,7 @@ export function App() {
                 <Route index element={<HomePage />} />
                 <Route path="store" element={<StorePage />} />
                 <Route path="product/:slug" element={<ProductPage />} />
+                <Route path="sellers/:slug" element={<SellerPage />} />
                 <Route path="login" element={<LoginPage />} />
                 <Route path="register" element={<RegisterPage />} />
                 <Route path="account" element={<AccountPage />} />

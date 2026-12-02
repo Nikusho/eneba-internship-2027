@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { type StoreParams, toSearchString } from './storeParams';
 
 /** Page links (real links: they work when shared or opened in a new tab). */
@@ -7,7 +7,8 @@ export function Pagination({ params, lastPage }: { params: StoreParams; lastPage
     if (lastPage <= 1) return null;
 
     const current = params.page;
-    const href = (page: number) => `/store?${toSearchString({ ...params, page })}`;
+    const { pathname } = useLocation(); // the store or a seller profile
+    const href = (page: number) => `${pathname}?${toSearchString({ ...params, page })}`;
     const pages = pageNumbers(current, lastPage);
     const box = 'flex size-11 items-center justify-center text-sm font-extrabold';
 

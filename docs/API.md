@@ -38,6 +38,7 @@ The store listing. All parameters are optional and can be combined.
 | `genre[]` | slug, repeatable | Products with **any** of the given genres |
 | `price_min`, `price_max` | integer cents ≥ 0 | Bound the lowest in-stock price, so they also exclude out-of-stock products. `price_max` must be ≥ `price_min`. |
 | `in_stock` | `1` / `0` | `1`: only products with at least one in-stock offer |
+| `seller` | seller slug | Only that seller's catalog, with **their** price, discount, stock and offer on each card (`docs/SELLERS.md`). Unknown seller → 422 |
 | `discount_min` | `1`, `10`, `25` or `50` | Only products whose **displayed** discount is at least that many percent (`1` = any discount). Implies in stock. Other values → 422; the store's URL accepts exactly the same values |
 | `sort` | see below | Default: `relevance` when `q` is given, otherwise `bestselling` |
 | `page` | integer ≥ 1 | Default 1 |

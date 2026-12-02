@@ -52,7 +52,7 @@ final class ProductCatalog
      * The store listing with all filters, search and sorting applied.
      *
      * @param  array{q?: ?string, platform?: list<string>, region?: list<string>, genre?: list<string>,
-     *               price_min?: ?int, price_max?: ?int, in_stock?: ?bool, discount_min?: ?int, sort?: ?string}  $filters
+     *               price_min?: ?int, price_max?: ?int, in_stock?: ?bool, discount_min?: ?int, seller?: ?string, sort?: ?string}  $filters
      */
     public static function listing(array $filters): Builder
     {
@@ -90,7 +90,8 @@ final class ProductCatalog
      */
     public static function filtered(array $filters, array $except = []): Builder
     {
-        $query = self::base();
+        // A seller scope isn't a filter group: it changes the catalog itself (see base()).
+        $query = self::base($filters['seller'] ?? null);
         $skip = fn (string $group) => in_array($group, $except, true);
         $term = Product::normalizeForSearch((string) ($filters['q'] ?? ''));
 
@@ -216,15 +217,31 @@ final class ProductCatalog
     }
 
     /** Active products joined with their in-stock price summary and sales. */
-    public static function base(): Builder
+    /**
+     * With `$seller` (a seller slug), the catalog of that seller only (docs/SELLERS.md): products
+     * with an active offer from them, and the price, discount, stock and `cheapest_offer_id` of
+     * THEIR offer, never another seller's. Everything built on base() (listing, filter counts)
+     * is then scoped too.
+     */
+    public static function base(?string $seller = null): Builder
     {
-        return Product::query()
+        $query = Product::query()
             ->where('products.is_active', true)
-            ->leftJoinSub(self::offerSummary(), 'summary', 'summary.product_id', '=', 'products.id')
+            ->leftJoinSub(self::offerSummary($seller), 'summary', 'summary.product_id', '=', 'products.id')
             ->leftJoinSub(self::sales(), 'sales', 'sales.product_id', '=', 'products.id')
             ->select('products.*', 'summary.lowest_price_cents', 'summary.cheapest_offer_id')
             ->selectRaw('coalesce(summary.offers_in_stock, 0) as offers_in_stock')
             ->selectRaw('coalesce(sales.units_sold, 0) as units_sold');
+
+        if ($seller !== null) {
+            $query->whereExists(fn ($q) => $q->selectRaw('1')->from('offers')
+                ->join('sellers', 'sellers.id', '=', 'offers.seller_id')
+                ->whereColumn('offers.product_id', 'products.id')
+                ->where('offers.is_active', true)
+                ->where('sellers.slug', $seller));
+        }
+
+        return $query;
     }
 
     /**
@@ -260,7 +277,7 @@ final class ProductCatalog
     }
 
     /** Per product: cheapest active in-stock offer (price and id) and number of such offers. */
-    private static function offerSummary(): QueryBuilder
+    private static function offerSummary(?string $seller = null): QueryBuilder
     {
         $stock = DB::table('product_keys')
             ->select('offer_id')->selectRaw('count(*) as stock')
@@ -270,6 +287,7 @@ final class ProductCatalog
         return DB::table('offers')
             ->joinSub($stock, 'stock', 'stock.offer_id', '=', 'offers.id') // inner join: only offers with stock
             ->where('offers.is_active', true)
+            ->when($seller !== null, fn ($q) => $q->join('sellers', 'sellers.id', '=', 'offers.seller_id')->where('sellers.slug', $seller))
             ->groupBy('offers.product_id')
             ->select('offers.product_id')
             ->selectRaw('min(offers.price_cents) as lowest_price_cents')

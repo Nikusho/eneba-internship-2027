@@ -263,7 +263,7 @@ UI doesn't pretend they exist.
 | Banner artwork | Original AI-generated artwork (`docs/HOMEPAGE.md` § Banners), with text as real HTML over or below it; our gradients as the fallback |
 | Platform icons on the homepage | Generic Lucide icons per platform (`MonitorPlay`, `Gamepad2`, `Joystick`, `Gamepad`, `Trophy`, `Swords`), never platform logos |
 | Platform logos (Steam, PSN, Xbox…) | Text labels and generic Lucide icons (e.g. `Gamepad2`, `Monitor`) |
-| Seller logos | Initial-letter avatars |
+| Seller logos | Initial-letter avatars (`SellerAvatar`, colour from the slug), on offer rows and seller profiles (`docs/SELLERS.md`) |
 | Trustpilot, PayPal, payment, press badges | Left out |
 | Promotional banners | Our own text-and-gradient banners (homepage milestone) |
 | Icons | Lucide (ISC licence) |

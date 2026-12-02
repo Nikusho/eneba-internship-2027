@@ -49,7 +49,7 @@ products         id · slug (unique)
 
 **Marketplace & inventory**
 ```
-sellers          id · name (unique) · slug (unique) · rating 0–5 (DB) · reviews_count ≥ 0 (DB) · is_verified
+sellers          id · name (unique) · slug (unique) · rating 0–5 (DB) · reviews_count ≥ 0 (DB) · is_verified · member_since · about (docs/SELLERS.md)
 
 offers           id · product_id → products (restrict) · seller_id → sellers (restrict)
                  price_cents > 0 (DB) · currency char(3) 'EUR' · is_active
@@ -219,6 +219,7 @@ Everything is under `/api` and uses JSON. All errors share one format: `{ "messa
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/products` | Store listing. Query: `q`, `platform[]`, `region[]`, `genre[]`, `price_min`, `price_max`, `in_stock`, `sort` (`relevance`, `price_asc`, `price_desc`, `newest`, `bestselling`), `page`, `per_page`. Each item includes its lowest price, offer count and whether it's in stock. |
+| GET | `/sellers/{slug}` | Seller profile with calculated statistics (completed sales from paid orders, active offers, in stock); `docs/SELLERS.md` |
 | GET | `/products/filters` | Filter options with **faceted counts**: same parameters as `/products`; each group counts with the other groups' filters (`docs/API.md` § Filter counts) |
 | GET | `/products/{slug}` | Product details plus active offers (seller, rating, price, stock), cheapest first. Unknown slug → 404. |
 | GET | `/search/suggest?q=` | Up to 8 suggestions for the search bar (title, slug, cover, lowest price). Rate-limited. |

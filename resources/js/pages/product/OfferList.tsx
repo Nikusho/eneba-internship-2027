@@ -1,7 +1,10 @@
+import { Link } from 'react-router';
 import { BadgeCheck, Star } from 'lucide-react';
 import { AddToCartButton } from '@/components/cart/AddToCartButton';
 import type { Offer, ProductDetail } from '@/lib/catalog';
 import { formatCount, formatPrice } from '@/lib/format';
+import { SellerAvatar } from '@/components/ui/SellerAvatar';
+import { sellerUrl } from '@/lib/sellers';
 
 /**
  * Seller comparison: every active offer, in stock first and cheapest first (API order),
@@ -27,13 +30,13 @@ export function OfferList({ product }: { product: ProductDetail }) {
 function OfferRow({ offer, retailCents, best, productTitle }: { offer: Offer; retailCents: number; best: boolean; productTitle: string }) {
     return (
         <li className={`grid grid-cols-[40px_1fr_auto] items-center md:grid-cols-[40px_1fr_auto_auto] gap-x-4 gap-y-1 bg-surface-row p-4 md:px-5 ${best ? 'outline outline-1 -outline-offset-1 outline-highlight' : ''}`}>
-            <span aria-hidden="true" className="flex size-10 items-center justify-center bg-surface-raised text-base font-extrabold">
-                {offer.seller.name[0]}
-            </span>
+            <SellerAvatar name={offer.seller.name} slug={offer.seller.slug} />
 
             <div className="min-w-0">
                 <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="text-sm font-extrabold md:text-base">{offer.seller.name}</span>
+                    <Link to={sellerUrl(offer.seller.slug)} className="text-sm font-extrabold hover:text-accent hover:underline md:text-base">
+                        {offer.seller.name}
+                    </Link>
                     {best && <span className="rounded-full border border-highlight px-2 text-2xs leading-4 font-extrabold text-highlight uppercase">Best price</span>}
                 </p>
                 <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-fg-secondary">

@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name', 'slug', 'rating', 'reviews_count', 'is_verified'])]
+#[Fillable(['name', 'slug', 'rating', 'reviews_count', 'is_verified', 'member_since', 'about'])]
 class Seller extends Model
 {
     protected function casts(): array
@@ -15,6 +15,7 @@ class Seller extends Model
             'rating' => 'decimal:2',
             'reviews_count' => 'integer',
             'is_verified' => 'boolean',
+            'member_since' => 'date',
         ];
     }
 

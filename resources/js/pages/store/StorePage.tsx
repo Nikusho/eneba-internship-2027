@@ -14,14 +14,35 @@ import { PER_PAGE, type StoreParams, countFilters, toApiQuery, toFacetQuery, use
 
 /** /store: listing, search results, filters, sorting and pagination, all from the URL. */
 export function StorePage() {
-    const [params, update] = useStoreParams();
-    const filters = useCatalogFilters(toFacetQuery(params)); // counts follow the active filters
-    const products = useProducts(toApiQuery(params));
-    const countsLoading = filters.isPlaceholderData;
-    const [drawerOpen, setDrawerOpen] = useState(false);
-
+    const [params] = useStoreParams();
+    const filters = useCatalogFilters(toFacetQuery(params));
     const title = pageTitle(params, filters.data);
     useDocumentTitle(title);
+
+    return (
+        <Container className="pt-6 pb-4 lg:pt-8">
+            <h1 className="text-[24px] leading-[30px] font-bold lg:text-display">{title}</h1>
+            <Catalog />
+        </Container>
+    );
+}
+
+/** Joins query strings, skipping empty ones. */
+function joinQuery(...parts: string[]): string {
+    return parts.filter(Boolean).join('&');
+}
+
+/**
+ * Filters, sort, results and pagination, driven by the URL. `seller` scopes everything (products,
+ * prices, stock, filter counts) to that seller's own offers (docs/SELLERS.md).
+ */
+export function Catalog({ seller }: { seller?: string }) {
+    const [params, update] = useStoreParams();
+    const scope = seller ? `seller=${encodeURIComponent(seller)}` : '';
+    const filters = useCatalogFilters(joinQuery(toFacetQuery(params), scope)); // counts follow the active filters
+    const products = useProducts(joinQuery(toApiQuery(params), scope));
+    const countsLoading = filters.isPlaceholderData;
+    const [drawerOpen, setDrawerOpen] = useState(false);
 
     // New page of results: start at the top.
     useEffect(() => {
@@ -33,9 +54,7 @@ export function StorePage() {
     const filterCount = countFilters(params);
 
     return (
-        <Container className="pt-6 pb-4 lg:pt-8">
-            <h1 className="text-[24px] leading-[30px] font-bold lg:text-display">{title}</h1>
-
+        <>
             <div className="mt-5 grid gap-5 lg:mt-8 lg:grid-cols-[220px_1fr]">
                 {/* Sidebar (lg and up) */}
                 <aside aria-label="Filters" className="hidden lg:block">
@@ -69,7 +88,7 @@ export function StorePage() {
 
                     <ActiveFilters params={params} filters={filters.data} update={update} />
 
-                    <Results params={params} products={products} refreshing={refreshing} update={update} />
+                    <Results params={params} products={products} refreshing={refreshing} update={update} sellerPrice={Boolean(seller)} />
                 </section>
             </div>
 
@@ -89,7 +108,7 @@ export function StorePage() {
                 </div>
                 {filters.data ? <FilterPanel filters={filters.data} loading={countsLoading} params={params} update={update} /> : <FilterPanelSkeleton failed={filters.isError} />}
             </Drawer>
-        </Container>
+        </>
     );
 }
 
@@ -98,11 +117,13 @@ function Results({
     products,
     refreshing,
     update,
+    sellerPrice,
 }: {
     params: StoreParams;
     products: ReturnType<typeof useProducts>;
     refreshing: boolean;
     update: (patch: Partial<StoreParams>) => void;
+    sellerPrice: boolean;
 }) {
     const grid = 'mt-4 grid grid-cols-1 gap-3 md:grid-cols-3 md:gap-5 lg:grid-cols-4';
 
@@ -153,7 +174,7 @@ function Results({
             <ul className={`${grid} transition-opacity ${refreshing ? 'opacity-60' : ''}`} aria-busy={refreshing}>
                 {data.map((product) => (
                     <li key={product.slug}>
-                        <ProductCard product={product} />
+                        <ProductCard product={product} sellerPrice={sellerPrice} />
                     </li>
                 ))}
             </ul>

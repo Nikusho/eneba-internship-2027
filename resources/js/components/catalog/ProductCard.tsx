@@ -28,7 +28,8 @@ import { formatPrice } from '@/lib/format';
 // hidden buttons start exactly at the card's bottom edge and the revealed panel is evenly spaced).
 const ACTIONS_HEIGHT = { inStock: '93px', outOfStock: '50px' };
 
-export function ProductCard({ product }: { product: ProductListItem }) {
+/** `sellerPrice`: the card shows one seller's own offer (seller profile), so the price isn't "From". */
+export function ProductCard({ product, sellerPrice = false }: { product: ProductListItem; sellerPrice?: boolean }) {
     const url = productUrl(product.slug);
     const offerId = product.in_stock ? product.cheapest_offer_id : null;
     const actionsHeight = { '--actions': offerId ? ACTIONS_HEIGHT.inStock : ACTIONS_HEIGHT.outOfStock } as CSSProperties;
@@ -78,7 +79,7 @@ export function ProductCard({ product }: { product: ProductListItem }) {
                                     </>
                                 )}
                             </p>
-                            <p className="text-xs font-extrabold text-fg-muted">From</p>
+                            <p className="text-xs font-extrabold text-fg-muted">{sellerPrice ? 'Price' : 'From'}</p>
                             <p className="text-price font-extrabold">{formatPrice(product.lowest_price_cents)}</p>
                         </>
                     ) : (
