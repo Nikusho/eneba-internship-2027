@@ -15,11 +15,13 @@ export function AddToCartButton({
     size = 'md',
     iconOnly = false,
     alwaysLabel = false,
+    textOnly = false,
     buyNow = false,
     className = '',
 }: {
     offerId: number;
     label: string; // accessible name, e.g. "Add Elden Ring from PixelVault to cart"
+    textOnly?: boolean; // no icon, just "Add to cart" / "Added" (product card actions)
     alwaysLabel?: boolean; // use `label` even when text is shown (it must contain the visible text, e.g. "Add to cart: Elden Ring")
     variant?: 'primary' | 'outline';
     size?: 'md' | 'lg';
@@ -45,7 +47,7 @@ export function AddToCartButton({
     return (
         <>
             <button type="button" onClick={add} aria-label={iconOnly || alwaysLabel ? label : undefined} className={buttonClass(variant, size, className)}>
-                {added ? <Check className="size-5" strokeWidth={3} /> : iconOnly || !buyNow ? <ShoppingCart className="size-5" /> : null}
+                {textOnly ? null : added ? <Check className="size-5" strokeWidth={3} /> : iconOnly || !buyNow ? <ShoppingCart className="size-5" /> : null}
                 {!iconOnly && (added ? 'Added' : buyNow ? 'Buy now' : 'Add to cart')}
             </button>
             <span className="sr-only" role="status" aria-live="polite">

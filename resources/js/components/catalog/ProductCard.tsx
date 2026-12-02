@@ -89,7 +89,7 @@ export function ProductCard({ product }: { product: ProductListItem }) {
                 {/* md+: quick actions */}
                 <div className="pointer-events-auto hidden flex-col gap-2 pt-[15px] md:flex">
                     {offerId && (
-                        <AddToCartButton offerId={offerId} variant="primary" alwaysLabel label={`Add to cart: ${product.title}`} className="w-full" />
+                        <AddToCartButton offerId={offerId} variant="primary" textOnly alwaysLabel label={`Add to cart: ${product.title}`} className="w-full" />
                     )}
                     <ButtonLink to={url} variant="outline" aria-label={`View offers: ${product.title}`} className="w-full">
                         View offers
