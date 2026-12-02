@@ -26,7 +26,7 @@ class HomeTest extends TestCase
         $this->assertSame('/api/home/deals?limit=10', $blocks[2]['endpoint']);
 
         // "See all" targets come from the database too, so the frontend holds no link targets.
-        $this->assertSame([null, '/store?sort=bestselling', '/store?sort=price_asc'], array_column($blocks, 'see_all_url'));
+        $this->assertSame([null, '/store?sort=bestselling', '/store?discount_min=1'], array_column($blocks, 'see_all_url'));
 
         // Every endpoint the layout hands out actually works.
         foreach ($blocks as $block) {

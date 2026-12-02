@@ -38,6 +38,7 @@ The store listing. All parameters are optional and can be combined.
 | `genre[]` | slug, repeatable | Products with **any** of the given genres |
 | `price_min`, `price_max` | integer cents ≥ 0 | Bound the lowest in-stock price, so they also exclude out-of-stock products. `price_max` must be ≥ `price_min`. |
 | `in_stock` | `1` / `0` | `1`: only products with at least one in-stock offer |
+| `discount_min` | `1`, `10`, `25` or `50` | Only products whose **displayed** discount is at least that many percent (`1` = any discount). Implies in stock. Other values → 422; the store's URL accepts exactly the same values |
 | `sort` | see below | Default: `relevance` when `q` is given, otherwise `bestselling` |
 | `page` | integer ≥ 1 | Default 1 |
 | `per_page` | 1–48 | Default 24 |
@@ -98,11 +99,30 @@ Everything the filter panel needs, so the frontend hardcodes no options:
   "regions": [{ "name": "Global", "slug": "global", "product_count": 20, "code": "GLOBAL" }],
   "genres": [{ "name": "RPG", "slug": "rpg", "product_count": 14 }],
   "price": { "currency": "EUR", "min_cents": 1219, "max_cents": 6629 },
+  "discounts": [{ "min_percent": 1, "product_count": 34 }, { "min_percent": 10, "product_count": 33 }, …],
   "sorts": ["relevance", "bestselling", "price_asc", "price_desc", "newest"]
 }
 ```
 
-`product_count` counts active products. `price` is the range of lowest in-stock prices.
+`product_count` counts active products across the whole catalog, for every section (platforms, regions, genres
+and discounts), independent of other selections. `price` is the range of lowest in-stock prices.
+
+## Discount
+
+`discount_percent` (cards, product page offers) and the `discount_min` filter use one formula:
+
+```
+discount = ((retail − price) × 200 + retail) ÷ (2 × retail)     integer division: whole percent, halves round up
+         = 0 when there is no in-stock price (unavailable) or the price isn't below retail
+```
+
+- **Where it's implemented:**
+  - `ProductCatalog::discountPercent()` in PHP, for the badges;
+  - `ProductCatalog::DISCOUNT_SQL`, the same formula in SQL, for filtering and counts.
+- **Why integers:** with whole numbers only, an exact half (9.5%) can't round one way on the card and another in the
+  filter. A 9.5% discount shows −10% and matches "10% or more"; 9.4% shows −9% and doesn't.
+- **Test:** `tests/Feature/Api/DiscountFilterTest.php` checks that every product's badge and the filter agree, plus
+  the edge cases.
 
 ## `GET /api/products/{slug}`
 

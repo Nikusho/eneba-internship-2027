@@ -1,12 +1,12 @@
 import { Check, ChevronDown, ChevronUp } from 'lucide-react';
 import { type FormEvent, type ReactNode, useEffect, useId, useState } from 'react';
 import type { CatalogFilters, FilterOption } from '@/lib/catalog';
-import type { StoreParams } from './storeParams';
+import { DISCOUNT_OPTIONS, type StoreParams, discountLabel } from './storeParams';
 
 const VISIBLE_OPTIONS = 5; // then "N more", as in the reference
 
 /**
- * Store filters (docs/DESIGN.md §4): availability, price range, platform, region, genre.
+ * Store filters (docs/DESIGN.md §4): availability, discount, price range, platform, region, genre.
  * Every change is written to the URL immediately through `update`.
  * Counts are the number of active products per option (catalog-wide).
  */
@@ -18,6 +18,9 @@ export function FilterPanel({ filters, params, update }: { filters: CatalogFilte
         <div className="divide-y divide-surface-page bg-surface-raised lg:divide-surface-page">
             <Section title="Availability">
                 <CheckboxRow label="In stock only" checked={params.in_stock} onChange={() => update({ in_stock: !params.in_stock })} />
+            </Section>
+            <Section title="Discount">
+                <DiscountOptions filters={filters} selected={params.discount_min} onSelect={(discount_min) => update({ discount_min })} />
             </Section>
             <Section title="Price range (EUR)">
                 <PriceRange params={params} update={update} />
@@ -90,6 +93,43 @@ function CheckboxRow({ label, count, checked, onChange }: { label: string; count
             {/* white 70% (fg-secondary) is the muted text that passes AA on surface-raised */}
             {count !== undefined && <span className="text-fg-secondary">{count}</span>}
         </label>
+    );
+}
+
+/**
+ * Single choice, as native radio buttons (arrow keys move between them). "All products" clears the
+ * filter. Counts are catalog-wide, like the other sections; "All products" is every active product.
+ */
+function DiscountOptions({ filters, selected, onSelect }: { filters: CatalogFilters; selected: number | null; onSelect: (min: number | null) => void }) {
+    const name = useId();
+    const counts = new Map(filters.discounts.map((d) => [d.min_percent, d.product_count]));
+    const total = filters.platforms.reduce((sum, p) => sum + p.product_count, 0);
+    const options: { value: number | null; label: string; count: number | undefined }[] = [
+        { value: null, label: 'All products', count: total },
+        ...DISCOUNT_OPTIONS.map((min) => ({ value: min, label: discountLabel(min), count: counts.get(min) })),
+    ];
+
+    return (
+        <ul className="space-y-0.5">
+            {options.map((option) => (
+                <li key={option.label}>
+                    <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold lg:min-h-9">
+                        <span className="relative flex shrink-0">
+                            <input
+                                type="radio"
+                                name={name}
+                                checked={selected === option.value}
+                                onChange={() => onSelect(option.value)}
+                                className="peer size-5 cursor-pointer appearance-none rounded-full border-2 border-fg checked:border-accent"
+                            />
+                            <span className="pointer-events-none absolute inset-0 m-auto hidden size-2.5 rounded-full bg-accent peer-checked:block" />
+                        </span>
+                        <span className="flex-1">{option.label}</span>
+                        {option.count !== undefined && <span className="text-fg-secondary">{option.count}</span>}
+                    </label>
+                </li>
+            ))}
+        </ul>
     );
 }
 

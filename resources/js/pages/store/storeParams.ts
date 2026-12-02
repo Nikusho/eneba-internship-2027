@@ -15,11 +15,19 @@ export type StoreParams = {
     price_min: number | null; // cents
     price_max: number | null; // cents
     in_stock: boolean;
+    discount_min: number | null; // at least N% off; one of DISCOUNT_OPTIONS
     sort: string | null; // null = API default (relevance with q, bestselling without)
     page: number;
 };
 
 export const PER_PAGE = 24; // divisible by the 3- and 4-column grids
+
+/** The discount filter's options, exactly the values the API accepts (ProductCatalog::DISCOUNT_OPTIONS). */
+export const DISCOUNT_OPTIONS = [1, 10, 25, 50] as const;
+
+export function discountLabel(min: number): string {
+    return min === 1 ? 'Any discount' : `${min}% or more`;
+}
 
 const SLUG = /^[a-z0-9-]{1,100}$/;
 
@@ -35,6 +43,7 @@ export function parseStoreParams(search: URLSearchParams): StoreParams {
     let priceMax = cents(search.get('price_max'));
     if (priceMin !== null && priceMax !== null && priceMax < priceMin) [priceMin, priceMax] = [priceMax, priceMin];
     const page = Number(search.get('page'));
+    const discount = Number(search.get('discount_min'));
 
     return {
         q: (search.get('q') ?? '').trim().slice(0, 100),
@@ -44,6 +53,7 @@ export function parseStoreParams(search: URLSearchParams): StoreParams {
         price_min: priceMin,
         price_max: priceMax,
         in_stock: search.get('in_stock') === '1',
+        discount_min: (DISCOUNT_OPTIONS as readonly number[]).includes(discount) ? discount : null,
         sort: sort && sort in SORT_LABELS ? sort : null,
         page: Number.isInteger(page) && page > 1 ? page : 1,
     };
@@ -57,6 +67,7 @@ export function toSearchString(params: StoreParams): string {
     if (params.price_min !== null) search.set('price_min', String(params.price_min));
     if (params.price_max !== null) search.set('price_max', String(params.price_max));
     if (params.in_stock) search.set('in_stock', '1');
+    if (params.discount_min !== null) search.set('discount_min', String(params.discount_min));
     if (params.sort) search.set('sort', params.sort);
     if (params.page > 1) search.set('page', String(params.page));
     return search.toString();
@@ -70,7 +81,7 @@ export function toApiQuery(params: StoreParams): string {
 
 /** Number of active filters (search text and sorting don't count). */
 export function countFilters(params: StoreParams): number {
-    return params.platform.length + params.region.length + params.genre.length + (params.price_min !== null || params.price_max !== null ? 1 : 0) + (params.in_stock ? 1 : 0);
+    return params.platform.length + params.region.length + params.genre.length + (params.price_min !== null || params.price_max !== null ? 1 : 0) + (params.in_stock ? 1 : 0) + (params.discount_min !== null ? 1 : 0);
 }
 
 /**

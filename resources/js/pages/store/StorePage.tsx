@@ -135,7 +135,7 @@ function Results({
                     title={params.q ? `No results for “${params.q}”` : 'No games match these filters'}
                     action={
                         filtered ? (
-                            <Button variant="outline" onClick={() => update({ platform: [], region: [], genre: [], price_min: null, price_max: null, in_stock: false })}>
+                            <Button variant="outline" onClick={() => update({ platform: [], region: [], genre: [], price_min: null, price_max: null, in_stock: false, discount_min: null })}>
                                 Clear filters
                             </Button>
                         ) : undefined
@@ -207,6 +207,7 @@ function ActiveFilters({ params, filters, update }: { params: StoreParams; filte
         chips.push({ label, remove: () => update({ price_min: null, price_max: null }) });
     }
     if (params.in_stock) chips.push({ label: 'In stock only', remove: () => update({ in_stock: false }) });
+    if (params.discount_min !== null) chips.push({ label: params.discount_min === 1 ? 'Any discount' : `${params.discount_min}% or more off`, remove: () => update({ discount_min: null }) });
 
     if (chips.length === 0) return null;
 
@@ -229,7 +230,7 @@ function ActiveFilters({ params, filters, update }: { params: StoreParams; filte
                 <li>
                     <button
                         type="button"
-                        onClick={() => update({ q: '', platform: [], region: [], genre: [], price_min: null, price_max: null, in_stock: false, sort: null })}
+                        onClick={() => update({ q: '', platform: [], region: [], genre: [], price_min: null, price_max: null, in_stock: false, discount_min: null, sort: null })}
                         className="flex min-h-9 items-center px-2 text-sm font-extrabold text-accent hover:underline"
                     >
                         Clear all

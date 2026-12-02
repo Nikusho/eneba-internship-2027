@@ -36,6 +36,7 @@ class ProductFilterController extends Controller
                 'min_cents' => $price->min_cents === null ? null : (int) $price->min_cents,
                 'max_cents' => $price->max_cents === null ? null : (int) $price->max_cents,
             ],
+            'discounts' => ProductCatalog::discountCounts(), // [{ min_percent, product_count }] in option order
             'sorts' => ProductCatalog::SORTS,
         ]);
     }

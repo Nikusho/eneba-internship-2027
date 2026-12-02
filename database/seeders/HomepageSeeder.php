@@ -19,7 +19,7 @@ class HomepageSeeder extends Seeder
         $blocks = [
             ['type' => HomeBlock::TYPE_BANNER, 'title' => 'Featured', 'position' => 1, 'settings' => null],
             ['type' => HomeBlock::TYPE_BEST_SELLERS, 'title' => 'Best sellers', 'position' => 2, 'settings' => ['limit' => 10, 'days' => 30, 'see_all_url' => '/store?sort=bestselling']],
-            ['type' => HomeBlock::TYPE_DEALS, 'title' => 'Top deals', 'position' => 3, 'settings' => ['limit' => 10, 'see_all_url' => '/store?sort=price_asc']],
+            ['type' => HomeBlock::TYPE_DEALS, 'title' => 'Top deals', 'position' => 3, 'settings' => ['limit' => 10, 'see_all_url' => '/store?discount_min=1']],
         ];
         foreach ($blocks as $block) {
             HomeBlock::updateOrCreate(['type' => $block['type']], $block + ['is_active' => true]);
@@ -27,9 +27,9 @@ class HomepageSeeder extends Seeder
 
         $artwork = BannerManifest::load();
         $banners = [
-            // Hero carousel. Winter sale: switch the link to the discount filter once it exists (docs/PROGRESS.md).
+            // Hero carousel. Winter sale and Top deals both open the discount filter (any discount).
             ['slug' => 'winter-deals', 'placement' => 'hero', 'position' => 1, 'eyebrow' => 'Winter sale', 'title' => 'Winter deals are here',
-                'subtitle' => 'Save up to 60% on hand-picked games.', 'cta_label' => 'Browse deals', 'cta_url' => '/store?sort=price_asc&in_stock=1'],
+                'subtitle' => 'Save up to 60% on hand-picked games.', 'cta_label' => 'Browse deals', 'cta_url' => '/store?discount_min=1'],
             ['slug' => 'new-releases', 'placement' => 'hero', 'position' => 2, 'eyebrow' => 'New releases', 'title' => 'The newest releases',
                 'subtitle' => 'Recently released games, newest first.', 'cta_label' => 'See what’s new', 'cta_url' => '/store?sort=newest'],
             ['slug' => 'best-sellers', 'placement' => 'hero', 'position' => 3, 'eyebrow' => 'Trending', 'title' => 'Best sellers',

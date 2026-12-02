@@ -88,8 +88,8 @@ moves every order two years into the past.
   `side` banners; if there are none, the hero takes the full width.
 - **Copy accuracy:** the headlines and links were checked against the catalog. `BannersTest` fails if the "up to 60%"
   claim stops being true or a genre banner would lead to an empty store.
-- **To do:** link the Winter Sale to the discount filter once it exists. It uses `/store?sort=price_asc&in_stock=1`
-  for now.
+- **Discount links:** the Winter Sale button and the Top deals "See all" both open `/store?discount_min=1` (every
+  discounted game; `docs/API.md` § Discount).
 
 **Hero carousel** (`resources/js/pages/home/Banners.tsx`):
 

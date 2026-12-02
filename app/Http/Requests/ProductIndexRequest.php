@@ -25,6 +25,8 @@ class ProductIndexRequest extends FormRequest
             'price_min' => ['nullable', 'integer', 'min:0'],
             'price_max' => ['nullable', 'integer', 'min:0'],
             'in_stock' => ['nullable', 'boolean'],
+            // Only the offered options, so the API and the store URL accept exactly the same values.
+            'discount_min' => ['nullable', 'integer', Rule::in(ProductCatalog::DISCOUNT_OPTIONS)],
             'sort' => ['nullable', Rule::in(ProductCatalog::SORTS)],
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:'.ProductCatalog::MAX_PER_PAGE],

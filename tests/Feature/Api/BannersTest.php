@@ -33,7 +33,7 @@ class BannersTest extends TestCase
         $this->assertSame(['winter-deals', 'new-releases', 'best-sellers', 'rpg-adventures'], array_column($hero, 'slug'));
         $this->assertSame(['indie-gems', 'racing-games'], array_column($side, 'slug'));
         $this->assertSame(
-            ['Winter sale', 'Winter deals are here', 'Save up to 60% on hand-picked games.', 'Browse deals', '/store?sort=price_asc&in_stock=1'],
+            ['Winter sale', 'Winter deals are here', 'Save up to 60% on hand-picked games.', 'Browse deals', '/store?discount_min=1'],
             [$hero[0]['eyebrow'], $hero[0]['title'], $hero[0]['subtitle'], $hero[0]['cta_label'], $hero[0]['cta_url']],
         );
         $this->assertSame(['id', 'slug', 'placement', 'eyebrow', 'title', 'subtitle', 'cta_label', 'cta_url', 'image'], array_keys($hero[0]));

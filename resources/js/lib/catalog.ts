@@ -51,6 +51,7 @@ export type CatalogFilters = {
     regions: (FilterOption & { code: string })[];
     genres: FilterOption[];
     price: { currency: string; min_cents: number | null; max_cents: number | null };
+    discounts: { min_percent: number; product_count: number }[]; // "at least N% off", catalog-wide counts
     sorts: string[];
 };
 
