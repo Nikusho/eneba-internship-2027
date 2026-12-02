@@ -1,5 +1,5 @@
 import { Menu, Search, X } from 'lucide-react';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { CartButton } from '@/components/cart/CartButton';
 import { SearchBox } from '@/components/search/SearchBox';
@@ -60,8 +60,11 @@ export function Header() {
             {/* lg and up */}
             <div className="hidden lg:block">
                 <Container className="flex h-[97px] items-center gap-5">
-                    <Logo />
-                    <div className="ml-5 w-full max-w-[550px]">
+                    {/* The logo never shrinks; the search takes the space left (up to 550px). */}
+                    <div className="shrink-0">
+                        <Logo />
+                    </div>
+                    <div className="ml-5 min-w-0 max-w-[550px] flex-1">
                         <SearchBox />
                     </div>
                     <div className="ml-auto flex shrink-0 items-center gap-5">
@@ -83,15 +86,36 @@ export function Header() {
     );
 }
 
+/**
+ * Navigation row links. Links that don't fit wrap onto a second, clipped line and are made
+ * `invisible` (visibility: hidden), so they are never cut mid-word and never become invisible
+ * keyboard focus targets. All of them are also in the Categories menu.
+ */
 function DesktopLinks() {
     const filters = useCatalogFilters();
     const links = [...BROWSE_LINKS.slice(1, 3), ...(filters.data?.platforms ?? []).map((p) => ({ label: p.name, to: storeUrl({ platform: p.slug }) }))];
+    const list = useRef<HTMLUListElement>(null);
+    const [fitting, setFitting] = useState(links.length);
+
+    useLayoutEffect(() => {
+        const el = list.current;
+        if (!el) return;
+        const measure = () => {
+            const items = [...el.querySelectorAll<HTMLLIElement>(':scope > li[data-link]')];
+            const firstTop = items[0]?.offsetTop ?? 0;
+            setFitting(items.filter((li) => li.offsetTop === firstTop).length);
+        };
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, [links.length]);
 
     return (
-        <ul className="flex min-w-0 items-center gap-5 overflow-hidden">
+        <ul ref={list} className="flex h-[50px] min-w-0 flex-1 flex-wrap items-center gap-x-5 overflow-hidden">
             {!filters.data && <LinkSkeletons count={6} failed={filters.isError} className="order-last h-[50px] shrink-0 [&>span]:!w-24" />}
-            {links.map((link) => (
-                <li key={link.label} className="shrink-0">
+            {links.map((link, i) => (
+                <li key={link.label} data-link className={`flex h-[50px] shrink-0 items-center ${i >= fitting ? 'invisible' : ''}`}>
                     <Link to={link.to} className="whitespace-nowrap hover:text-accent">
                         {link.label}
                     </Link>
