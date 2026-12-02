@@ -9,6 +9,7 @@ import { OrderPage, OrdersPage } from '@/pages/orders/OrderPages';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { ProductPage } from '@/pages/product/ProductPage';
 import { StorePage } from '@/pages/store/StorePage';
+import { WishlistPage } from '@/pages/wishlist/WishlistPage';
 
 export function App() {
     return (
@@ -21,6 +22,7 @@ export function App() {
                 <Route path="register" element={<RegisterPage />} />
                 <Route path="account" element={<AccountPage />} />
                 <Route path="cart" element={<CartPage />} />
+                <Route path="wishlist" element={<WishlistPage />} />
                 <Route path="checkout" element={<CheckoutPage />} />
                 <Route path="orders" element={<OrdersPage />} />
                 <Route path="orders/:reference" element={<OrderPage />} />

@@ -86,6 +86,12 @@ banners          id · title · subtitle · cta_label · cta_url · image_url ·
                  position · is_active · starts_at · ends_at (ends_at > starts_at, DB)
 ```
 
+**Wishlist** (`docs/WISHLIST.md`)
+```
+wishlist_items   id · user_id (FK, cascade) · product_id (FK, cascade, indexed) · timestamps
+                 UNIQUE (user_id, product_id)          one entry per game; repeated saves are a no-op
+```
+
 Laravel's base tables (`users`, `sessions`, `cache`, `jobs`, …) come from the framework's migrations. Sessions use the
 `sessions` table in production, and files locally.
 
@@ -97,6 +103,7 @@ product  *─* genre                        (product_genre)
 product  1─* offer *─1 seller
 offer    1─* product_key
 user     1─* order 1─* order_item *─1 offer
+user     *─* product                       (wishlist_items)
 order_item 1─* product_key                (the keys delivered for that line; same offer, enforced by the DB)
 home_blocks: layout only; each block type reads its own source (banners table, orders, offers)
 ```
@@ -213,6 +220,14 @@ Everything is under `/api` and uses JSON. All errors share one format: `{ "messa
 | GET | `/search/suggest?q=` | Up to 8 suggestions for the search bar (title, slug, cover, lowest price). Rate-limited. |
 
 The search results page reuses `/products?q=…&sort=relevance`.
+
+### Wishlist (signed in; `docs/WISHLIST.md`)
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/wishlist` | The user's saved products on sale, newest first, as product cards |
+| PUT | `/wishlist/{slug}` | Save (idempotent). 404 unknown/delisted, 422 `wishlist_full` at 100 |
+| DELETE | `/wishlist/{slug}` | Remove (idempotent) |
 
 ### Homepage (public)
 

@@ -180,7 +180,8 @@ These are our own React components (TypeScript), built from the tokens above. Th
 |---|---|
 | `AppShell` | `SkipLink`, `DemoNotice`, `Header`, `<main id="content">`, `Footer` |
 | `DemoNotice` | Thin `surface-footer` bar: "Demo project for an internship assignment. Not affiliated with Eneba. No real payments." |
-| `Header` | Desktop: logo, `SearchBox`, cart and account actions, plus `CategoryNav`. Below `lg`: hamburger, logo, icon actions, search opens as a full-width overlay |
+| `Header` | Desktop: logo, `SearchBox`, wishlist, cart and account actions, plus `CategoryNav`. Below `lg`: hamburger, logo, icon actions (search, wishlist, cart, account; 44 px each), search opens as a full-width overlay. The logo's "demo" tag shows from 440 px, the wordmark is 16 px below 375 px and hidden below 360 px, so the icons always fit |
+| `WishlistButton` | Heart in the top-right corner of every product cover (cards and the product page), always visible: 44 px button, 32 px `surface-footer` circle, outline heart, filled `accent` when saved; `aria-pressed`. Errors appear in a small panel under it. `WishlistHeaderLink`: header heart with an `accent` count badge, like the cart (`docs/WISHLIST.md`) |
 | `CategoryNav` | Second row of links, built from `/api/products/filters` (platforms → `/store?platform[]=…`), so nothing is hardcoded |
 | `Footer` | Our own link columns (store, help, project: GitHub and the assignment), the demo disclaimer, no payment logos |
 | `Container` | The two container widths |

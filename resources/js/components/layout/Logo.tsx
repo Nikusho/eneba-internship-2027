@@ -22,8 +22,9 @@ export function Logo({ onClick }: { onClick?: () => void }) {
                 <rect x="6" y="6" width="20" height="20" rx="3" transform="rotate(45 16 16)" fill={`url(#${gradientId})`} />
                 <path d="M11 20v-7.5l5 4.5 5-4.5V20" fill="none" stroke="#1f0a4d" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-            <span className="text-[18px] leading-none font-extrabold tracking-tight sm:text-[22px] lg:text-[28px]">marketplace</span>
-            <span className="hidden shrink-0 border border-highlight px-1 py-px text-2xs font-extrabold tracking-wider text-highlight uppercase min-[380px]:inline-block">demo</span>
+            {/* Narrow phones: smaller, and below 360px the mark alone, so the five header icons keep 44px targets. */}
+            <span className="text-[18px] leading-none font-extrabold tracking-tight max-[374px]:text-[16px] max-[359px]:hidden sm:text-[22px] lg:text-[28px]">marketplace</span>
+            <span className="hidden shrink-0 border border-highlight px-1 py-px text-2xs font-extrabold tracking-wider text-highlight uppercase min-[440px]:inline-block">demo</span>
         </Link>
     );
 }

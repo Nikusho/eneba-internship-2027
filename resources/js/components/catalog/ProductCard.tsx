@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { AddToCartButton } from '@/components/cart/AddToCartButton';
 import { ButtonLink } from '@/components/ui/Button';
 import { ProductCover } from '@/components/ui/ProductCover';
+import { WishlistButton } from '@/components/wishlist/WishlistButton';
 import { type ProductListItem, productUrl } from '@/lib/catalog';
 import { formatPrice } from '@/lib/format';
 
@@ -12,6 +13,7 @@ import { formatPrice } from '@/lib/format';
  *   title (12/18/800), region (teal caps), retail price + discount, "From" and the price.
  * - below md: horizontal list row with a small cover and a cart icon button.
  *
+ * The wishlist heart sits in the cover's top-right corner, always visible.
  * Quick actions ("Add to cart" for the cheapest in-stock offer, "View offers"), like eneba.com:
  * on devices that can hover, the info panel sits lower with the actions clipped below the card, and
  * slides up over the cover on hover or keyboard focus (transform only, so nothing else moves).
@@ -33,8 +35,10 @@ export function ProductCard({ product }: { product: ProductListItem }) {
 
     return (
         <article className="group relative flex h-full overflow-clip bg-surface-card transition-shadow hover:shadow-card md:flex-col" style={actionsHeight}>
-            <div className="w-[92px] shrink-0 self-start md:w-full">
+            <div className="relative w-[92px] shrink-0 self-start md:w-full">
                 <ProductCover src={product.cover_image_url} slug={product.slug} title={product.title} className="w-full" size="card" />
+                {/* Above the full-card link and the sliding panel, so it is never covered. */}
+                <WishlistButton slug={product.slug} title={product.title} />
             </div>
 
             {/* The whole card opens the product; the title link below is the accessible one. */}

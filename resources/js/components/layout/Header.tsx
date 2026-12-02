@@ -3,6 +3,7 @@ import { useEffect, useId, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { CartButton } from '@/components/cart/CartButton';
 import { SearchBox } from '@/components/search/SearchBox';
+import { WishlistHeaderLink } from '@/components/wishlist/WishlistButton';
 import { Container } from '@/components/ui/Container';
 import { storeUrl, useCatalogFilters } from '@/lib/catalog';
 import { DesktopAccountLinks, MobileAccountButton } from './AccountLinks';
@@ -15,7 +16,7 @@ import { BROWSE_LINKS } from './navigation';
 /**
  * Desktop (lg+): 97px top row (logo + search) and a 50px navigation row (docs/DESIGN.md §2).
  * Below lg: one 56px row (menu, logo, search toggle); search opens as a full-width panel.
- * Cart and account entries are on the right.
+ * Wishlist, cart and account entries are on the right.
  */
 export function Header() {
     const [menuOpen, setMenuOpen] = useState(false);
@@ -46,6 +47,7 @@ export function Header() {
                     >
                         {searchOpen ? <X className="size-7" strokeWidth={1.75} /> : <Search className="size-7" strokeWidth={1.75} />}
                     </button>
+                    <WishlistHeaderLink />
                     <CartButton />
                     <MobileAccountButton />
                 </div>
@@ -63,7 +65,10 @@ export function Header() {
                         <SearchBox />
                     </div>
                     <div className="ml-auto flex shrink-0 items-center gap-5">
-                        <CartButton />
+                        <div className="flex items-center gap-1">
+                            <WishlistHeaderLink />
+                            <CartButton />
+                        </div>
                         <DesktopAccountLinks />
                     </div>
                 </Container>

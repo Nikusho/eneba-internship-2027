@@ -1,15 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiGet, apiSend } from '@/lib/api';
+import { resetWishlist } from '@/lib/wishlist';
 
 /** The signed-in user as returned by /api/auth/* (docs/AUTH.md). */
 export type User = { name: string; email: string; member_since: string | null };
 
 const USER_KEY = ['auth-user'];
 
-/** Another person may use this browser next: never keep one user's orders in the cache. */
+/** Another person may use this browser next: never keep one user's orders or wishlist in memory. */
 function forgetPrivateData(queryClient: ReturnType<typeof useQueryClient>) {
     queryClient.removeQueries({ queryKey: ['orders'] });
     queryClient.removeQueries({ queryKey: ['order'] });
+    queryClient.removeQueries({ queryKey: ['wishlist'] });
+    resetWishlist();
 }
 
 /**

@@ -20,6 +20,7 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => vo
                         <>
                             <MenuLink to="/account">My account</MenuLink>
                             <MenuLink to="/orders">Your orders</MenuLink>
+                            <MenuLink to="/wishlist">Wishlist</MenuLink>
                             <li>
                                 <button
                                     type="button"

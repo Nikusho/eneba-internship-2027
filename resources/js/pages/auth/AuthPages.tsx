@@ -34,13 +34,14 @@ export function LoginPage() {
             footer={
                 <>
                     New here?{' '}
-                    <Link to={withRedirect('/register', params.get('redirect'))} className="font-extrabold text-accent hover:underline">
+                    <Link to={withRedirect('/register', params.get('redirect'), params.get('reason'))} className="font-extrabold text-accent hover:underline">
                         Create an account
                     </Link>
                 </>
             }
         >
             <form onSubmit={submit} noValidate className="space-y-5">
+                <ReasonNote reason={params.get('reason')} />
                 <FormAlert error={login.error} />
                 <TextField label="Email" type="email" name="email" autoComplete="email" inputMode="email" required value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} />
                 <TextField label="Password" type="password" name="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} error={errors.password} />
@@ -77,13 +78,14 @@ export function RegisterPage() {
             footer={
                 <>
                     Already have an account?{' '}
-                    <Link to={withRedirect('/login', params.get('redirect'))} className="font-extrabold text-accent hover:underline">
+                    <Link to={withRedirect('/login', params.get('redirect'), params.get('reason'))} className="font-extrabold text-accent hover:underline">
                         Log in
                     </Link>
                 </>
             }
         >
             <form onSubmit={submit} noValidate className="space-y-5">
+                <ReasonNote reason={params.get('reason')} />
                 <FormAlert error={register.error} />
                 <TextField label="Name" name="name" autoComplete="name" required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} error={errors.name} />
                 <TextField label="Email" type="email" name="email" autoComplete="email" inputMode="email" required value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} />
@@ -150,6 +152,19 @@ function fieldErrors(error: Error | null): Record<string, string> {
     return Object.fromEntries(Object.entries(error.fieldErrors).map(([field, messages]) => [field, messages[0] ?? '']));
 }
 
-function withRedirect(path: string, redirect: string | null): string {
-    return redirect ? `${path}?redirect=${encodeURIComponent(safeRedirect(redirect))}` : path;
+function withRedirect(path: string, redirect: string | null, reason: string | null = null): string {
+    const query = new URLSearchParams();
+    if (reason === 'wishlist') query.set('reason', reason);
+    if (redirect) query.set('redirect', safeRedirect(redirect));
+    return query.size ? `${path}?${query}` : path;
+}
+
+/** Why a guest was sent here (only known reasons are shown). */
+function ReasonNote({ reason }: { reason: string | null }) {
+    if (reason !== 'wishlist') return null;
+    return (
+        <p role="status" className="border-l-4 border-highlight bg-surface-row px-4 py-3 text-sm font-semibold">
+            Log in or create an account to save games to your wishlist.
+        </p>
+    );
 }

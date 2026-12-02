@@ -26,6 +26,7 @@ release tag **`v0.1.0`** (commit `2bf8f4c`). The code is on GitHub at `Nikusho/e
 | Deployment: Dockerfile, trusted proxies, production settings, GitHub, Render, production database | ✅ **Done and verified** (`docs/DEPLOYMENT.md`) |
 | Product artwork: 34 AI-generated covers, manifest, `covers:sync`, lazy loading with placeholder fallback | ✅ **Done locally (day 4)**, not pushed; production still shows placeholders (`docs/ARTWORK.md`) |
 | Product card quick actions: "Add to cart" (cheapest offer) and "View offers" on hover, focus and touch | ✅ **Done locally (day 4)**, not pushed (`docs/DESIGN.md` `ProductCard`) |
+| Wishlist: hearts on covers and the product page, header counter, `/wishlist` page, saved per account | ✅ **Done locally (day 4)**, not pushed. **Needs a production migration** (`wishlist_items`) with approval (`docs/WISHLIST.md`) |
 | **Visual and catalog improvements** (planned below) | ⏭️ **In progress (day 4)** |
 | README, final transcript export, reviewer access, submission | ⏳ Days 5–6 |
 
@@ -116,8 +117,8 @@ release tag **`v0.1.0`** (commit `2bf8f4c`). The code is on GitHub at `Nikusho/e
 
 ## Test results
 
-**PHP: 146 tests.** The last full run (day 4, after the product card actions) passed all 146 tests (6,483 assertions)
-against the Neon test branch. A full run takes about 6 minutes.
+**PHP: 158 tests.** The last full run (day 4, after the wishlist) passed all 158 tests (6,565 assertions) against the
+Neon test branch. A full run takes about 7 minutes.
 
 | Suite | Covers |
 |---|---|
@@ -129,6 +130,8 @@ against the Neon test branch. A full run takes about 6 minutes.
 | `Feature/Api/AuthTest` (15) | Register, validation, login, rate limits (including spoofed IPs), generic errors, current user, logout |
 | `Feature/Api/CheckoutTest` (19) | Quote, paid order and key delivery, stale prices, stock, no double sale, idempotency, declined payment, order ownership |
 | `Feature/Api/CheckoutConcurrencyTest` (1) | Two real database sessions: SKIP LOCKED never shares or waits for a locked key |
+| `Feature/Api/WishlistTest` (11) | Guests 401, save/list/remove, card format, idempotency and no duplicate rows, unknown and delisted products, account isolation, the 100-item limit, no N+1, user deletion |
+| `Feature/Api/WishlistConcurrencyTest` (1) | Two real database sessions: a simultaneous save waits for the user lock and can't pass the limit |
 | `Feature/Api/HomeTest` (9) | Layout and its endpoints, block order and visibility, banner schedule, best sellers, deals, same-site "See all" links |
 | `Feature/Database/CoversTest` (16) | Cover files are 450 × 600 WebP and nothing unlisted ships, manifest validation (8 invalid cases), seeder applies covers (shared covers, delisted product keeps the placeholder), API and cart return covers, `covers:sync` dry run, targeted and idempotent update, refuses unknown slugs and missing files |
 | `Unit/SeedDescriptionTest` (6) | Description grammar for every demo product |
@@ -143,7 +146,7 @@ errors. **Card actions (day 4, 36 checks):** hover and keyboard reveal (Tab orde
 the card never scrolls), text stays visible, no size or position change, animated 300 ms slide, instant under reduced
 motion, Add to cart adds the product page's best offer with no API request, View offers, cover and price clicks, out
 of stock, search results, homepage rails, no nested controls, phone icon button and row taps, touch tablet. The scripts
-live outside the repository (session scratchpad).
+live outside the repository (session scratchpad). **Wishlist (day 4, 48 checks):** see `docs/WISHLIST.md` § Tests.
 
 ## Important decisions
 
@@ -170,6 +173,8 @@ Agreed scope. **Each item must work end to end:** no placeholder buttons or deco
 | **Product card hover actions** ✅ | On hover/focus: quick "Add to cart" (cheapest offer) and "View offers" | Done locally: Eneba-style slide-up panel, keyboard focus reveals it, touch shows it always, phones get an icon button; `cheapest_offer_id` in list items, so no extra requests |
 | **Favicon and app icons** | Our own icon (not Eneba's), `apple-touch-icon`, theme colour | |
 | **Other UI polish** | Spacing and typography review against `docs/DESIGN.md`, loading skeletons, empty states, mobile details | Re-run the browser suites after each change |
+
+**Also done on day 4:** the wishlist (owner request; `docs/WISHLIST.md`).
 
 **Order:** decide the image licensing approach → product images → product card hover actions → banners → seller
 profiles → favicon and polish. Commit after each item; push and redeploy only with approval.
@@ -203,7 +208,7 @@ for development now and review them before release.
 
 - Start Claude Code **from the repository root** so the session is saved with the others (`docs/TRANSCRIPTS.md`).
 - Herd must be running: check `http://eneba-internship-2027.test/api/health`.
-- Run `php artisan test` before changing anything. Expect **146** passing tests.
+- Run `php artisan test` before changing anything. Expect **158** passing tests.
 - Check the live site: `https://eneba-internship-2027.onrender.com/api/health`.
 - Never paste connection strings into chat. Filter database test output (see `docs/TESTING.md`).
 - **Production database:** only with explicit approval. Recreate `.env.production` (gitignored) for the approved step,

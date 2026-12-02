@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ProductFilterController;
 use App\Http\Controllers\Api\SearchSuggestionController;
+use App\Http\Controllers\Api\WishlistController;
 use Illuminate\Support\Facades\Route;
 
 // Documented in docs/API.md (catalog) and docs/AUTH.md (authentication).
@@ -42,4 +43,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:20,1')->name('api.checkout');
     Route::get('/orders', [OrderController::class, 'index'])->name('api.orders.index');
     Route::get('/orders/{reference}', [OrderController::class, 'show'])->name('api.orders.show');
+});
+
+// Wishlist (docs/WISHLIST.md): the signed-in user's saved games
+Route::middleware(['auth:sanctum', 'throttle:60,1'])->prefix('wishlist')->name('api.wishlist.')->group(function () {
+    Route::get('/', [WishlistController::class, 'index'])->name('index');
+    Route::put('/{slug}', [WishlistController::class, 'store'])->name('store');
+    Route::delete('/{slug}', [WishlistController::class, 'destroy'])->name('destroy');
 });
