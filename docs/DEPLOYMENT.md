@@ -126,6 +126,15 @@ Both commands are safe to run again: migrations only apply what's missing, and s
 **First release (2 December 2026):** migrated and seeded this way. The production schema fingerprint matched
 development and test (`086ed14c816f1e14`).
 
+**Later releases: migrate before the code goes live.** Auto-deploy is "On commit" and the image never migrates, so a
+push to `main` would serve new code against the old schema.
+
+- **Order:** turn Auto-Deploy off → apply the (additive) migrations from the local `main` → push → Manual Deploy →
+  the targeted data commands. **Never run CatalogSeeder on production.**
+- **Additive only:** a migration must stay compatible with the code that's live while it runs (new tables or nullable
+  and defaulted columns; no drops or renames in the same release).
+- The full checklist for the days 4–5 release is in `docs/PROGRESS.md` § "Next production deploy".
+
 ## Step 6: End-to-end check on the public URL *(together)*
 
 | Check | Expect |

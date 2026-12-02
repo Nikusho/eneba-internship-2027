@@ -1,7 +1,8 @@
 # Progress
 
-Checkpoint at the **end of day 3 (2 December 2026)**, after the first production release. Deadline: **7 December 2026**
-(internal target 6 December). Read this first when resuming. Details live in the linked docs.
+Checkpoint at the **end of day 5 (3 December 2026)**. Production still runs **`v0.1.0`** (day 3); everything since is
+**committed locally and not pushed** (`main` is 19 commits ahead of `origin/main`). Deadline: **7 December 2026** (internal
+target 6 December). Read this first when resuming. Details live in the linked docs.
 
 ## Where we are
 
@@ -41,6 +42,61 @@ release tag **`v0.1.0`** (commit `2bf8f4c`). The code is on GitHub at `Nikusho/e
 | **Visual and catalog improvements** (planned below) | ⏭️ **In progress (day 4)** |
 | README, final transcript export, reviewer access, submission | ⏳ Days 5–6 |
 
+## Day 4–5 checkpoint (3 December 2026)
+
+**State:** working tree clean; 19 local commits not pushed; production unchanged (`v0.1.0`). Nothing is deployed and
+the production database has not been touched since day 3.
+
+**Completed since `v0.1.0`** (all local, each tested and documented):
+
+| Feature | Commit(s) | Doc |
+|---|---|---|
+| Transcript personal-term redaction fix | `831f205` | `docs/TRANSCRIPTS.md` |
+| Original AI-generated covers (WebP), `covers:sync` | `0819fe7` | `docs/ARTWORK.md` |
+| Product card quick actions (Add to cart, View offers) | `2c80e4d`, `0998ca2` | `docs/DESIGN.md` |
+| Wishlist (hearts, page, counter, per account) | `f7c89f5` | `docs/WISHLIST.md` |
+| Account cart (saved per account, guest merge) | `4d12eda` | `docs/CHECKOUT.md` |
+| Homepage banners with artwork | `5e5a958` | `docs/HOMEPAGE.md` |
+| Discount filter | `63b6e2f` | `docs/API.md` |
+| Header fix (1024–1180 px) and faceted filter counts | `171da5b`, `b854b32` | `docs/DESIGN.md`, `docs/API.md` |
+| Seller profiles and seller-scoped catalogue | `b213f0e`, `7a6da31` | `docs/SELLERS.md` |
+| Buy now on every offer (express checkout), new offer rows | `6e84f98` | `docs/CHECKOUT.md` |
+| Verified "Works on" device compatibility; details in About | `b628a35` | `docs/COMPATIBILITY.md` |
+| Product facts and "Works on" beside the cover | `69d0d38` | `docs/DESIGN.md` |
+| Favicon, SVG icon, Apple touch icon | `f48f5f3` | `docs/DESIGN.md` §7 |
+| Original descriptions and verified system requirements | `41c3ce0` | `docs/PRODUCT_DETAILS.md` |
+| Checkout layout with steps, richer summary and confirmation | `9767da0` | `docs/CHECKOUT.md` § Layout |
+
+**Test results (last full runs, 3 December 2026):**
+
+- **PHP:** 264 tests, 8,537 assertions, all passing (Neon test branch, about 16 minutes).
+- **Browser suites:** all passing on their latest runs:
+  - product page 47, product details 15, checkout 18, Buy now 25, account cart 31, wishlist 51, sellers 20,
+    facets 18, discount 28, homepage banners 40, card actions 38, covers 16, favicon 14;
+  - header: every 20 px from 320 to 1920 px, passing on day 4 (the site header hasn't changed since).
+- **Not yet repeatable:** the browser scripts live outside the repository in `~/eneba-internship-browser-tests/`, with
+  a README and checksums. They need cleaning up before submission (see "Remaining").
+- **Not checked:** the favicon in a real (non-headless) browser tab.
+
+**Known limitations:**
+
+- **Payments** are simulated, and keys are fictional demo codes (by design, decision D6).
+- **The order confirmation** shows artwork, platform and region from the *current* product. Title, seller and prices
+  are the snapshot taken at purchase.
+- **Product data** was checked on 2–3 December 2026 against official pages; stores change their listings over time.
+  - Xbox editions show no PC requirements, because xbox.com doesn't publish them.
+  - Halo: The Master Chief Collection is inactive in the demo catalogue.
+- **Browser scripts** depend on dev-database stock (purchases deplete it), Herd's URL and the Edge install path.
+- **Free tier:** Render sleeps after about 15 minutes idle, and Neon pauses idle compute.
+- **Flagged artwork** still needs review before the public release (below).
+
+**History preserved:**
+
+- **Transcripts:** the full session JSONL and session files are snapshotted, unredacted and private, in
+  `~/eneba-internship-transcripts/raw/snapshots/2026-12-03/` (checksums in `SHA256SUMS`, notes in `SNAPSHOTS.md`).
+  The 1 December export is unchanged.
+- **Browser scripts:** together with the Steam research data, in `~/eneba-internship-browser-tests/`.
+
 ## Commits
 
 | Commit | Milestone |
@@ -60,7 +116,9 @@ release tag **`v0.1.0`** (commit `2bf8f4c`). The code is on GitHub at `Nikusho/e
 | `0ddf3e3` | Homepage, description grammar, transcript personal-term redaction |
 | `2bf6426` | Homepage "See all" links served by the backend |
 | `2bf8f4c` | Dockerfile and production configuration for Render — **tag `v0.1.0`, first production release** |
-| *(this commit)* | Day 3 checkpoint |
+| `6fc748a` | Day 3 checkpoint (last commit on GitHub) |
+| `831f205` … `9767da0` | Days 4–5, local only: see the checkpoint table above |
+| *(this commit)* | Day 5 checkpoint |
 
 ## Today (day 3): deployment
 
@@ -202,6 +260,12 @@ profiles → favicon and polish. Commit after each item; push and redeploy only 
 
 ## Remaining assignment requirements
 
+- **Production deploy** of days 4–5, with approval, in the order below.
+- **Browser tests reproducible:** move the scripts into the repository with a shared helper, read the URL and browser
+  path from the environment, add `npm run test:browser`, and make data-dependent suites seed their own fixtures
+  (`~/eneba-internship-browser-tests/README.md` § Before submission).
+- **Flagged artwork** decision and replacements (below).
+
 - **README:** setup, architecture, scope decisions and limitations, AI usage, how to run the tests.
 - **Reviewer access:** make the GitHub repository public or invite reviewers.
 - **Transcripts:** final export, owner review, then decide how to submit them (they stay private until then).
@@ -227,28 +291,57 @@ for development now and review them before release.
 
 ## Next production deploy (each step needs approval)
 
-Targeted steps only. **CatalogSeeder is not run on production**, so existing orders, offers, inventory and sold keys
-stay untouched.
+**Why the order matters:** Render auto-deploys on every push to `main` (`docs/DEPLOYMENT.md`, "On commit"), and the
+image **never migrates automatically** (`AUTORUN_LARAVEL_MIGRATION=false`). If we pushed first, the new code would go
+live while the database still lacks `cart_items`, `wishlist_items`, `devices`, `system_requirements` and the new
+columns, and the product, cart, wishlist, seller and homepage endpoints would fail. So the schema goes first.
 
-1. Push. Render rebuilds the image, including `public/covers` and `public/banners`.
-2. `php artisan migrate`: wishlist_items, cart_items, the banner columns, the seller columns, devices,
-   product_device, the product detail columns and system_requirements.
-3. `php artisan covers:sync`: product image columns only (`docs/ARTWORK.md`).
-4. `php artisan db:seed --class=HomepageSeeder`: only `home_blocks` and `banners` (`docs/HOMEPAGE.md`).
-5. `php artisan db:seed --class=SellerProfileSeeder`: only seller rating, review count, verified, member since and
-   about (`docs/SELLERS.md`).
-6. `php artisan compatibility:sync`: only `devices` and `product_device` (`docs/COMPATIBILITY.md`).
-7. `php artisan catalog:sync-details`: only `products.description`, `features`, `console_details` and
-   `system_requirements` (`docs/PRODUCT_DETAILS.md`).
+**Why that's safe:** all six migrations since `v0.1.0` are additive and backward compatible with the running v0.1.0
+code (checked 3 December 2026).
 
-Each step that writes has a dry run or is idempotent. Follow the `.env.production` procedure in `docs/DEPLOYMENT.md`
-and delete the file afterwards.
+- They create new tables (`wishlist_items`, `cart_items`, `devices`, `product_device`, `system_requirements`) and
+  add **nullable or defaulted** columns (seller `member_since` and `about`; banner `placement`, `eyebrow` and
+  `image_variants`; product `features` and `console_details`).
+- The banner `slug` becomes NOT NULL only after every existing row is backfilled, and v0.1.0 never writes banners at
+  runtime.
+- Nothing is dropped or renamed. v0.1.0 simply ignores the new tables and columns.
+
+**Order:**
+
+1. **Turn off Auto-Deploy** for the Render service (Settings → Build & Deploy) so a push can't deploy early. *(owner,
+   in the Render dashboard)*
+2. **Prepare and check, read-only:** recreate `.env.production` for this step only (`docs/DEPLOYMENT.md`), confirm it
+   points at the production branch, then run `php artisan migrate:status --env=production`. Expect the six new
+   migrations pending and nothing else. Never `migrate --pretend`.
+3. **Migrate:** `php artisan migrate --env=production --force` from the local `main`. Check `migrate:status` again,
+   and check that the live v0.1.0 site still works (`/api/health`, a product page, the store).
+4. **Push** `main` to GitHub. With auto-deploy off, nothing deploys yet.
+5. **Manual Deploy** of the latest commit in Render. Wait for the health check (`/up`), then check `/api/health`, the
+   homepage, a product page, the cart and checkout.
+   - Until the data steps run, the new code shows its fallbacks: placeholder covers, gradient banners, the old
+     one-line descriptions, and no "Works on" or requirements sections. These were checked in the browser suites.
+6. **Data, targeted, each with its own approval and a dry run first where available:**
+   1. `php artisan covers:sync`: product image columns only (`docs/ARTWORK.md`). The image files ship in the new build,
+      so this has to come after the deploy.
+   2. `php artisan db:seed --class=HomepageSeeder`: only `home_blocks` and `banners` (`docs/HOMEPAGE.md`).
+   3. `php artisan db:seed --class=SellerProfileSeeder`: only the seller profile fields (`docs/SELLERS.md`).
+   4. `php artisan compatibility:sync --dry-run`, then without `--dry-run`: only `devices` and `product_device`.
+   5. `php artisan catalog:sync-details --dry-run`, then without `--dry-run`: only `products.description`,
+      `features`, `console_details` and `system_requirements`.
+
+   **CatalogSeeder is never run on production**, so existing orders, offers, inventory and sold keys stay untouched.
+7. **Verify, then clean up:** run the read-only checks on production (a product page per platform, Buy now and the
+   checkout steps, as a throwaway account only with approval). Delete `.env.production`, re-enable Auto-Deploy if
+   wanted, and tag the release (`v0.2.0`).
+
+**Rollback:** Render can redeploy the previous deploy (v0.1.0) at once, and it works on the migrated schema. Every
+migration also has a `down()` method, but rolling back the schema isn't needed to go back to v0.1.0.
 
 ## Resuming safely
 
 - Start Claude Code **from the repository root** so the session is saved with the others (`docs/TRANSCRIPTS.md`).
 - Herd must be running: check `http://eneba-internship-2027.test/api/health`.
-- Run `php artisan test` before changing anything. Expect **247** passing tests.
+- Run `php artisan test` before changing anything. Expect **264** passing tests.
 - Check the live site: `https://eneba-internship-2027.onrender.com/api/health`.
 - Never paste connection strings into chat. Filter database test output (see `docs/TESTING.md`).
 - **Production database:** only with explicit approval. Recreate `.env.production` (gitignored) for the approved step,
