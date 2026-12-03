@@ -3,8 +3,8 @@
 // Run: npm run test:browser -- logout   (docs/TESTING.md § Browser tests)
 import { ensureTestStock, startBrowser } from './support/browser.mjs';
 
+const A = await startBrowser('logout'); // refuses non-local targets first
 ensureTestStock(); // controlled stock fixture (local only)
-const A = await startBrowser('logout');
 const { BASE, sleep, finish } = A;
 const results = []; const check = (n, ok, d = '') => results.push({ n, ok: !!ok, d });
 const consoleErrors = [];

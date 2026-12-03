@@ -6,7 +6,7 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT, baseUrl } from './support/browser.mjs';
+import { ROOT, baseUrl, checkTarget } from './support/browser.mjs';
 
 /** In order: quick page checks first, then the suites that sign in and buy. */
 const SUITES = [
@@ -21,6 +21,15 @@ if (unknown.length) {
     process.exit(2);
 }
 const selected = requested.length ? SUITES.filter((s) => requested.includes(s) || requested.includes(s.split(':')[0])) : SUITES;
+
+// Safety first, before any request: writing suites never run against a non-local address (production).
+const refused = selected.map((s) => [s, checkTarget(s.split(':')[0])]).filter(([, reason]) => reason);
+if (refused.length) {
+    console.error(`Refused, nothing was run against ${baseUrl()}:`);
+    for (const [suite, reason] of refused) console.error(`  ${suite}: ${reason}`);
+    console.error('Run against a local copy of the app (docs/TESTING.md § Browser tests).');
+    process.exit(2);
+}
 
 // The app must be reachable before anything starts.
 try {

@@ -1,7 +1,7 @@
 # Progress
 
-Checkpoint at the **end of day 5 (3 December 2026)**. Production still runs **`v0.1.0`** (day 3); everything since is
-**committed locally and not pushed** (`main` is 19 commits ahead of `origin/main`). Deadline: **7 December 2026** (internal
+Checkpoint at the **end of day 6 (4 December 2026)**. Production still runs **`v0.1.0`** (day 3); everything since is
+**committed locally and not pushed** (`main` is 28 commits ahead of `origin/main`). Deadline: **7 December 2026** (internal
 target 6 December). Read this first when resuming. Details live in the linked docs.
 
 ## Where we are
@@ -44,6 +44,74 @@ release tag **`v0.1.0`** (commit `2bf8f4c`). The code is on GitHub at `Nikusho/e
 | Account cart: signed-in carts on the server, guest cart merged at login, both restored at login, logout flushes then hides; desktop hearts revealed on hover/focus; product page heart beside the title | ✅ **Done locally (day 4)**, not pushed. **Needs a production migration** (`cart_items`) with approval (`docs/CHECKOUT.md`) |
 | **Visual and catalog improvements** (planned below) | ⏭️ **In progress (day 4)** |
 | README, final transcript export, reviewer access, submission | ⏳ Days 5–6 |
+
+## Day 6 checkpoint (4 December 2026)
+
+**State:** working tree clean; 28 local commits not pushed; production unchanged (`v0.1.0`, untouched since day 3).
+
+**Done on days 5–6, after the day 5 checkpoint** (all local, tested, documented):
+
+| Work | Commit(s) |
+|---|---|
+| Assignment audit, requirements traceability (`docs/TRACEABILITY.md`; original text kept privately) | `2a9b1ac` |
+| Display key (no codes before an explicit reveal, first reveal recorded), reliable Copy, activation steps, shared order line; isolated rate-limit counters | `2a9b1ac` |
+| Logout can't be undone by in-flight requests (server-side session revocation; cleared private data; other tabs signed out) | `c3bcc1b` |
+| Security hardening: CSP, Permissions-Policy, 240/min API limit, status-only health, patched `sharp`, credential rotation plan | `a6c4e40` |
+| Browser-test stock fixture keeping designed out/low stock; guarded to the declared development database | `340b969`, `6d6e18e` |
+| Pint formatting (separate commit) | `91af473` |
+| Reproducible browser suites in `tests/Browser`, `npm run test:browser`; lightweight GitHub Actions without database credentials | `6d6e18e`, `c6ba01b` |
+| Browser runner can't run writing suites against production | *(this commit)* |
+
+**Test results (4 December 2026):**
+- **PHP:** 301 tests, 9,051 assertions, all passing.
+- **Browser:** `npm run test:browser` passed all 17 suite runs (order-keys in both modes, about 450 checks). The CSP
+  suite passed 8/8 on the built app.
+- **CI checks run locally:** type check, build, Pint, npm and composer audits, all clean. The workflow itself runs
+  only after a push.
+
+**History preserved:** the raw session, including all subagent transcripts, is snapshotted in
+`~/eneba-internship-transcripts/raw/snapshots/2026-12-04-day6/` (checksums; notes in `SNAPSHOTS.md`).
+
+## Release preparation (priority order; each step needs the owner's approval)
+
+1. **Artwork review and replacement:** before anything is deployed, because the release makes the covers public.
+   Replace or fall back to the placeholder for the 13 flagged covers, and decide on the 6 "owner's call" covers
+   (`docs/ARTWORK.md` § Flagged artwork). Re-run `covers-browser` and `CoversTest`.
+2. **README:**
+   - setup and how to run the tests (link `docs/TESTING.md`);
+   - architecture, scope decisions and justifications (link `docs/TRACEABILITY.md`);
+   - known limitations (simulated payment, fictional plaintext keys, free-tier cold starts);
+   - AI usage, and the AI artwork disclosure from `docs/ARTWORK.md`.
+
+   It must not quote the original assignment text.
+3. **Database backup verification:** check the production branch's point-in-time restore window in Neon, and take a
+   branch snapshot of production immediately before migrating. Write down how a restore would be done.
+4. **Production deployment** (`§ Next production deploy` below):
+   1. turn Auto-Deploy off;
+   2. `.env.production` for this step only, with read-only checks and `migrate:status`;
+   3. the 8 additive migrations;
+   4. push;
+   5. Manual Deploy;
+   6. the targeted data commands (dry runs first);
+   7. delete `.env.production`;
+   8. tag `v0.2.0`.
+5. **Production verification:** read-only checks (health, catalogue, search, product pages, headers). Then, only
+   with approval, one throwaway purchase in the browser (never with the test runner, which refuses production).
+6. **Credential rotation** (`docs/DEPLOYMENT.md` § Credential rotation plan): the production database role and
+   `APP_KEY` (with `APP_PREVIOUS_KEYS`); the owner changes the values. Before the repository goes public.
+7. **Final security review before going public:**
+   - a whole-history secret scan;
+   - `.env*` untracked;
+   - a review of the CI workflow;
+   - re-enable Auto-Deploy if wanted.
+8. **Final transcript export:**
+   - main conversation and every subagent transcript, as Markdown, with redacted submission copies;
+   - verify the redaction (`docs/TRANSCRIPTS.md`; the exporter still needs subagent support);
+   - keep the raw originals private.
+9. **Reviewer access and submission:**
+   - make the repository public (or invite reviewers);
+   - wake the Render service;
+   - send the GitHub link, the URL and the transcripts before 7 December.
 
 ## Day 4–5 checkpoint (3 December 2026)
 

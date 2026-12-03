@@ -113,6 +113,14 @@ helpers. There are no extra npm dependencies: it uses Node's built-in `fetch` an
 - **CSP suite:** it checks the Content-Security-Policy on the **built** app, so it's skipped while the Vite dev server
   runs (`public/hot` exists). Stop the dev server and run `npm run build` to include it.
 - **Users:** the suites register throwaway `e2e-…@example.test` users on the development database.
+- **Never against production:** `checkTarget()` (in the helper and in the runner, before any request) allows any
+  suite on a **local** address only: `localhost`, a loopback IP, `*.test` or `*.localhost`.
+  - **Writing suites:** the 8 suites that register users, sign in or buy keys (`header`, `wishlist`, `account-cart`,
+    `checkout`, `buynow`, `order-keys`, `logout`, `csp`) are refused for any other address, with **no override**.
+  - **Read-only suites:** they run against another address only with `BROWSER_ALLOW_REMOTE=1`.
+  - **Verified:** pointing `BROWSER_BASE_URL` at the Render URL makes the runner, and a suite started directly, exit 2
+    without launching a browser or sending a request.
+  - **Server side:** the stock fixture is also guarded on the server (`DevelopmentDatabaseGuard`).
 
 | Suite | Checks |
 |---|---|

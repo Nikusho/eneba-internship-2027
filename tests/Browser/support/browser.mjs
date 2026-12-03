@@ -47,6 +47,39 @@ export function browserPath() {
     return found;
 }
 
+/**
+ * Suites that register users, sign in, buy keys or otherwise write data. They must never run against a
+ * deployed site (production): checkTarget() refuses them there, with no override.
+ */
+export const WRITING_SUITES = ['header', 'wishlist', 'account-cart', 'checkout', 'buynow', 'order-keys', 'logout', 'csp'];
+
+/** A local development address: localhost, a loopback IP, or a *.test / *.localhost host (Herd, Valet). */
+export function isLocalTarget(url) {
+    let host;
+    try {
+        host = new URL(url).hostname.toLowerCase().replace(/^\[|\]$/g, '');
+    } catch {
+        return false;
+    }
+    return host === 'localhost' || host === '::1' || /^127(\.\d{1,3}){3}$/.test(host) || host.endsWith('.test') || host.endsWith('.localhost');
+}
+
+/**
+ * Why `suite` must not run against `url`, or null when it may (docs/TESTING.md § Browser tests).
+ * Local targets: everything. Any other target (e.g. the Render deployment): refused unless
+ * BROWSER_ALLOW_REMOTE=1, and even then only the read-only suites; writing suites never.
+ */
+export function checkTarget(suite, url = baseUrl()) {
+    if (isLocalTarget(url)) return null;
+    if (WRITING_SUITES.includes(suite)) {
+        return `"${suite}" registers users or buys keys, so it only runs against a local address, never ${new URL(url).host}.`;
+    }
+    if (process.env.BROWSER_ALLOW_REMOTE !== '1') {
+        return `${new URL(url).host} is not a local address. Read-only suites can run against it only with BROWSER_ALLOW_REMOTE=1.`;
+    }
+    return null;
+}
+
 /** Local-only stock fixture for the purchasing suites (php artisan e2e:stock; it refuses anywhere else). */
 export function ensureTestStock(min = 10) {
     // PHP_BINARY overrides; on Windows, `php` is often a .bat shim (Herd, Scoop), which needs a shell to run.
@@ -59,6 +92,12 @@ export function ensureTestStock(min = 10) {
  */
 export async function startBrowser(name, { secureOrigin = false } = {}) {
     const BASE = baseUrl();
+    // Safety: never run a writing suite against a deployed site, even when a suite file is started directly.
+    const refusal = checkTarget(name, BASE);
+    if (refusal) {
+        console.error(`Refused: ${refusal}`);
+        process.exit(2);
+    }
     const SHOTS = process.env.BROWSER_SHOTS ? path.join(process.env.BROWSER_SHOTS, name) : path.join(ROOT, 'tests', 'Browser', 'output', name);
     fs.mkdirSync(SHOTS, { recursive: true });
     const profile = fs.mkdtempSync(path.join(os.tmpdir(), `browser-${name}-`));
