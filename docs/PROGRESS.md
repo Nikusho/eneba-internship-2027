@@ -30,6 +30,7 @@ release tag **`v0.1.0`** (commit `2bf8f4c`). The code is on GitHub at `Nikusho/e
 | Wishlist: hearts on covers and the product page, header counter, `/wishlist` page, saved per account | ✅ **Done locally (day 4)**, not pushed. **Needs a production migration** (`wishlist_items`) with approval (`docs/WISHLIST.md`) |
 | Responsive header fix: no logo/search overlap at 1024–1180 px; overflowing nav links hidden whole and listed in Categories | ✅ **Done locally (day 4)**, not pushed (`docs/DESIGN.md` Header) |
 | Product page: "Works on:" (verified devices per edition, from `devices` / `product_device`, sources in `docs/COMPATIBILITY.md`); publisher, developer, release date and genres once, in About, with genre links; activation facts stacked beside the cover under the title (like the reference) | ✅ **Done locally (day 4)**, not pushed. Needs a production migration and `compatibility:sync`, with approval |
+| Reproducible tests: all 17 browser suites in `tests/Browser` with a shared helper (configurable URL and browser, no machine paths, navigation waits instead of fixed sleeps), `npm run test:browser`, a stock fixture guarded to the declared development database, lightweight GitHub Actions (types, build, Pint, audits; no database credentials), Pint applied to the whole codebase | ✅ **Done locally (day 6)**, not pushed (`docs/TESTING.md`) |
 | Security hardening: logout revocation (separate commit), CSP and Permissions-Policy (browser-verified), a general 240/min API limit on top of the per-endpoint limits, a status-only public health endpoint, patched `sharp` (0.35.6, byte-identical image output), a credential rotation plan | ✅ **Done locally (day 5)**, not pushed. Needs the `revoked_sessions` migration (`docs/AUTH.md`, `docs/DEPLOYMENT.md` § Credential rotation plan) |
 | Order keys: hidden until "Display key" (owner-only POST endpoint, first reveal recorded per key, no-store), reliable Copy (fallback for plain HTTP, visible success/failure), platform activation steps, one shared order line on the confirmation and the order page, history thumbnails; rate limits isolated per endpoint | ✅ **Done locally (day 5)**, not pushed. **Needs a production migration** (`product_keys.revealed_at`) (`docs/CHECKOUT.md` § Key reveal) |
 | Checkout redesign: simplified checkout layout with logo and Cart → Payment → Get your product steps (Cart skipped for Buy now), order summary with artwork, seller, platform, region, quantity and price, confirmation page with the product and its keys | ✅ **Done locally (day 5)**, not pushed. No migration |
@@ -76,8 +77,8 @@ the production database has not been touched since day 3.
   - product page 47, product details 15, checkout 18, Buy now 25, account cart 31, wishlist 51, sellers 20,
     facets 18, discount 28, homepage banners 40, card actions 38, covers 16, favicon 14;
   - header: every 20 px from 320 to 1920 px, passing on day 4 (the site header hasn't changed since).
-- **Not yet repeatable:** the browser scripts live outside the repository in `~/eneba-internship-browser-tests/`, with
-  a README and checksums. They need cleaning up before submission (see "Remaining").
+- **Repeatable since day 6:** the browser suites are in `tests/Browser` (`npm run test:browser`); the original
+  scratchpad versions stay archived in `~/eneba-internship-browser-tests/`.
 - **Not checked:** the favicon in a real (non-headless) browser tab.
 
 **Known limitations:**
@@ -188,7 +189,7 @@ the production database has not been touched since day 3.
 
 ## Test results
 
-**PHP: 289 tests.** The last full run (day 5, after the security hardening) passed all 289 tests (9,014 assertions) against the
+**PHP: 301 tests.** The last full run (day 6, after the browser tests moved into the repository) passed all 301 tests (9,051 assertions) against the
 Neon test branch. A full run takes about 15 minutes.
 
 | Suite | Covers |
@@ -273,9 +274,7 @@ profiles → favicon and polish. Commit after each item; push and redeploy only 
   no longer depend on earlier purchases (`docs/TESTING.md`).
 
 - **Production deploy** of days 4–5, with approval, in the order below.
-- **Browser tests reproducible:** move the scripts into the repository with a shared helper, read the URL and browser
-  path from the environment, add `npm run test:browser`, and make data-dependent suites seed their own fixtures
-  (`~/eneba-internship-browser-tests/README.md` § Before submission).
+- ~~Browser tests reproducible~~ **Done (day 6):** `npm run test:browser`, `docs/TESTING.md` § Reproducing the tests.
 - **Flagged artwork** decision and replacements (below).
 
 - **README:** setup, architecture, scope decisions and limitations, AI usage, how to run the tests.
@@ -358,7 +357,7 @@ migration also has a `down()` method, but rolling back the schema isn't needed t
 
 - Start Claude Code **from the repository root** so the session is saved with the others (`docs/TRANSCRIPTS.md`).
 - Herd must be running: check `http://eneba-internship-2027.test/api/health`.
-- Run `php artisan test` before changing anything. Expect **289** passing tests.
+- Run `php artisan test` before changing anything. Expect **301** passing tests.
 - Check the live site: `https://eneba-internship-2027.onrender.com/api/health`.
 - Never paste connection strings into chat. Filter database test output (see `docs/TESTING.md`).
 - **Production database:** only with explicit approval. Recreate `.env.production` (gitignored) for the approved step,

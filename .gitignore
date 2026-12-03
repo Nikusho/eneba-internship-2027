@@ -32,3 +32,6 @@ transcripts/
 
 # Local test settings (Neon test branch connection)
 .env.testing
+
+# Browser test screenshots (tests/Browser)
+/tests/Browser/output

@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Support\DevelopmentDatabaseGuard;
 use Database\Seeders\CatalogSeeder;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -23,10 +24,11 @@ class EnsureTestStock extends Command
 
     private const MAX_GENERATED = 200; // codes per offer this command may ever create
 
-    public function handle(): int
+    public function handle(DevelopmentDatabaseGuard $guard): int
     {
-        if (! app()->environment('local')) {
-            $this->error('Refused: e2e:stock only runs in the local environment (APP_ENV=local).');
+        // Writes data: only on the declared development database (APP_ENV=local, .env, DB_DEV_ENDPOINT matching).
+        if ($reason = $guard->reason()) {
+            $this->error("Refused: {$reason} e2e:stock only writes to the declared development database (docs/TESTING.md).");
 
             return self::FAILURE;
         }

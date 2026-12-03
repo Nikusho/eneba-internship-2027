@@ -5,6 +5,7 @@ namespace Tests\Feature\Database;
 use App\Console\Commands\EnsureTestStock;
 use App\Models\Offer;
 use App\Models\ProductKey;
+use App\Support\DevelopmentDatabaseGuard;
 use Database\Seeders\CatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -14,6 +15,26 @@ use Tests\TestCase;
 class EnsureTestStockTest extends TestCase
 {
     use RefreshDatabase;
+
+    /** The write tests run on the test database, which the real guard (correctly) refuses: stand in for it. */
+    private function allowFixtureWrites(): void
+    {
+        $this->app->instance(DevelopmentDatabaseGuard::class, new class($this->app) extends DevelopmentDatabaseGuard
+        {
+            public function reason(): ?string
+            {
+                return null;
+            }
+        });
+    }
+
+    public function test_the_real_guard_refuses_here_even_with_app_env_local(): void
+    {
+        $before = ProductKey::count();
+        $this->app['env'] = 'local'; // still .env.testing and no DB_DEV_ENDPOINT match: refused
+        $this->artisan('e2e:stock')->expectsOutputToContain('Refused')->assertFailed();
+        $this->assertSame($before, ProductKey::count());
+    }
 
     public function test_it_refuses_outside_the_local_environment(): void
     {
@@ -27,7 +48,7 @@ class EnsureTestStockTest extends TestCase
 
     public function test_out_of_stock_and_low_stock_products_keep_their_designed_stock(): void
     {
-        $this->app['env'] = 'local';
+        $this->allowFixtureWrites();
         $out = Offer::whereHas('product', fn ($q) => $q->where('slug', 'cities-skylines-ii-steam-global'))->where('is_active', true)->firstOrFail();
         // A key an earlier version of the fixture added to a designed "out of stock" offer.
         DB::table('product_keys')->insert(['offer_id' => $out->id, 'code' => EnsureTestStock::code($out->id, 0), 'status' => 'available', 'created_at' => now(), 'updated_at' => now()]);
@@ -61,7 +82,7 @@ class EnsureTestStockTest extends TestCase
 
     public function test_it_tops_up_only_available_keys_and_is_idempotent(): void
     {
-        $this->app['env'] = 'local';
+        $this->allowFixtureWrites();
         $offer = Offer::where('is_active', true)->whereHas('product', fn ($q) => $q->where('is_active', true))->orderBy('id')->firstOrFail();
         ProductKey::where('offer_id', $offer->id)->where('status', 'available')->orderBy('id')->skip(1)->take(1000)->get()->each->delete();
         $sold = DB::table('product_keys')->where('status', 'sold')->orderBy('id')->get(['id', 'code', 'order_item_id', 'sold_at'])->toArray();
