@@ -70,6 +70,9 @@ no longer depends on how many keys earlier runs bought.
 - It only adds fictional keys, with deterministic `DEMO-…` codes and `insertOrIgnore`. It never resets or deletes
   anything, and never changes sold keys, orders, offers or prices.
 - It **refuses to run unless `APP_ENV=local`**, so it can't touch production (`EnsureTestStockTest`).
+- Products whose seed profile is `out` (no stock by design) or `low` (1–2 keys by design) are left as designed, so
+  the out-of-stock and low-stock UI stays testable. Keys the command added to them before are removed again (only its
+  own deterministic codes, and only while unsold).
 - Run the suites from the repository root.
 
 ## Keeping connection details out of output
