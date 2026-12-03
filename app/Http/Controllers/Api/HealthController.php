@@ -16,16 +16,20 @@ class HealthController extends Controller
 {
     private const REQUIRED_EXTENSIONS = ['pg_trgm', 'unaccent'];
 
+    /**
+     * Public answer: only `status` (ok / degraded, 200 / 503), so the endpoint doesn't describe the
+     * environment, database driver or extensions to anyone who asks (docs/AUTH.md § Security headers).
+     * The details are added only in the local environment, for development checks.
+     */
     public function __invoke(): JsonResponse
     {
         $database = $this->checkDatabase();
+        $body = ['status' => $database['ok'] ? 'ok' : 'degraded'];
+        if (app()->environment('local')) {
+            $body += ['app' => config('app.name'), 'environment' => app()->environment(), 'database' => $database];
+        }
 
-        return response()->json([
-            'status' => $database['ok'] ? 'ok' : 'degraded',
-            'app' => config('app.name'),
-            'environment' => app()->environment(),
-            'database' => $database,
-        ], $database['ok'] ? 200 : 503);
+        return response()->json($body, $database['ok'] ? 200 : 503);
     }
 
     /** @return array<string, mixed> */

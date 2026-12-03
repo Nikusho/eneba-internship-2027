@@ -84,8 +84,8 @@ Paste it **only** into the two places below, and never into chat or code:
 - In Render's logs, the build should finish with `composer dump-autoload` and `package:discover`, and the container
   should start (nginx and PHP-FPM).
 - `https://<service>.onrender.com/up` should return **200**.
-- `https://<service>.onrender.com/api/health` shows the database status. The tables don't exist yet, but it should
-  connect and report the extensions as `available`.
+- `https://<service>.onrender.com/api/health` answers `{"status":"ok"}` when the database and the search extensions
+  are usable (since day 5 it shows only the status; the details are local only, `docs/AUTH.md`).
 
 ## Step 5: Migrate and seed production *(after explicit approval)*
 
@@ -139,11 +139,37 @@ push to `main` would serve new code against the old schema.
 
 | Check | Expect |
 |---|---|
-| `/api/health` | `status: ok`, extensions `installed` |
+| `/api/health` | `{"status":"ok"}` (details only locally) |
 | Home, store, search, product page | Content from the production database |
 | Register → add to cart → checkout → keys → order history | Works over HTTPS |
 | Session cookie | `Secure; HttpOnly; SameSite=Lax` |
 | Error page | No stack traces (`APP_DEBUG=false`) |
+
+## Credential rotation plan
+
+**Rules:**
+- The owner changes every secret value, in the provider's dashboard or locally.
+- Values never appear in chat, commits, transcripts or terminal output.
+- Each rotation is recorded here by date and credential name only, never with values.
+- Rotate before the repository becomes public (final security review), whenever a value may have been exposed, and
+  when an access ends.
+
+| Credential | Where it lives | How to rotate without downtime | Verify |
+|---|---|---|---|
+| **Production database role** (the Neon production branch connection) | Render environment variables only | 1. In Neon, create a new role with the same grants on the production database (or, for a planned window, reset the existing role's password). 2. Update the Render variables. 3. Manual Deploy. 4. When healthy, drop the old role (or let the reset invalidate the old password). | `/api/health` → `ok`; log in and open an order; Neon shows no sessions for the old role |
+| **APP_KEY** (encrypts cookies and sessions) | Render environment variables; locally `.env` | 1. The owner generates a key locally (`php artisan key:generate --show`, not pasted anywhere). 2. In Render, set `APP_PREVIOUS_KEYS` to the old key and `APP_KEY` to the new one; deploy (existing cookies still decrypt). 3. After the session lifetime plus a day, remove `APP_PREVIOUS_KEYS`. To sign everyone out instead, skip step 2's previous key. | The site works with an existing session; new cookies are issued |
+| **Development and test database roles** | Local `.env` and `.env.testing` (gitignored) | Reset in Neon, update the local files, run `php artisan test` (the guard checks the test branch) | The test suite passes; `/api/health` locally |
+| **GitHub access** (push credentials) | The owner's machine and account | Create a new fine-grained token or SSH key with repository-only scope and an expiry, update the credential helper, revoke the old one | `git fetch` works; the old token is revoked in GitHub settings |
+| **Render account** | The owner's account | Rotate the account password and 2FA recovery codes; regenerate any deploy hook or API key if one was created (none is used today) | Dashboard access; no unknown deploy hooks |
+
+**Before going public:**
+1. Scan the Git history for secrets (done for every commit with `staged-scan.mjs`; repeat over the whole history).
+2. Scan the transcript exports for connection strings, `APP_KEY=`, tokens and personal terms (`docs/TRANSCRIPTS.md`).
+3. Rotate the production database role and `APP_KEY` if either scan finds anything, or as a precaution.
+4. Confirm that `.env*` files are still untracked (`git ls-files .env*` lists only the examples).
+
+**Mass sign-out** (if a session store leak is suspected): rotate `APP_KEY` without a previous key, or, with approval,
+empty the production `sessions` table. Single sessions are already revoked at logout (`docs/AUTH.md` § Logout).
 
 ## Free-tier behaviour
 

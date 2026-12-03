@@ -77,6 +77,42 @@ password, signs them in and regenerates the session.
 registered. That's normal for shops and much more helpful to users. Login itself reveals nothing, and registration is
 limited to 10 requests per minute per IP.
 
+## Security headers and rate limits
+
+**Headers.** `App\Http\Middleware\SecurityHeaders` runs on every response.
+
+- **`Content-Security-Policy`:**
+  `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:;
+  font-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-src 'none';
+  frame-ancestors 'self'; form-action 'self'; base-uri 'self'; object-src 'none'`, plus `upgrade-insecure-requests`
+  over HTTPS.
+  - Scripts only from our origin: the SPA has no inline scripts.
+  - `'unsafe-inline'` is limited to styles, which React `style` attributes (the cover gradients) need.
+  - The CSP is skipped only while the Vite dev server runs (`public/hot`), which production never does.
+- **`Permissions-Policy`:** camera, microphone, geolocation, payment, USB, sensors, MIDI, display capture,
+  browsing-topics and clipboard reading are off. `clipboard-write=(self)` keeps the Copy button working.
+- **Also set where nginx doesn't** (locally): `X-Content-Type-Options: nosniff`, `Referrer-Policy` and
+  `X-Frame-Options: SAMEORIGIN`. In production the image already sets them, plus HSTS.
+- **Browser verification** (`csp-test.mjs`, built assets, 8 checks):
+  - 16 pages and flows with no CSP violation or blocked resource (home, store with filters, PC and console product
+    pages, seller, cart, login, register, 404, search suggestions, Buy now, pay, Display key, Copy, orders,
+    wishlist, account);
+  - our HTML contains no inline script. Locally Herd injects two inline scripts of its own, which the CSP blocks as
+    intended; production has no Herd;
+  - all browser suites were also run against the built app with the CSP active.
+
+**Rate limits.**
+- **General API limit:** 240 requests per minute per signed-in user, or per IP for guests
+  (`RateLimiter::for('api')`, `throttleApi`). It answers 429 `rate_limited`.
+- **Stricter per-endpoint limits** still apply on top, each with its own counter (`routes/api.php`): search 60,
+  registration 10, login 5 per account and 20 per IP, quote 60, checkout 20, Display key 30, account cart 120,
+  wishlist 60.
+- **Pages** (not `/api`) aren't limited by Laravel.
+
+**Health endpoint.** `/api/health` publicly answers only `{"status": "ok"}` (200) or `"degraded"` (503), so it no
+longer reveals the environment, database driver or extensions. The details are shown only with `APP_ENV=local`.
+Render's health check uses `/up`.
+
 ## Logout
 
 **The problem (found 3 December 2026, pre-existing):** Laravel saves the session at the end of every request and sends

@@ -30,6 +30,7 @@ release tag **`v0.1.0`** (commit `2bf8f4c`). The code is on GitHub at `Nikusho/e
 | Wishlist: hearts on covers and the product page, header counter, `/wishlist` page, saved per account | ✅ **Done locally (day 4)**, not pushed. **Needs a production migration** (`wishlist_items`) with approval (`docs/WISHLIST.md`) |
 | Responsive header fix: no logo/search overlap at 1024–1180 px; overflowing nav links hidden whole and listed in Categories | ✅ **Done locally (day 4)**, not pushed (`docs/DESIGN.md` Header) |
 | Product page: "Works on:" (verified devices per edition, from `devices` / `product_device`, sources in `docs/COMPATIBILITY.md`); publisher, developer, release date and genres once, in About, with genre links; activation facts stacked beside the cover under the title (like the reference) | ✅ **Done locally (day 4)**, not pushed. Needs a production migration and `compatibility:sync`, with approval |
+| Security hardening: logout revocation (separate commit), CSP and Permissions-Policy (browser-verified), a general 240/min API limit on top of the per-endpoint limits, a status-only public health endpoint, patched `sharp` (0.35.6, byte-identical image output), a credential rotation plan | ✅ **Done locally (day 5)**, not pushed. Needs the `revoked_sessions` migration (`docs/AUTH.md`, `docs/DEPLOYMENT.md` § Credential rotation plan) |
 | Order keys: hidden until "Display key" (owner-only POST endpoint, first reveal recorded per key, no-store), reliable Copy (fallback for plain HTTP, visible success/failure), platform activation steps, one shared order line on the confirmation and the order page, history thumbnails; rate limits isolated per endpoint | ✅ **Done locally (day 5)**, not pushed. **Needs a production migration** (`product_keys.revealed_at`) (`docs/CHECKOUT.md` § Key reveal) |
 | Checkout redesign: simplified checkout layout with logo and Cart → Payment → Get your product steps (Cart skipped for Buy now), order summary with artwork, seller, platform, region, quantity and price, confirmation page with the product and its keys | ✅ **Done locally (day 5)**, not pushed. No migration |
 | Product details: original descriptions and features with Read more / Read less, System requirements (PC tabs for Windows / macOS / Linux, or console facts), all verified against official store pages and documented | ✅ **Done locally (day 5)**, not pushed. Needs a production migration and `catalog:sync-details`, with approval (`docs/PRODUCT_DETAILS.md`) |
@@ -151,7 +152,7 @@ the production database has not been touched since day 3.
 
 | Check | Result |
 |---|---|
-| `/up`, `/api/health` | ✅ 200; production environment, database ok, both extensions installed |
+| `/up`, `/api/health` | ✅ 200; production environment, database ok, both extensions installed (on v0.1.0; the next release answers only `{"status":"ok"}` publicly) |
 | Catalog, filters, product page, homepage blocks | ✅ Same behaviour as development |
 | Search (exact, typos, accents, no match) | ✅ Identical results to development for every query |
 | Error responses | ✅ No stack traces or server paths (`APP_DEBUG=false`) |
@@ -326,7 +327,8 @@ code (checked 3 December 2026).
 3. **Migrate:** `php artisan migrate --env=production --force` from the local `main` (wishlist_items, cart_items, the
    banner and seller columns, devices, product_device, the product detail columns, system_requirements,
    `product_keys.revealed_at` and `revoked_sessions`). Check `migrate:status` again,
-   and check that the live v0.1.0 site still works (`/api/health`, a product page, the store).
+   and check that the live v0.1.0 site still works (`/api/health`, a product page, the store). Before migrating,
+   confirm the Neon backup and restore options (point-in-time restore window or a branch snapshot of production).
 4. **Push** `main` to GitHub. With auto-deploy off, nothing deploys yet.
 5. **Manual Deploy** of the latest commit in Render. Wait for the health check (`/up`), then check `/api/health`, the
    homepage, a product page, the cart and checkout.

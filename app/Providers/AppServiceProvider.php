@@ -27,5 +27,12 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(5)->by('email:'.Str::lower(trim((string) $request->input('email')))),
             Limit::perMinute(20)->by('ip:'.$request->ip()),
         ]);
+
+        // A general ceiling for the whole API (docs/AUTH.md § Rate limits), per signed-in user or per IP.
+        // Generous enough for browsing (a store page makes a few requests per filter change); the stricter
+        // per-endpoint limits in routes/api.php still apply on top, each with its own counter.
+        RateLimiter::for('api', fn (Request $request) => Limit::perMinute(240)
+            ->by($request->user() ? 'user:'.$request->user()->getAuthIdentifier() : 'ip:'.$request->ip())
+            ->response(fn () => response()->json(['message' => 'Too many requests. Please slow down.', 'code' => 'rate_limited'], 429)));
     }
 }

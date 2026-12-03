@@ -1,11 +1,12 @@
 <?php
 
 use App\Http\Middleware\RejectRevokedSession;
+use App\Http\Middleware\SecurityHeaders;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
-use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
@@ -32,6 +33,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: RejectRevokedSession::class);
         $middleware->api(append: RejectRevokedSession::class);
         $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: RejectRevokedSession::class);
+
+        // Security hardening (docs/AUTH.md): CSP and Permissions-Policy on every response, and a general
+        // per-user/IP ceiling for the whole API on top of the stricter per-endpoint limits.
+        $middleware->append(SecurityHeaders::class);
+        $middleware->throttleApi('api');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
