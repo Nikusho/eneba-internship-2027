@@ -188,7 +188,7 @@ the production database has not been touched since day 3.
 
 ## Test results
 
-**PHP: 282 tests.** The last full run (day 5, after the logout fix) passed all 282 tests (8,730 assertions) against the
+**PHP: 289 tests.** The last full run (day 5, after the security hardening) passed all 289 tests (9,014 assertions) against the
 Neon test branch. A full run takes about 15 minutes.
 
 | Suite | Covers |
@@ -208,6 +208,9 @@ Neon test branch. A full run takes about 15 minutes.
 | `Feature/BrandingTest` (2) | Icon links and theme colour on SPA routes; SVG palette, ICO sizes 16/32/48, Apple icon 180 × 180 |
 | `Feature/Api/ProductDetailsTest` (6) | Every product covered with unique descriptions and features, requirements only for PC stores on verified platforms, console details for consoles, API shape, null for unlisted values, Xbox Play Anywhere without PC requirements, targeted sync (dry run, corrections, nothing else touched), fixed queries |
 | `Feature/Api/CompatibilityTest` (8) | Compatibility data integrity and store consistency, API order, empty when unverified, sync re-runs and corrections, the targeted command touches only device tables, SellerProfileSeeder touches only seller fields, fixed queries |
+| `Feature/Api/LogoutRevocationTest` (6) | Real database sessions and cookies: a restored logged-out session gets 401 everywhere, other sessions of the user keep working, logging in again works, guests unaffected, expiry and pruning, hashes only |
+| `Feature/SecurityHardeningTest` (6) | CSP and Permissions-Policy on pages and API, strict directives, upgrade-insecure-requests over HTTPS, the 240/min API limit, status-only public health, local details |
+| `Feature/Database/EnsureTestStockTest` (3) | The browser-test stock fixture: local only, designed out/low stock kept, only adds available keys, idempotent, nothing else touched |
 | `Feature/Api/OrderKeysTest` (7) | No codes before an explicit reveal, owner-only reveal with no-store, first reveal recorded once per key (also when already marked), 404/401/405 refusals record nothing, rate limit, DB check on unsold keys |
 | `Feature/Api/RateLimitIsolationTest` (3) | Each throttle has its own counter (cart edits vs checkout, search vs registration) |
 | `Feature/Api/BuyNowTest` (8) | Buy now charges the chosen seller's price even when another is cheaper, leaves the cart untouched (also with the same offer in it), a cart checkout still clears lines, exactly one item and a valid quantity, login required, changed price and short stock refused, repeated key → same order |
@@ -355,7 +358,7 @@ migration also has a `down()` method, but rolling back the schema isn't needed t
 
 - Start Claude Code **from the repository root** so the session is saved with the others (`docs/TRANSCRIPTS.md`).
 - Herd must be running: check `http://eneba-internship-2027.test/api/health`.
-- Run `php artisan test` before changing anything. Expect **282** passing tests.
+- Run `php artisan test` before changing anything. Expect **289** passing tests.
 - Check the live site: `https://eneba-internship-2027.onrender.com/api/health`.
 - Never paste connection strings into chat. Filter database test output (see `docs/TESTING.md`).
 - **Production database:** only with explicit approval. Recreate `.env.production` (gitignored) for the approved step,
