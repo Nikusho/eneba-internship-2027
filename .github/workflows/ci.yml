@@ -1,0 +1,56 @@
+# Lightweight checks on every push and pull request (docs/TESTING.md § Continuous integration).
+#
+# Deliberately WITHOUT database credentials: no Neon secret is stored in GitHub. The PHP feature tests
+# (which need the Neon test branch) and the browser suites (which need the running app) are run locally;
+# docs/TESTING.md explains how reviewers can reproduce them.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: TypeScript, build and npm audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24 # same as the production image (Dockerfile)
+          cache: npm
+      - name: Install (lockfile only, no install scripts; see .npmrc)
+        run: npm ci
+      - name: Type check
+        run: npm run typecheck
+      - name: Production build
+        run: npm run build
+      - name: Dependency audit (high and critical)
+        run: npm audit --audit-level=high
+
+  php:
+    name: PHP formatting and composer audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5' # same as the production image
+          tools: composer:v2
+          coverage: none
+      - name: Install (no scripts)
+        run: composer install --no-interaction --no-progress --prefer-dist --no-scripts
+      - name: Formatting (Laravel Pint)
+        run: vendor/bin/pint --test
+      - name: Dependency audit
+        run: composer audit
