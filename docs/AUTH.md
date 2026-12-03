@@ -63,6 +63,8 @@ password, signs them in and regenerates the session.
 | Session fixation | The session id is regenerated after login and registration |
 | Using a session after logout | Logout invalidates the session on the server. A copied old cookie no longer works (verified) |
 | Password guessing | 5 login attempts per minute **per account** (any IP, so spoofed proxy headers can't reset it), and 20 per minute per IP (429) |
+| **Open: logout race** | Requests still in flight when the user logs out finish afterwards, save the old session and send its cookie back, so the browser is signed in again (reproduced; pre-existing). **Proposed fix:** on logout, add the old session ID to a short-lived revocation list (cache, TTL = session lifetime). A middleware rejects a revoked session ID on the next request (invalidate and regenerate), so a resurrected session can never authenticate. Tested with concurrent requests. Awaiting approval (`docs/PROGRESS.md`) |
+| Limits interfering | Every `throttle` in `routes/api.php` has its own prefix. Laravel's plain `throttle:N,1` keys all limiters by the user or IP alone, so before this fix the search suggestions could use up the registration limit, and cart edits the checkout limit (`RateLimitIsolationTest`) |
 | Account probing | Login gives the same answer for "no such email" and "wrong password" |
 | Password storage | bcrypt (12 rounds) via the model's `hashed` cast. Passwords are never returned or logged |
 | Weak passwords | At least 8 characters with letters and numbers. At most 72, because bcrypt ignores anything beyond 72 bytes; such passwords are rejected rather than silently cut |

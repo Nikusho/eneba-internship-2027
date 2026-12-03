@@ -8,6 +8,7 @@ use App\Checkout\CheckoutService;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CartRequest;
 use App\Http\Resources\OrderResource;
+use App\Models\Order;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Str;
 
@@ -40,8 +41,9 @@ class CheckoutController extends Controller
             ], fn ($value) => $value !== null), $e->status);
         }
 
-        $order->load('items.keys', 'items.offer.product.platform', 'items.offer.product.region');
+        // No key codes in the response: the buyer displays them explicitly (docs/CHECKOUT.md § Key reveal).
+        $order->load(Order::itemSummary());
 
-        return (new OrderResource($order))->withKeys()->response()->setStatusCode($created ? 201 : 200);
+        return (new OrderResource($order))->response()->setStatusCode($created ? 201 : 200);
     }
 }

@@ -24,7 +24,7 @@ Product page ──"Add to cart"──► 1 Cart (/cart) ──► 2 Payment (/c
 | **Cart** (`/cart`) | Open to guests. Each line shows product, platform, region, seller, price and quantity (− / +, capped at stock and 10). Items can be removed. Prices come from the server, never from the browser |
 | **Sign in** | Checking out needs an account. Guests see "Log in to check out", and return to checkout after logging in or registering |
 | **Checkout** (`/checkout`) | A final review and one button: **"Pay €X (simulated)"**. No card details exist anywhere (decision D6) |
-| **Confirmation** (`/checkout/complete/{reference}`) | Step 3, "Get your product": "Payment successful", each purchased product with artwork, platform, region, seller, quantity and price, and its keys with a copy button. The cart is emptied (cart checkout only). Reloading is safe: it only reads the order. `/orders/{reference}` shows the same order in the normal site layout |
+| **Confirmation** (`/checkout/complete/{reference}`) | Step 3, "Get your product": "Payment successful", each purchased product with artwork, platform, region, seller, quantity and price, its keys **hidden until "Display key"** (§ Key reveal), each with a Copy button, and how to activate them on that platform. The cart is emptied (cart checkout only). Reloading is safe: it only reads the order. `/orders/{reference}` shows the same order in the normal site layout |
 | **Order history** (`/orders`) | Linked from the account page and the mobile menu. Lists orders newest first; each opens the same order page with its keys |
 
 ## Layout (checkout shell)
@@ -192,10 +192,53 @@ keys, no payment.
 ### Ownership and privacy
 - **Orders:** `GET /api/orders` and `/api/orders/{reference}` only ever query the signed-in user's orders.
   Someone else's order returns **404** (not 403), so references can't be probed. References are random ULIDs.
-- **Key codes** appear only on the order confirmation and the order detail page, for the buyer. They never appear in
-  the catalog, the cart quote or the order list (`ProductKey` hides `code` from JSON by default).
+- **Key codes** are in **no** response except the explicit reveal (§ Key reveal), for the order's owner. Not in the
+  checkout response, the order detail, the order list, the catalog or the cart quote (`ProductKey` also hides `code`
+  from JSON by default).
 - **Shared browsers:** cached order data is cleared on login and logout, so the next person on the same browser
   doesn't see it.
+
+## Key reveal ("Display key")
+
+Keys stay hidden until the buyer asks for them, like on Eneba. This applies on both the confirmation and the order
+page, which use the same `PurchasedItem` component.
+
+```
+GET  /api/orders/{reference}                   items: [{ line, …, key_count, first_revealed_at, activation }]   no codes
+POST /api/orders/{reference}/items/{line}/keys  { data: { line, keys: [codes], first_revealed_at } }           the only source of codes
+```
+
+| Guarantee | How |
+|---|---|
+| **No codes before an explicit request** | `OrderResource` never includes codes: checkout (201/200 replay), order detail and order list return `key_count` and `first_revealed_at` per line. The reveal is a `POST` that the Display key button sends. |
+| **Owner only** | The order is looked up by `reference` **and** the signed-in user, so another user's order or a missing line returns **404**, and a guest gets **401**. The route needs `auth:sanctum` and is rate-limited (30 per minute, its own counter). |
+| **CSRF** | Covered by Laravel's request-forgery middleware: over plain HTTP the XSRF token is required (419 without it). Over HTTPS, Laravel 13 also accepts a request the browser marks `Sec-Fetch-Site: same-origin`, a header page scripts can't set; requests from other sites still need the token. |
+| **Not cached or stored** | The response sends `Cache-Control: no-store, private` and `Pragma: no-cache`. In the SPA the codes live only in the component's state: the mutation has `gcTime: 0`, and only the first-reveal time is copied into the cached order. Nothing is written to localStorage or sessionStorage (checked in the browser tests). Laravel doesn't log response bodies, and no code is logged. |
+| **First reveal recorded once** | `product_keys.revealed_at` (nullable; a database CHECK allows it only on sold keys) is set by `UPDATE … SET revealed_at = now() WHERE order_item_id = ? AND revealed_at IS NULL`. Under concurrency, a second request waits for the first one's row locks, then PostgreSQL re-checks the condition and updates nothing, so the original time is never overwritten. Displaying again has no limit. |
+| **Checkout unchanged** | `CheckoutService` (transaction, `SKIP LOCKED`, price check, idempotency) wasn't touched. Only the response shape changed. A replay returns the same order lines, still without codes. |
+
+**Copy button.** The old button called `navigator.clipboard.writeText` and swallowed errors. Browsers only provide
+`navigator.clipboard` in a **secure context** (HTTPS or localhost), and local development runs on plain HTTP
+(`http://eneba-internship-2027.test`), where it is `undefined`, so nothing was copied and nothing was shown.
+`resources/js/lib/clipboard.ts` now:
+1. uses the Clipboard API when available;
+2. otherwise falls back to a hidden read-only textarea and `execCommand('copy')` during the click;
+3. if both fail, says so ("Couldn't copy automatically…") and selects the key for Ctrl+C.
+
+"Copied" and "Key copied." are announced through a status region.
+
+**Activation instructions.** `config/activation.php` holds 3 short steps per platform, written for this project from
+the official help pages (checked 3 December 2026). The API returns them with each order line, and the page adds a
+"demo keys can't be redeemed" reminder.
+
+| Platform | Official source |
+|---|---|
+| Steam | help.steampowered.com, FAQ `2A12-9D79-C3D7-F870`, "Activating a Product on Steam" |
+| EA app | help.ea.com, "How to redeem your product and promotional codes" (`/en/articles/orders-and-rewards/redeem-product-and-promo-codes/`), EA app tab |
+| Ubisoft Connect | ubisoft.com help, "Activating a key in Ubisoft Connect PC" (article `000098006`) |
+| PlayStation | playstation.com support, "How to redeem a PlayStation Store voucher code" (PS5 and PS4 steps) |
+| Xbox | support.xbox.com, "How to redeem gift cards, codes, and offers" (console and xbox.com/redeem) |
+| Nintendo eShop | en-americas-support.nintendo.com, answer `22429`, "How to Redeem a Download Code on Nintendo eShop" |
 
 ## Code map
 
@@ -207,7 +250,9 @@ keys, no payment.
 | Refusals (409 / 402 / 422) | `app/Checkout/CheckoutRejected.php` |
 | Endpoints | `app/Http/Controllers/Api/CheckoutController.php`, `OrderController.php`, `routes/api.php` |
 | Validation (1–20 lines, distinct offers, quantity 1–10) | `app/Http/Requests/CartRequest.php` |
-| Order JSON (keys only on request) | `app/Http/Resources/OrderResource.php` |
+| Order JSON (never codes) | `app/Http/Resources/OrderResource.php`, `Order::itemSummary()` |
+| Display key (the only endpoint with codes) | `app/Http/Controllers/Api/OrderKeysController.php` |
+| Purchased line (artwork, details, keys, Copy, activation) | `resources/js/components/orders/PurchasedItem.tsx`, `resources/js/lib/clipboard.ts`, `config/activation.php` |
 | Guest and account cart, merge and handover, quote/checkout/order hooks, idempotency keys | `resources/js/lib/cart.ts` |
 | Account cart API | `app/Http/Controllers/Api/AccountCartController.php` |
 | Guest/account switching and the cart message | `resources/js/components/cart/AccountCartSync.tsx` |
@@ -220,7 +265,10 @@ keys, no payment.
 | Check | Result |
 |---|---|
 | Browser, checkout layout (18 checks) | Checkout layout on `/cart` (empty and with items): logo, no search or navigation; guest → login → register → `/checkout`; step states on every page (cart, checkout from the cart with the link back, Buy now with Cart skipped, confirmation with and without `via=buy_now`); summaries equal the server quote (artwork, name, platform · region, seller, quantity, price, total); one simulated method, no fees or brands; after paying: one request, the confirmation shows the product and its delivered keys, cart emptied; Buy now leaves the cart unchanged; reloading the confirmation creates nothing; `/orders/{ref}` keeps the site layout; invalid Buy now link; 320–1920 px with no overflow and the phone/desktop order; no console errors |
-| `tests/Feature/Api/CheckoutTest.php` (20) | **Quote:** prices, stock, problems, no key codes, validation. **Checkout:** paid order with exactly the delivered keys and reduced stock; a raised price → 409, a lowered price → 409 too, nothing saved; more than the stock → 409; the last key can't be sold twice; the same key twice → one order; a key reused for another cart → 422; a declined payment → 402 with the keys released; unavailable offers. **Orders:** own orders only, other user → 404, guest → 401, keys only on the detail page; items include artwork, platform and region |
+| `tests/Feature/Api/OrderKeysTest.php` (7) | No code in checkout, order or list responses (checked against the real codes); owner reveal returns that line's codes with no-store headers and records `revealed_at` per key; repeated reveals never change it; an already marked key is not overwritten; another user 404, guest 401, wrong or zero line 404, GET 405, nothing recorded on refusal; rate limit; the database refuses `revealed_at` on an unsold key |
+| `tests/Feature/Api/RateLimitIsolationTest.php` (3) | Each limiter has its own counter: 25 cart updates don't block checkout, 15 search suggestions don't block registration, the registration limit still applies |
+| Browser, order keys (18 checks, run twice: plain HTTP and a secure context) | No code in any API response, the page or storage before Display; masked keys and Display buttons per line; artwork, platform, region, seller, quantity, unit price and total; activation steps equal the API; CSRF (419 over HTTP); Display reveals exactly the API's codes with `no-store`; "First displayed"; Copy with a real click (fallback over HTTP, Clipboard API in a secure context, read back); the failure message and selection; 8 parallel reveals → one first-reveal time; order page identical, keys hidden again, re-display keeps the time; history thumbnails; signed out 401; 320/390/768 px, 44 px buttons; no console errors |
+| `tests/Feature/Api/CheckoutTest.php` (20) | **Quote:** prices, stock, problems, no key codes, validation. **Checkout:** paid order with exactly the delivered keys and reduced stock; a raised price → 409, a lowered price → 409 too, nothing saved; more than the stock → 409; the last key can't be sold twice; the same key twice → one order; a key reused for another cart → 422; a declined payment → 402 with the keys released; unavailable offers. **Orders:** own orders only, other user → 404, guest → 401, codes only through the explicit reveal; items include artwork, platform, region, key count and activation steps |
 | `tests/Feature/Api/CheckoutConcurrencyTest.php` | Two **real database sessions**: while session B holds the last key, our checkout gets `insufficient_stock` **without waiting** (with `lock_timeout` set, any wait would be an explicit error). After B rolls back, the key sells exactly once |
 | Live parallel HTTP check (running app, separate cookie sessions) | **5 identical simultaneous requests → 1 order** (one 201, four 200s with the same order). **Raised price → 409 `price_changed`**, nothing charged. **8 simultaneous checkouts for 3 keys → exactly 3 succeed**, all keys distinct, the 5 others get 409 and no order. Another user's order → 404 |
 | `tests/Feature/Api/AccountCartTest.php` (14), `AccountCartConcurrencyTest.php` (1) | Guests 401; set and remove idempotently; quantity 1–10 in the API and the database; unknown and unavailable offers; no prices stored; separate accounts; the 20-line limit (also with two real database sessions); merge keeps the higher quantity, is idempotent, reports what was left out, validates input; checkout removes purchased lines but a replay and a failed checkout don't; user deletion |
@@ -231,5 +279,8 @@ keys, no payment.
 
 - **The payment always succeeds.** It's simulated (D6); `PaymentGateway` is the place to plug in a real provider's
   test mode later. A declining gateway is used in the tests.
+- **Key codes are stored in plain text** in `product_keys.code`. They are fictional demo keys. Encrypting real keys
+  at rest would need an encrypted column plus a separate hash for the uniqueness constraint; this was out of scope
+  (optional item 3 in `docs/REQUIREMENTS.md`).
 - **No refunds or cancellations.** Orders are only ever created paid (`orders.status = 'paid'`).
 - **A guest's cart is per browser.** It joins the account at login; signed-in carts follow the account (D11).

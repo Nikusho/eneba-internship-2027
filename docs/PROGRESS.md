@@ -30,6 +30,7 @@ release tag **`v0.1.0`** (commit `2bf8f4c`). The code is on GitHub at `Nikusho/e
 | Wishlist: hearts on covers and the product page, header counter, `/wishlist` page, saved per account | ✅ **Done locally (day 4)**, not pushed. **Needs a production migration** (`wishlist_items`) with approval (`docs/WISHLIST.md`) |
 | Responsive header fix: no logo/search overlap at 1024–1180 px; overflowing nav links hidden whole and listed in Categories | ✅ **Done locally (day 4)**, not pushed (`docs/DESIGN.md` Header) |
 | Product page: "Works on:" (verified devices per edition, from `devices` / `product_device`, sources in `docs/COMPATIBILITY.md`); publisher, developer, release date and genres once, in About, with genre links; activation facts stacked beside the cover under the title (like the reference) | ✅ **Done locally (day 4)**, not pushed. Needs a production migration and `compatibility:sync`, with approval |
+| Order keys: hidden until "Display key" (owner-only POST endpoint, first reveal recorded per key, no-store), reliable Copy (fallback for plain HTTP, visible success/failure), platform activation steps, one shared order line on the confirmation and the order page, history thumbnails; rate limits isolated per endpoint | ✅ **Done locally (day 5)**, not pushed. **Needs a production migration** (`product_keys.revealed_at`) (`docs/CHECKOUT.md` § Key reveal) |
 | Checkout redesign: simplified checkout layout with logo and Cart → Payment → Get your product steps (Cart skipped for Buy now), order summary with artwork, seller, platform, region, quantity and price, confirmation page with the product and its keys | ✅ **Done locally (day 5)**, not pushed. No migration |
 | Product details: original descriptions and features with Read more / Read less, System requirements (PC tabs for Windows / macOS / Linux, or console facts), all verified against official store pages and documented | ✅ **Done locally (day 5)**, not pushed. Needs a production migration and `catalog:sync-details`, with approval (`docs/PRODUCT_DETAILS.md`) |
 | Favicon and browser branding: our marketplace mark as SVG icon (pixel-grid M, legible at 16 px), ICO (16/32/48) and 180 px Apple touch icon; theme colour | ✅ **Done locally (day 4)**, not pushed. No migration (`docs/DESIGN.md` §7) |
@@ -186,7 +187,7 @@ the production database has not been touched since day 3.
 
 ## Test results
 
-**PHP: 264 tests.** The last full run (day 5, after the checkout redesign) passed all 264 tests (8,537 assertions) against the
+**PHP: 274 tests.** The last full run (day 5, after the order keys work) passed all 274 tests (8,676 assertions) against the
 Neon test branch. A full run takes about 15 minutes.
 
 | Suite | Covers |
@@ -197,7 +198,7 @@ Neon test branch. A full run takes about 15 minutes.
 | `Feature/Api/CatalogApiTest` (17) | Filters, sorting, pagination, product page, 404s, validation, key-code exposure, N+1 guard, cheapest offer per card (ties, inactive offers, same as the product page) |
 | `Feature/Api/SearchTest` (23) | Partial names, misspellings, accents and case, near misses, search with filters |
 | `Feature/Api/AuthTest` (15) | Register, validation, login, rate limits (including spoofed IPs), generic errors, current user, logout |
-| `Feature/Api/CheckoutTest` (19) | Quote, paid order and key delivery, stale prices, stock, no double sale, idempotency, declined payment, order ownership |
+| `Feature/Api/CheckoutTest` (20) | Quote, paid order and key delivery, stale prices, stock, no double sale, idempotency, declined payment, order ownership |
 | `Feature/Api/CheckoutConcurrencyTest` (1) | Two real database sessions: SKIP LOCKED never shares or waits for a locked key |
 | `Feature/Api/AccountCartTest` (14) | Account cart: guests 401, idempotent set/remove, quantity 1–10 (API and DB), unknown/unavailable offers, no prices stored, separate accounts, 20-line limit, merge (higher wins, idempotent, reports), checkout clears purchased lines (not on replay or failure) |
 | `Feature/Api/AccountCartConcurrencyTest` (1) | Two real database sessions: a simultaneous add can't pass the 20-line limit |
@@ -206,6 +207,8 @@ Neon test branch. A full run takes about 15 minutes.
 | `Feature/BrandingTest` (2) | Icon links and theme colour on SPA routes; SVG palette, ICO sizes 16/32/48, Apple icon 180 × 180 |
 | `Feature/Api/ProductDetailsTest` (6) | Every product covered with unique descriptions and features, requirements only for PC stores on verified platforms, console details for consoles, API shape, null for unlisted values, Xbox Play Anywhere without PC requirements, targeted sync (dry run, corrections, nothing else touched), fixed queries |
 | `Feature/Api/CompatibilityTest` (8) | Compatibility data integrity and store consistency, API order, empty when unverified, sync re-runs and corrections, the targeted command touches only device tables, SellerProfileSeeder touches only seller fields, fixed queries |
+| `Feature/Api/OrderKeysTest` (7) | No codes before an explicit reveal, owner-only reveal with no-store, first reveal recorded once per key (also when already marked), 404/401/405 refusals record nothing, rate limit, DB check on unsold keys |
+| `Feature/Api/RateLimitIsolationTest` (3) | Each throttle has its own counter (cart edits vs checkout, search vs registration) |
 | `Feature/Api/BuyNowTest` (8) | Buy now charges the chosen seller's price even when another is cheaper, leaves the cart untouched (also with the same offer in it), a cart checkout still clears lines, exactly one item and a valid quantity, login required, changed price and short stock refused, repeated key → same order |
 | `Feature/Api/SellerTest` (11) | Profile and calculated statistics, sales after a checkout, unknown seller, realistic reviews, the seller-scoped listing (their price, discount, stock, offer), exclusions, filters, sort, paging, scoped facets, product page links, one query |
 | `Feature/Api/FacetTest` (20) | Every count equals the results of applying it (7 filter combinations), price range ignores its own selection, OR within and AND between groups, no double counting across genres, zero counts listed, a fixed number of queries, validation like the listing |
@@ -260,6 +263,20 @@ profiles → favicon and polish. Commit after each item; push and redeploy only 
 
 ## Remaining assignment requirements
 
+- **Open security issue (found 3 December 2026, pre-existing, fix awaiting approval): logout can be undone by
+  requests still in flight.**
+  - **What happens:** if API requests (for example account cart updates) are still being processed when the user logs
+    out, they finish afterwards. Each one saves the old, signed-in session and returns its cookie, so the browser is
+    signed in again.
+  - **Evidence:** reproduced 3 out of 3 times with `~/eneba-internship-browser-tests/tools/race-probe.mjs`, both on
+    `fc69795` and on the current code.
+  - **Effect on tests:** it also explains the account cart suite's logout failure.
+  - **Mitigation today:** the UI waits for pending cart and wishlist writes before logging out (`flushCart`), so
+    normal use rarely hits it. Other requests in flight, or the 8-second flush timeout, still can.
+  - **Proposed fix:** a server-side check, `docs/AUTH.md`.
+- **Dev data:** repeated browser-test purchases have used up most keys of the top products (stock 2–3), which breaks
+  the account cart suite's "rapid clicks" expectation. The browser suites should create their own fixtures (below).
+
 - **Production deploy** of days 4–5, with approval, in the order below.
 - **Browser tests reproducible:** move the scripts into the repository with a shared helper, read the URL and browser
   path from the environment, add `npm run test:browser`, and make data-dependent suites seed their own fixtures
@@ -296,12 +313,14 @@ image **never migrates automatically** (`AUTORUN_LARAVEL_MIGRATION=false`). If w
 live while the database still lacks `cart_items`, `wishlist_items`, `devices`, `system_requirements` and the new
 columns, and the product, cart, wishlist, seller and homepage endpoints would fail. So the schema goes first.
 
-**Why that's safe:** all six migrations since `v0.1.0` are additive and backward compatible with the running v0.1.0
+**Why that's safe:** all seven migrations since `v0.1.0` are additive and backward compatible with the running v0.1.0
 code (checked 3 December 2026).
 
 - They create new tables (`wishlist_items`, `cart_items`, `devices`, `product_device`, `system_requirements`) and
   add **nullable or defaulted** columns (seller `member_since` and `about`; banner `placement`, `eyebrow` and
-  `image_variants`; product `features` and `console_details`).
+  `image_variants`; product `features` and `console_details`; key `revealed_at`, whose CHECK only constrains non-null
+  values, so every existing key passes it). v0.1.0 still returns codes on its order page; after the deploy, codes come
+  only from "Display key".
 - The banner `slug` becomes NOT NULL only after every existing row is backfilled, and v0.1.0 never writes banners at
   runtime.
 - Nothing is dropped or renamed. v0.1.0 simply ignores the new tables and columns.
@@ -311,9 +330,11 @@ code (checked 3 December 2026).
 1. **Turn off Auto-Deploy** for the Render service (Settings → Build & Deploy) so a push can't deploy early. *(owner,
    in the Render dashboard)*
 2. **Prepare and check, read-only:** recreate `.env.production` for this step only (`docs/DEPLOYMENT.md`), confirm it
-   points at the production branch, then run `php artisan migrate:status --env=production`. Expect the six new
+   points at the production branch, then run `php artisan migrate:status --env=production`. Expect the seven new
    migrations pending and nothing else. Never `migrate --pretend`.
-3. **Migrate:** `php artisan migrate --env=production --force` from the local `main`. Check `migrate:status` again,
+3. **Migrate:** `php artisan migrate --env=production --force` from the local `main` (wishlist_items, cart_items, the
+   banner and seller columns, devices, product_device, the product detail columns, system_requirements and
+   `product_keys.revealed_at`). Check `migrate:status` again,
    and check that the live v0.1.0 site still works (`/api/health`, a product page, the store).
 4. **Push** `main` to GitHub. With auto-deploy off, nothing deploys yet.
 5. **Manual Deploy** of the latest commit in Render. Wait for the health check (`/up`), then check `/api/health`, the
@@ -341,7 +362,7 @@ migration also has a `down()` method, but rolling back the schema isn't needed t
 
 - Start Claude Code **from the repository root** so the session is saved with the others (`docs/TRANSCRIPTS.md`).
 - Herd must be running: check `http://eneba-internship-2027.test/api/health`.
-- Run `php artisan test` before changing anything. Expect **264** passing tests.
+- Run `php artisan test` before changing anything. Expect **274** passing tests.
 - Check the live site: `https://eneba-internship-2027.onrender.com/api/health`.
 - Never paste connection strings into chat. Filter database test output (see `docs/TESTING.md`).
 - **Production database:** only with explicit approval. Recreate `.env.production` (gitignored) for the approved step,

@@ -58,7 +58,7 @@ offers           id · product_id → products (restrict) · seller_id → selle
 product_keys     id · offer_id → offers (restrict)
                  code (UNIQUE across all offers)          fictional, e.g. "DEMO-7KQ2-XM4P-9TLA"
                  status 'available' | 'sold' (DB)
-                 order_item_id · sold_at
+                 order_item_id · sold_at · revealed_at   (first "Display key"; only on sold keys, DB)
                  FK (order_item_id, offer_id) → order_items (id, offer_id) (restrict)
 ```
 
@@ -281,7 +281,8 @@ The SPA fetches `/home`, then each block's `endpoint` separately and in parallel
 |---|---|---|
 | POST | `/checkout` | Header `Idempotency-Key`. Body `{ items: [{ offer_id, quantity }], expected_total_cents }`. The atomic checkout (§3). **201** with the new paid order and its keys · **200** with the existing order for a repeated key · **409** `cart_changed` / `price_changed` / `insufficient_stock` with a fresh `quote` · **402** `payment_declined` · **422** for invalid input, a missing key (`idempotency_key_missing`) or a key reused with a different cart (`idempotency_key_reused`). Implemented; see `docs/CHECKOUT.md`. |
 | GET | `/orders` | The user's orders, newest first, 10 per page, without key codes |
-| GET | `/orders/{reference}` | Order details with items and keys. Another user's order → 404. |
+| GET | `/orders/{reference}` | Order details with items (artwork, platform, region, key count, first reveal, activation steps), **never key codes**. Another user's order → 404. |
+| POST | `/orders/{reference}/items/{line}/keys` | **Display key:** the codes of one order line, for its owner only (404 otherwise), `Cache-Control: no-store`; records the first reveal per key. 30/min. `docs/CHECKOUT.md` § Key reveal |
 
 ### System
 

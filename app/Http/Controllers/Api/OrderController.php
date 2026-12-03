@@ -15,21 +15,21 @@ class OrderController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         $orders = $request->user()->orders()
-            ->with('items.offer.product.platform', 'items.offer.product.region')
+            ->with(Order::itemSummary())
             ->latest('paid_at')->latest('id')
             ->paginate(10);
 
         return OrderResource::collection($orders);
     }
 
-    /** GET /api/orders/{reference}: one order with its keys. Someone else's order → 404, not 403. */
+    /** GET /api/orders/{reference}: one order (key codes only via OrderKeysController). Someone else's order → 404, not 403. */
     public function show(Request $request, string $reference): OrderResource
     {
         $order = Order::where('reference', $reference)
             ->where('user_id', $request->user()->id) // ownership
-            ->with('items.keys', 'items.offer.product.platform', 'items.offer.product.region')
+            ->with(Order::itemSummary())
             ->first() ?? abort(404, 'Order not found.');
 
-        return (new OrderResource($order))->withKeys();
+        return new OrderResource($order);
     }
 }

@@ -52,4 +52,20 @@ class Order extends Model
     {
         return $this->hasMany(OrderItem::class);
     }
+
+    /**
+     * What OrderResource needs, without loading any key code: items in a stable order (their 1-based
+     * position is the "line" used to display keys), each with its key count and first reveal time, and
+     * the current product for artwork, platform and region.
+     *
+     * @return array<int|string, mixed>
+     */
+    public static function itemSummary(): array
+    {
+        return [
+            'items' => fn ($query) => $query->orderBy('id')->withCount('keys')->withMin('keys', 'revealed_at'),
+            'items.offer.product.platform',
+            'items.offer.product.region',
+        ];
+    }
 }

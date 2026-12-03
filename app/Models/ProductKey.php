@@ -23,6 +23,7 @@ class ProductKey extends Model
     {
         return [
             'sold_at' => 'datetime',
+            'revealed_at' => 'datetime',
         ];
     }
 

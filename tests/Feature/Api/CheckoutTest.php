@@ -149,15 +149,17 @@ class CheckoutTest extends TestCase
             ->assertJsonPath('data.status', 'paid')
             ->assertJsonPath('data.total_cents', $offer->price_cents * 2)
             ->assertJsonPath('data.items.0.quantity', 2)
-            ->assertJsonCount(2, 'data.items.0.keys');
+            ->assertJsonPath('data.items.0.key_count', 2)
+            ->assertJsonMissingPath('data.items.0.keys'); // codes only after an explicit reveal
 
         $order = Order::where('reference', $response->json('data.reference'))->firstOrFail();
         $this->assertSame($this->buyer->id, $order->user_id);
         $this->assertStringStartsWith('SIM-', $order->payment_reference);
 
-        // The delivered codes are exactly the keys now sold for this order, and stock went down by 2.
+        // The delivered codes (displayed on request) are exactly the keys now sold for this order, and stock went down by 2.
         $sold = ProductKey::where('order_item_id', $order->items()->first()->id)->pluck('code')->sort()->values()->all();
-        $this->assertEqualsCanonicalizing($sold, $response->json('data.items.0.keys'));
+        $revealed = $this->as($this->buyer)->postJson("/api/orders/{$order->reference}/items/1/keys")->assertOk()->json('data.keys');
+        $this->assertEqualsCanonicalizing($sold, $revealed);
         $this->assertSame(2, ProductKey::whereIn('code', $sold)->where('status', 'sold')->whereNotNull('sold_at')->count());
         $this->assertSame($stockBefore - 2, $offer->availableKeys()->count());
     }
@@ -170,14 +172,17 @@ class CheckoutTest extends TestCase
         $reference = $this->checkout([['offer_id' => $offer->id, 'quantity' => 1]], $offer->price_cents)
             ->assertCreated()
             ->assertJsonPath('data.items.0.cover_image_url', $product->cover_image_url)
-            ->assertJsonPath('data.items.0.platform', $product->platform->name)
+            ->assertJsonPath('data.items.0.platform', ['name' => $product->platform->name, 'slug' => $product->platform->slug])
             ->assertJsonPath('data.items.0.region', $product->region->name)
+            ->assertJsonPath('data.items.0.line', 1)
+            ->assertJsonPath('data.items.0.activation.steps', config("activation.{$product->platform->slug}.steps"))
             ->json('data.reference');
 
         // The same fields on the order detail and in the order list, without a query per item.
         $this->as($this->buyer)->getJson("/api/orders/{$reference}")->assertOk()
-            ->assertJsonPath('data.items.0.platform', $product->platform->name)
-            ->assertJsonCount(1, 'data.items.0.keys');
+            ->assertJsonPath('data.items.0.platform.name', $product->platform->name)
+            ->assertJsonPath('data.items.0.key_count', 1)
+            ->assertJsonMissingPath('data.items.0.keys');
         $this->as($this->buyer)->getJson('/api/orders')->assertOk()
             ->assertJsonPath('data.0.items.0.region', $product->region->name)
             ->assertJsonMissingPath('data.0.items.0.keys');
@@ -259,7 +264,7 @@ class CheckoutTest extends TestCase
         $second = $this->checkout($items, $offer->price_cents, $key)->assertOk(); // 200: already done
 
         $this->assertSame($first->json('data.reference'), $second->json('data.reference'));
-        $this->assertSame($first->json('data.items.0.keys'), $second->json('data.items.0.keys'));
+        $this->assertSame($first->json('data.items'), $second->json('data.items'), 'The repeat returns the same order lines (no codes).');
         $this->assertSame($before, $this->counts(), 'The repeat must not sell more keys or create another order.');
     }
 
@@ -301,7 +306,7 @@ class CheckoutTest extends TestCase
 
     // ---- order history --------------------------------------------------------------------------
 
-    public function test_order_history_shows_only_your_own_orders_with_keys_on_the_detail_page(): void
+    public function test_order_history_shows_only_your_own_orders_and_keys_only_on_request(): void
     {
         $offer = $this->offer(2);
         $reference = $this->checkout([['offer_id' => $offer->id, 'quantity' => 1]], $offer->price_cents)->json('data.reference');
@@ -311,7 +316,8 @@ class CheckoutTest extends TestCase
         $this->assertArrayNotHasKey('keys', $list->json('data.0.items.0'), 'Lists never include key codes.');
 
         $this->as($this->buyer)->getJson("/api/orders/{$reference}")
-            ->assertOk()->assertJsonCount(1, 'data.items.0.keys');
+            ->assertOk()->assertJsonPath('data.items.0.key_count', 1)->assertJsonMissingPath('data.items.0.keys');
+        $this->as($this->buyer)->postJson("/api/orders/{$reference}/items/1/keys")->assertOk()->assertJsonCount(1, 'data.keys');
 
         // Someone else: 404 (not 403, so references can't be probed). A guest: 401.
         $other = User::create(['name' => 'Other', 'email' => 'other@example.test', 'password' => 'other-pass-1']);

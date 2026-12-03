@@ -391,6 +391,22 @@ export function useQuote(items: CartItem[]) {
     });
 }
 
+export type OrderItem = {
+    line: number; // 1-based; used to display this line's keys
+    product_title: string;
+    product_slug: string | null;
+    cover_image_url: string | null; // display only, from the current product
+    platform: { name: string; slug: string } | null;
+    region: string | null;
+    seller_name: string;
+    unit_price_cents: number;
+    quantity: number;
+    line_total_cents: number;
+    key_count: number; // codes are never in order responses: see useRevealKeys
+    first_revealed_at: string | null;
+    activation: { where: string; steps: string[] } | null;
+};
+
 export type Order = {
     reference: string;
     status: string;
@@ -398,18 +414,7 @@ export type Order = {
     total_cents: number;
     paid_at: string | null;
     payment_reference: string;
-    items: {
-        product_title: string;
-        product_slug: string | null;
-        cover_image_url: string | null; // display only, from the current product
-        platform: string | null;
-        region: string | null;
-        seller_name: string;
-        unit_price_cents: number;
-        quantity: number;
-        line_total_cents: number;
-        keys?: string[];
-    }[];
+    items: OrderItem[];
 };
 
 export type CheckoutSource = 'cart' | 'buy_now';
@@ -488,6 +493,25 @@ export function useOrders(page: number) {
         queryKey: ['orders', page],
         queryFn: ({ signal }) => apiGet<{ data: Order[]; meta: { current_page: number; last_page: number; total: number } }>(`/orders?page=${page}`, signal),
         placeholderData: keepPreviousData,
+    });
+}
+
+/**
+ * Display key (docs/CHECKOUT.md § Key reveal): POST /api/orders/{reference}/items/{line}/keys returns the
+ * codes of one order line to its signed-in owner. The result lives only in this component's state: no
+ * query cache, no storage. The server sends Cache-Control: no-store.
+ */
+export function useRevealKeys(reference: string, line: number) {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: () => apiSend<{ data: { line: number; keys: string[]; first_revealed_at: string | null } }>('POST', `/orders/${encodeURIComponent(reference)}/items/${line}/keys`),
+        gcTime: 0, // don't keep the response in the mutation cache after the component unmounts
+        onSuccess: ({ data }) => {
+            // Only the first-reveal time goes into the cached order, never a code.
+            queryClient.setQueryData<{ data: Order }>(['order', reference], (old) =>
+                old ? { data: { ...old.data, items: old.data.items.map((i) => (i.line === line ? { ...i, first_revealed_at: data.first_revealed_at } : i)) } } : old,
+            );
+        },
     });
 }
 

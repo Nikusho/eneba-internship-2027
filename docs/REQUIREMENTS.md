@@ -52,7 +52,7 @@ Eneba Intern Assignment 2027: a marketplace web app for digital game keys in Ene
 5. Stripe test mode in place of the simulated gateway.
 
 ### Out of scope (stated in the README)
-Real payments, seller dashboards or admin UI (content comes from seeders), reviews, wishlists, multiple currencies or languages, email delivery of keys, SSR/SEO.
+Real payments, seller dashboards or admin UI (content comes from seeders and targeted commands), account balance or wallet, reviews, multiple currencies or languages, email delivery of keys, SSR/SEO. (A wishlist was added later at the owner's request.) See `docs/TRACEABILITY.md` for how each assignment requirement maps to the implementation.
 
 ## 4. Requirements checklist & acceptance criteria
 

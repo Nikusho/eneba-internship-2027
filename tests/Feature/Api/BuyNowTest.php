@@ -63,7 +63,8 @@ class BuyNowTest extends TestCase
         $this->assertSame($offer->price_cents, $order['total_cents']);
         $this->assertSame($offer->price_cents, $order['items'][0]['unit_price_cents']);
         $this->assertSame($offer->seller->name, $order['items'][0]['seller_name']);
-        $this->assertCount(1, $order['items'][0]['keys']);
+        $this->assertSame(1, $order['items'][0]['key_count']);
+        $this->assertArrayNotHasKey('keys', $order['items'][0], 'codes only after an explicit reveal');
     }
 
     public function test_buy_now_leaves_the_cart_untouched_even_with_the_same_offer_in_it(): void
