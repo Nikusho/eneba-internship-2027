@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Catalog\ProductCatalog;
+use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -10,7 +11,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * A product in listings and search suggestions. Built from ProductCatalog::base() rows,
  * which carry lowest_price_cents, cheapest_offer_id and offers_in_stock. Never includes key data.
  *
- * @mixin \App\Models\Product
+ * @mixin Product
  */
 class ProductListItemResource extends JsonResource
 {

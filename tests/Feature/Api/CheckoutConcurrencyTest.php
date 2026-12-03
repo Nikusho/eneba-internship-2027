@@ -4,7 +4,6 @@ namespace Tests\Feature\Api;
 
 use App\Checkout\CheckoutRejected;
 use App\Checkout\CheckoutService;
-use App\Models\Genre;
 use App\Models\Offer;
 use App\Models\Platform;
 use App\Models\Product;

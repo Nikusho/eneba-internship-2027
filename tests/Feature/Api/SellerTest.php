@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Catalog\ProductCatalog;
 use App\Models\Offer;
 use App\Models\Order;
 use App\Models\Product;
@@ -139,7 +140,7 @@ class SellerTest extends TestCase
             $this->assertSame($inStock, $card['in_stock'], $card['slug']);
             $this->assertSame($inStock ? $offer->price_cents : null, $card['lowest_price_cents'], $card['slug']);
             $this->assertSame($inStock ? $offer->id : null, $card['cheapest_offer_id'], $card['slug']);
-            $this->assertSame(\App\Catalog\ProductCatalog::discountPercent($product->retail_price_cents, $inStock ? $offer->price_cents : null), $card['discount_percent']);
+            $this->assertSame(ProductCatalog::discountPercent($product->retail_price_cents, $inStock ? $offer->price_cents : null), $card['discount_percent']);
             $this->assertSame($inStock ? 1 : 0, $card['offers_in_stock']);
 
             $marketplace = collect($this->getJson('/api/products?per_page=48&q='.urlencode($product->title))->json('data'))->firstWhere('slug', $card['slug']);

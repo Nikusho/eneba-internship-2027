@@ -23,7 +23,7 @@ $games = [
     ],
     'cyberpunk-2077' => [
         'description' => "Cyberpunk 2077 is an open-world action RPG from CD PROJEKT RED, set in Night City, a megalopolis obsessed with power, glamour and body modification. You play a mercenary trying to make a name in a city where everyone has a price.\n\n"
-            ."Customise your character and playstyle, upgrade your body with cybernetic enhancements and explore the city freely. The choices you make shape the story.",
+            .'Customise your character and playstyle, upgrade your body with cybernetic enhancements and explore the city freely. The choices you make shape the story.',
         'features' => [
             'An open-world megalopolis to explore',
             'Cybernetic enhancements and character customisation',
@@ -32,7 +32,7 @@ $games = [
     ],
     'witcher-3' => [
         'description' => "The Witcher 3: Wild Hunt is CD PROJEKT RED's story-driven RPG. As Geralt of Rivia, a monster slayer for hire, you journey across a dark fantasy open world on an epic quest to find your adopted daughter, Ciri.\n\n"
-            ."The story is full of choices and consequences, and the current version on Steam modernises the game with a range of remastered upgrades and enhancements.",
+            .'The story is full of choices and consequences, and the current version on Steam modernises the game with a range of remastered upgrades and enhancements.',
         'features' => [
             'A dark fantasy open world',
             'Play as monster slayer Geralt of Rivia',
@@ -42,7 +42,7 @@ $games = [
     ],
     'witcher-3-complete' => [
         'description' => "The Complete Edition bundles The Witcher 3: Wild Hunt with both of its story expansions. As Geralt of Rivia, a monster slayer for hire, you journey across a dark fantasy open world to find your adopted daughter, Ciri.\n\n"
-            ."Hearts of Stone adds a new storyline about a man who possesses the power of immortality, while Blood and Wine takes Geralt to Toussaint, a remote land untouched by war, to unravel the secret behind a beast terrorising the kingdom. The current version includes the remastered upgrades.",
+            .'Hearts of Stone adds a new storyline about a man who possesses the power of immortality, while Blood and Wine takes Geralt to Toussaint, a remote land untouched by war, to unravel the secret behind a beast terrorising the kingdom. The current version includes the remastered upgrades.',
         'features' => [
             'The full Wild Hunt story in a dark fantasy open world',
             'Hearts of Stone: over 10 hours of new adventures and characters',
@@ -62,7 +62,7 @@ $games = [
     ],
     'red-dead-redemption-2' => [
         'description' => "Red Dead Redemption 2 follows Arthur Morgan and the Van der Linde gang in 1899, outlaws on the run as federal agents and bounty hunters close in. To survive, the gang robs, steals and fights its way across America's heartland, while growing rifts threaten to pull it apart.\n\n"
-            ."Winner of over 175 Game of the Year awards, it is an epic tale of honour and loyalty at the dawn of the modern age. The game also includes Red Dead Online, where you ride alone or with a posse on the frontier.",
+            .'Winner of over 175 Game of the Year awards, it is an epic tale of honour and loyalty at the dawn of the modern age. The game also includes Red Dead Online, where you ride alone or with a posse on the frontier.',
         'features' => [
             'An epic story about Arthur Morgan and the gang that raised him',
             'A frontier world of lawmen, outlaw gangs and wild animals',
@@ -71,7 +71,7 @@ $games = [
     ],
     'gta-v' => [
         'description' => "Grand Theft Auto V tells the story of three very different criminals: a young street hustler, a retired bank robber and a dangerously unstable career criminal. Entangled with the underworld, the government and the entertainment industry, they plan a series of heists in a city where nobody can be trusted.\n\n"
-            ."Explore the city of Los Santos and Blaine County, in first person if you like. The PC version also includes Grand Theft Auto Online for up to 30 players and the Rockstar Editor for capturing and editing your own videos.",
+            .'Explore the city of Los Santos and Blaine County, in first person if you like. The PC version also includes Grand Theft Auto Online for up to 30 players and the Rockstar Editor for capturing and editing your own videos.',
         'features' => [
             'Three protagonists and a series of heists',
             'Grand Theft Auto Online included',
@@ -81,7 +81,7 @@ $games = [
     ],
     'hogwarts-legacy' => [
         'description' => "Hogwarts Legacy is an open-world action RPG set in the wizarding world in the 1800s. You play a Hogwarts student who holds the key to an ancient secret that threatens to tear that world apart.\n\n"
-            ."Explore familiar and new locations, master spell casting, brew potions and discover magical beasts. Talents let you shape how your character fights and explores, and the choices you make decide the fate of the wizarding world.",
+            .'Explore familiar and new locations, master spell casting, brew potions and discover magical beasts. Talents let you shape how your character fights and explores, and the choices you make decide the fate of the wizarding world.',
         'features' => [
             'Explore Hogwarts and the wizarding world of the 1800s',
             'Spell casting, potions and magical beasts',
@@ -91,7 +91,7 @@ $games = [
     ],
     'stardew-valley' => [
         'description' => "Stardew Valley is a relaxed, open-ended country-life RPG by ConcernedApe. You inherit your grandfather's overgrown farm and move to the valley with a few coins and hand-me-down tools, just as the Joja Corporation is pushing out the old way of life.\n\n"
-            ."Plant crops, raise animals, start an orchard and build machines to grow your farm. Between harvests, get to know the townspeople, fish, explore a vast cave and help restore the run-down community center. Up to seven friends can join your farm online.",
+            .'Plant crops, raise animals, start an orchard and build machines to grow your farm. Between harvests, get to know the townspeople, fish, explore a vast cave and help restore the run-down community center. Up to seven friends can join your farm online.',
         'features' => [
             'Build the farm you want: crops, animals, orchards and machines',
             'Townspeople to befriend, with festivals through the seasons',
@@ -111,7 +111,7 @@ $games = [
     ],
     'hades' => [
         'description' => "Hades is a rogue-like dungeon crawler from Supergiant Games, the studio behind Bastion, Transistor and Pyre. As the immortal Prince of the Underworld, you battle your way out of the realm of the dead and the clutches of its god.\n\n"
-            ."The gods of Olympus take your side: Zeus, Athena, Poseidon and others offer Boons that transform your attacks and abilities, with thousands of possible builds. Every escape attempt moves the fully voiced story forward, and permanent upgrades help you grow stronger between runs.",
+            .'The gods of Olympus take your side: Zeus, Athena, Poseidon and others offer Boons that transform your attacks and abilities, with thousands of possible builds. Every escape attempt moves the fully voiced story forward, and permanent upgrades help you grow stronger between runs.',
         'features' => [
             'Fast-paced action with mythic weapons',
             'Olympian Boons for thousands of build combinations',
@@ -131,7 +131,7 @@ $games = [
     ],
     'okami-hd' => [
         'description' => "Ōkami HD is the high-resolution release of Capcom's action adventure painted in the style of Japanese sumi-e ink art. You play Amaterasu, the sun goddess in the form of a white wolf, out to defeat Orochi, the eight-headed demon that has turned the land of Nippon into a wasteland.\n\n"
-            ."This version lets you choose between a modern widescreen picture and the original 4:3 format, and keeps the interactive loading screens of the original release.",
+            .'This version lets you choose between a modern widescreen picture and the original 4:3 format, and keeps the interactive loading screens of the original release.',
         'features' => [
             'The celebrated ink-painting art style in high resolution',
             'Widescreen or the original 4:3 aspect ratio',
@@ -140,7 +140,7 @@ $games = [
     ],
     'resident-evil-4' => [
         'description' => "Resident Evil 4 is Capcom's reimagining of the survival horror classic. Six years after the disaster in Raccoon City, agent Leon S. Kennedy is sent to rescue the US president's kidnapped daughter and tracks her to a remote European village where something is terribly wrong with the locals.\n\n"
-            ."Modernised gameplay, a reimagined storyline and detailed graphics rebuild the original that changed survival horror.",
+            .'Modernised gameplay, a reimagined storyline and detailed graphics rebuild the original that changed survival horror.',
         'features' => [
             'A reimagined story with modernised gameplay',
             'Survival horror in a village where something is terribly wrong',
@@ -149,7 +149,7 @@ $games = [
     ],
     'sekiro' => [
         'description' => "Sekiro: Shadows Die Twice is FromSoftware's action adventure set in a brutal, war-torn Japan. You are the one-armed wolf, a disgraced warrior bound to protect a young lord of an ancient bloodline, who becomes the target of the dangerous Ashina clan.\n\n"
-            ."Set in the late 1500s, during the Sengoku period, the game blends stealth, vertical traversal and close combat, with deadly prosthetic tools and ninja abilities. The Steam version includes the Game of the Year update: boss challenge modes, Remnants messages and three cosmetic skins.",
+            .'Set in the late 1500s, during the Sengoku period, the game blends stealth, vertical traversal and close combat, with deadly prosthetic tools and ninja abilities. The Steam version includes the Game of the Year update: boss challenge modes, Remnants messages and three cosmetic skins.',
         'features' => [
             'Stealth, vertical traversal and visceral combat',
             'Prosthetic tools and ninja abilities',
@@ -159,7 +159,7 @@ $games = [
     ],
     'cities-skylines-ii' => [
         'description' => "Cities: Skylines II is a city-building simulation from Colossal Order. Every city starts as an empty map: lay out roads, pipes and power lines, then zone housing and industry and grow it into a metropolis.\n\n"
-            ."A deep simulation reacts to each decision. The economy rises and falls, people move, traffic builds up and services come under pressure, so planning ahead pays off as the city grows.",
+            .'A deep simulation reacts to each decision. The economy rises and falls, people move, traffic builds up and services come under pressure, so planning ahead pays off as the city grows.',
         'features' => [
             'Build a city from the first road to a metropolis',
             'A deep simulation with a living economy',
@@ -168,7 +168,7 @@ $games = [
     ],
     'civilization-vi' => [
         'description' => "Sid Meier's Civilization VI is a turn-based strategy game about building an empire to stand the test of time. Lead a civilization from its first city through the ages and compete against history's greatest leaders.\n\n"
-            ."Cities physically expand across the map, with each district and wonder built on its own tile. Active research rewards what you do in the world, rival leaders pursue agendas based on their historical traits, and there are five different ways to win.",
+            .'Cities physically expand across the map, with each district and wonder built on its own tile. Active research rewards what you do in the world, rival leaders pursue agendas based on their historical traits, and there are five different ways to win.',
         'features' => [
             'Cities that grow across the map district by district',
             'Technology and culture boosted by your actions',
@@ -178,7 +178,7 @@ $games = [
     ],
     'ea-sports-fc-25' => [
         'description' => "EA SPORTS FC 25 is EA's football game. Rush brings a new 5v5 mode for playing with friends across your favourite modes, and FC IQ reworks tactics to give you more control over how your team plays.\n\n"
-            ."Team up with friends in your favourite modes, or take charge of your club and manage it to victory.",
+            .'Team up with friends in your favourite modes, or take charge of your club and manage it to victory.',
         'features' => [
             'Rush: 5v5 football with friends',
             'FC IQ: deeper tactical control',
@@ -217,7 +217,7 @@ $games = [
     ],
     'rainbow-six-siege' => [
         'description' => "Tom Clancy's Rainbow Six Siege is a tactical team shooter built around 5v5 attack and defence. Each round, attackers plan their breach while defenders fortify the site, so planning, communication and execution decide the outcome.\n\n"
-            ."Defenders reinforce walls, set barricades and traps and gather intel with cameras; attackers use drones, gadgets and destructible environments to open new lines of attack. Each operator brings a unique gadget.",
+            .'Defenders reinforce walls, set barricades and traps and gather intel with cameras; attackers use drones, gadgets and destructible environments to open new lines of attack. Each operator brings a unique gadget.',
         'features' => [
             '5v5 rounds of attack and defence',
             'Destructible environments that change every round',
@@ -227,7 +227,7 @@ $games = [
     ],
     'god-of-war-ragnarok' => [
         'description' => "God of War Ragnarök continues the story of Kratos and his son Atreus as they travel the Nine Realms in search of answers about a prophecy. Kratos must decide whether his past will stop him from being the father Atreus needs.\n\n"
-            ."Kratos fights with the Leviathan Axe, the Blades of Chaos and the Guardian Shield, each with new abilities, against gods and monsters across the realms. New Game+ and the free Valhalla add-on extend the adventure.",
+            .'Kratos fights with the Leviathan Axe, the Blades of Chaos and the Guardian Shield, each with new abilities, against gods and monsters across the realms. New Game+ and the free Valhalla add-on extend the adventure.',
         'features' => [
             'A journey across all Nine Realms',
             'Leviathan Axe, Blades of Chaos and Guardian Shield combat',
@@ -237,7 +237,7 @@ $games = [
     ],
     'spider-man-2' => [
         'description' => "Marvel's Spider-Man 2 lets you switch between Peter Parker and Miles Morales, each with their own story and powers. The symbiote threat and the arrival of Kraven the Hunter test the two heroes and their duty to protect the city.\n\n"
-            ."New York is bigger than before, with Brooklyn, Queens and Coney Island to explore. Web Wings and wind tunnels add speed and height to web-swinging, and the villains include an original take on Venom, Kraven and the Lizard.",
+            .'New York is bigger than before, with Brooklyn, Queens and Coney Island to explore. Web Wings and wind tunnels add speed and height to web-swinging, and the villains include an original take on Venom, Kraven and the Lizard.',
         'features' => [
             'Play as Peter Parker and Miles Morales',
             'An expanded New York including Brooklyn and Queens',
@@ -257,7 +257,7 @@ $games = [
     ],
     'gran-turismo-7' => [
         'description' => "Gran Turismo 7 is Polyphony Digital's driving simulator. Work through the GT Campaign, collect cars at Brand Central and the used car dealership, and race on real-world circuits and Gran Turismo originals.\n\n"
-            ."Beyond the campaign, Arcade and Driving School cover quick races and car control, while Sport mode runs daily online races. Scapes lets you photograph your cars in real-world locations.",
+            .'Beyond the campaign, Arcade and Driving School cover quick races and car control, while Sport mode runs daily online races. Scapes lets you photograph your cars in real-world locations.',
         'features' => [
             'Over 420 cars and 37 tracks with 110 layouts',
             'GT Campaign, Arcade, Driving School and Sport modes',
@@ -267,7 +267,7 @@ $games = [
     ],
     'forza-horizon-5' => [
         'description' => "Forza Horizon 5 is an open-world racing game set across the landscapes of Mexico. Lead expeditions through deserts, jungles, historic cities, beaches, canyons and a snow-capped volcano, driving hundreds of the world's greatest cars.\n\n"
-            ."The campaign is full of challenges that reward the activities you enjoy, and Horizon Story missions introduce new characters. Dynamic seasons change the world every week, and the Horizon Arcade brings other players together for quick shared challenges.",
+            .'The campaign is full of challenges that reward the activities you enjoy, and Horizon Story missions introduce new characters. Dynamic seasons change the world every week, and the Horizon Arcade brings other players together for quick shared challenges.',
         'features' => [
             'A diverse open world of Mexico',
             'Hundreds of cars to collect and drive',
@@ -287,7 +287,7 @@ $games = [
     ],
     'starfield' => [
         'description' => "Starfield is a role-playing game from Bethesda Game Studios, the team behind Skyrim and Fallout 4. In 2330 humanity has settled beyond the solar system, and you join Constellation, the last group of space explorers searching the galaxy for rare artefacts.\n\n"
-            ."Create your character with a background and traits, then explore more than a thousand planets with cities, bases and factions. Pilot and customise your own ship, build outposts, craft gear and fight in zero gravity with a boost pack.",
+            .'Create your character with a background and traits, then explore more than a thousand planets with cities, bases and factions. Pilot and customise your own ship, build outposts, craft gear and fight in zero gravity with a boost pack.',
         'features' => [
             'Create your character with backgrounds and traits',
             'Over a thousand planets to explore',
@@ -297,7 +297,7 @@ $games = [
     ],
     'halo-mcc' => [
         'description' => "Halo: The Master Chief Collection brings the Master Chief's saga together in one package, including Halo: Combat Evolved Anniversary, Halo 2: Anniversary, Halo 3 and Halo 4.\n\n"
-            ."Each game keeps its own multiplayer maps and modes, with Forge content and Spartan Ops. On Xbox Series X|S the collection supports improved split screen and up to 4K at 120 FPS, and Halo 2: Anniversary can switch to its classic visuals at any time.",
+            .'Each game keeps its own multiplayer maps and modes, with Forge content and Spartan Ops. On Xbox Series X|S the collection supports improved split screen and up to 4K at 120 FPS, and Halo 2: Anniversary can switch to its classic visuals at any time.',
         'features' => [
             'Several Halo campaigns in one collection',
             'Each game’s multiplayer maps and modes',
@@ -307,7 +307,7 @@ $games = [
     ],
     'pokemon-scarlet' => [
         'description' => "Pokémon Scarlet is an open-world Pokémon adventure in the Paldea region, with lakes, peaks, wastelands, towns and cities to explore freely. The form-shifting Legendary Pokémon Koraidon carries you over land, water and through the air.\n\n"
-            ."Follow three story routes in any order: challenge Gyms on Victory Road, hunt giant Titan Pokémon on the Path of Legends, or take on Team Star on Starfall Street. Terastallizing your Pokémon in battle can turn a fight around. Professor Sada appears in this version, and some Pokémon can only be found in Scarlet.",
+            .'Follow three story routes in any order: challenge Gyms on Victory Road, hunt giant Titan Pokémon on the Path of Legends, or take on Team Star on Starfall Street. Terastallizing your Pokémon in battle can turn a fight around. Professor Sada appears in this version, and some Pokémon can only be found in Scarlet.',
         'features' => [
             'An open-world Paldea region',
             'Ride the Legendary Koraidon',
@@ -317,7 +317,7 @@ $games = [
     ],
     'pokemon-violet' => [
         'description' => "Pokémon Violet is an open-world Pokémon adventure in the Paldea region, with lakes, peaks, wastelands, towns and cities to explore freely. The form-shifting Legendary Pokémon Miraidon carries you over land, water and through the air.\n\n"
-            ."Follow three story routes in any order: challenge Gyms on Victory Road, hunt giant Titan Pokémon on the Path of Legends, or take on Team Star on Starfall Street. Terastallizing your Pokémon in battle can turn a fight around. Professor Turo appears in this version, and some Pokémon can only be found in Violet.",
+            .'Follow three story routes in any order: challenge Gyms on Victory Road, hunt giant Titan Pokémon on the Path of Legends, or take on Team Star on Starfall Street. Terastallizing your Pokémon in battle can turn a fight around. Professor Turo appears in this version, and some Pokémon can only be found in Violet.',
         'features' => [
             'An open-world Paldea region',
             'Ride the Legendary Miraidon',
@@ -347,7 +347,7 @@ $games = [
     ],
     'mario-kart-8-deluxe' => [
         'description' => "Mario Kart 8 Deluxe races through Mushroom Kingdom tracks that run underwater, through the sky and upside down in zero gravity.\n\n"
-            ."Every racer can carry two items at once, the revamped Battle mode adds items such as the Boo and the battle-only Feather, and the Inklings join as guest characters with the Splatoon-inspired Urchin Underpass stage. Race on one system, over local wireless or online.",
+            .'Every racer can carry two items at once, the revamped Battle mode adds items such as the Boo and the battle-only Feather, and the Inklings join as guest characters with the Splatoon-inspired Urchin Underpass stage. Race on one system, over local wireless or online.',
         'features' => [
             'Anti-gravity, underwater and sky courses',
             'Carry two items at once',

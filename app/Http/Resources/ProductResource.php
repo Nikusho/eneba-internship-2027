@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Catalog\ProductCatalog;
+use App\Models\Product;
 use App\Models\SystemRequirement;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -12,7 +13,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * Expects platform, region, genres and offers (with seller and available_keys_count) loaded.
  * Lists fields explicitly, so key codes can never be included.
  *
- * @mixin \App\Models\Product
+ * @mixin Product
  */
 class ProductResource extends JsonResource
 {

@@ -13,8 +13,11 @@ use Tests\Support\TestDatabaseGuard;
 class TestDatabaseGuardTest extends TestCase
 {
     private const TEST_URL = 'postgresql://user:secret@ep-test-branch-111111.eu-central-1.aws.neon.tech/neondb?sslmode=require';
+
     private const DEV_URL = 'postgresql://user:secret@ep-dev-branch-222222.eu-central-1.aws.neon.tech/neondb?sslmode=require';
+
     private const PROD_URL = 'postgresql://user:secret@ep-prod-branch-333333.eu-central-1.aws.neon.tech/neondb?sslmode=require';
+
     private const TEST_ENDPOINT = 'ep-test-branch-111111';
 
     /** @param array<string, mixed> $overrides */

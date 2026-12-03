@@ -3,8 +3,8 @@
 namespace Database\Seeders;
 
 use App\Catalog\Compatibility;
-use App\Catalog\ProductDetails;
 use App\Catalog\CoverManifest;
+use App\Catalog\ProductDetails;
 use App\Models\Product;
 use App\Models\ProductKey;
 use Illuminate\Database\Seeder;

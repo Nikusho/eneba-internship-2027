@@ -8,7 +8,6 @@ use App\Models\Product;
 use App\Models\ProductKey;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /**

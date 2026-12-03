@@ -4,6 +4,7 @@ namespace Tests\Feature\Api;
 
 use App\Catalog\Compatibility;
 use App\Models\Product;
+use Database\Seeders\SellerProfileSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -107,7 +108,7 @@ class CompatibilityTest extends TestCase
         ];
         $before = $snapshot();
 
-        $this->seed(\Database\Seeders\SellerProfileSeeder::class);
+        $this->seed(SellerProfileSeeder::class);
 
         $seller = DB::table('sellers')->where('slug', 'pixelvault')->first();
         $this->assertSame([48, '2019-03-14'], [$seller->reviews_count, substr((string) $seller->member_since, 0, 10)]);

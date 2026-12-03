@@ -28,8 +28,11 @@ class InventoryConsistencyTest extends TestCase
     use RefreshDatabase;
 
     private const UNIQUE_VIOLATION = '23505';
+
     private const CHECK_VIOLATION = '23514';
+
     private const FOREIGN_KEY_VIOLATION = '23503';
+
     private const RESTRICT_VIOLATION = '23001'; // ON DELETE RESTRICT (NO ACTION would be 23503)
 
     // ---- keys: available vs sold --------------------------------------------------------------

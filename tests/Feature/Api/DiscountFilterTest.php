@@ -10,6 +10,7 @@ use App\Models\ProductKey;
 use App\Models\Region;
 use App\Models\Seller;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -177,7 +178,7 @@ class DiscountFilterTest extends TestCase
     // ---- helpers ----------------------------------------------------------------------------------
 
     /** Every card of a listing, following pagination. */
-    private function allCards(string $query = '', int $perPage = 48): \Illuminate\Support\Collection
+    private function allCards(string $query = '', int $perPage = 48): Collection
     {
         $cards = collect();
         $page = 1;

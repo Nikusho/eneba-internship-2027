@@ -5,6 +5,7 @@ namespace Tests\Feature\Api;
 use App\Http\Controllers\Api\WishlistController;
 use App\Models\Product;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -115,7 +116,7 @@ class WishlistTest extends TestCase
         $productId = Product::where('slug', self::ELDEN)->value('id');
         DB::table('wishlist_items')->insert(['user_id' => $user->id, 'product_id' => $productId]);
 
-        $this->expectException(\Illuminate\Database\UniqueConstraintViolationException::class);
+        $this->expectException(UniqueConstraintViolationException::class);
         DB::table('wishlist_items')->insert(['user_id' => $user->id, 'product_id' => $productId]);
     }
 
