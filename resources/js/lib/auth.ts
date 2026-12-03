@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiGet, apiSend } from '@/lib/api';
-import { flushCart, resetCart } from '@/lib/cart';
+import { useEffect } from 'react';
+import { ApiError, apiGet, apiSend } from '@/lib/api';
+import { flushCart, forgetCheckoutKeys, resetCart } from '@/lib/cart';
 import { flushWishlist, resetWishlist } from '@/lib/wishlist';
 
 /** The signed-in user as returned by /api/auth/* (docs/AUTH.md). */
@@ -56,20 +57,69 @@ export function useRegister() {
     });
 }
 
+/**
+ * Log out (docs/AUTH.md § Logout). Pending cart and wishlist changes reach the server first. The
+ * browser counts as signed out only when the server confirms it (204), or says the session had already
+ * ended (401). Any other failure (offline, 419, 5xx) keeps the user signed in and is shown as an error,
+ * so a failed logout never looks like a successful one. On success, every private thing is forgotten
+ * (queries, revealed keys, checkout keys) and other open tabs are told to do the same.
+ */
 export function useLogout() {
     const queryClient = useQueryClient();
     return useMutation({
-        // Pending cart and wishlist changes reach the server first, so nothing the user just did is lost.
         mutationFn: async () => {
             await Promise.all([flushCart(), flushWishlist()]);
-            return apiSend<void>('POST', '/auth/logout');
+            try {
+                await apiSend<void>('POST', '/auth/logout');
+            } catch (error) {
+                if (!(error instanceof ApiError && error.status === 401)) throw error;
+            }
         },
-        // Signed out either way: if the session had already expired the server answers 401.
-        onSettled: () => {
-            forgetPrivateData(queryClient, true);
-            queryClient.setQueryData(USER_KEY, null);
+        onSuccess: () => {
+            signedOut(queryClient);
+            broadcastLogout();
         },
     });
+}
+
+/** The user is signed out: forget all private data in this tab. */
+function signedOut(queryClient: ReturnType<typeof useQueryClient>) {
+    forgetPrivateData(queryClient, true);
+    queryClient.getMutationCache().clear(); // e.g. "Display key" results still held by a mutation
+    forgetCheckoutKeys();
+    queryClient.setQueryData(USER_KEY, null);
+}
+
+// ---- other tabs -------------------------------------------------------------------------------
+// A logout in one tab signs out the others at once (they share the session cookie, so the server
+// would refuse their next request anyway); they also forget the private data they show.
+const CHANNEL = 'marketplace-auth';
+
+function broadcastLogout() {
+    try {
+        const channel = new BroadcastChannel(CHANNEL);
+        channel.postMessage({ type: 'logout' });
+        channel.close();
+    } catch {
+        // BroadcastChannel unsupported: other tabs find out on their next request (401).
+    }
+}
+
+/** Listens for logouts from other tabs. Mounted once per page (both layouts). */
+export function useLogoutFromOtherTabs() {
+    const queryClient = useQueryClient();
+    useEffect(() => {
+        let channel: BroadcastChannel | null = null;
+        try {
+            channel = new BroadcastChannel(CHANNEL);
+            channel.onmessage = (event: MessageEvent<{ type?: string }>) => {
+                if (event.data?.type === 'logout') signedOut(queryClient);
+            };
+        } catch {
+            channel = null;
+        }
+        return () => channel?.close();
+    }, [queryClient]);
 }
 
 /**

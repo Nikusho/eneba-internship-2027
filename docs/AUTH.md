@@ -63,7 +63,7 @@ password, signs them in and regenerates the session.
 | Session fixation | The session id is regenerated after login and registration |
 | Using a session after logout | Logout invalidates the session on the server. A copied old cookie no longer works (verified) |
 | Password guessing | 5 login attempts per minute **per account** (any IP, so spoofed proxy headers can't reset it), and 20 per minute per IP (429) |
-| **Open: logout race** | Requests still in flight when the user logs out finish afterwards, save the old session and send its cookie back, so the browser is signed in again (reproduced; pre-existing). **Proposed fix:** on logout, add the old session ID to a short-lived revocation list (cache, TTL = session lifetime). A middleware rejects a revoked session ID on the next request (invalidate and regenerate), so a resurrected session can never authenticate. Tested with concurrent requests. Awaiting approval (`docs/PROGRESS.md`) |
+| Logout undone by delayed requests | **Fixed** (§ Logout): a logged-out session ID is revoked server-side and can never authenticate again |
 | Limits interfering | Every `throttle` in `routes/api.php` has its own prefix. Laravel's plain `throttle:N,1` keys all limiters by the user or IP alone, so before this fix the search suggestions could use up the registration limit, and cart edits the checkout limit (`RateLimitIsolationTest`) |
 | Account probing | Login gives the same answer for "no such email" and "wrong password" |
 | Password storage | bcrypt (12 rounds) via the model's `hashed` cast. Passwords are never returned or logged |
@@ -76,6 +76,55 @@ password, signs them in and regenerates the session.
 **Known trade-off:** registration says "An account with this email already exists", which shows that an address is
 registered. That's normal for shops and much more helpful to users. Login itself reveals nothing, and registration is
 limited to 10 requests per minute per IP.
+
+## Logout
+
+**The problem (found 3 December 2026, pre-existing):** Laravel saves the session at the end of every request and sends
+its cookie back. A request still running when the user logged out (for example an account-cart update) finished
+afterwards, saved the old, signed-in session again and returned the old cookie, so the browser was signed in again.
+It was reproduced 3 out of 3 times.
+
+**The fix:**
+
+| Part | How |
+|---|---|
+| Revocation | `POST /api/auth/logout` first records the session's ID in `revoked_sessions` (`App\Auth\SessionRevocation`), then logs out and invalidates the session as before. |
+| Enforcement | `RejectRevokedSession` runs on **every web and API request**, after the session starts and before authentication (it's in the priority list before `AuthenticatesRequests`). If the session carries a signed-in user and its ID is revoked, it logs the web guard out, invalidates the session, regenerates the CSRF token and clears guards already resolved in that request. The request continues as a guest, so protected endpoints answer 401 and `/api/auth/user` answers `null`. |
+| Storage | A database table, durable across restarts and deploys, unlike the file or array cache. It stores **only a SHA-256 hash** of the ID, never a usable session ID. |
+| Expiry | Each row is kept for the session lifetime plus one day (after that the old session has expired anyway). Expired rows are deleted in batches on each later logout, so no scheduler is needed. |
+| Other sessions | Only the current session is revoked. The same user's sessions in other browsers keep working (tested). |
+| Cost | The lookup happens only for sessions that carry a signed-in user; guests cost no query. |
+| Logging in again | Login regenerates the session ID, so a new login is never affected. If a delayed response ever put the old cookie back after a new login, that request would simply be treated as signed out (fail-safe). |
+
+**In the browser** (`resources/js/lib/auth.ts`):
+- **Success only when confirmed:** logout counts as successful only on 204, or on 401 (session already ended). Any
+  other failure (offline, 419, 5xx) keeps the user signed in, and the account page and mobile menu say "You're still
+  signed in: logging out didn't work".
+- **What's cleared:** every private query (orders, order, wishlist, quote), the mutation cache (which can hold
+  revealed keys), the cart and the stored checkout idempotency keys.
+- **Other tabs:** they're told through a `BroadcastChannel`, sign out at once and forget the same data. Without
+  `BroadcastChannel` they find out on their next request (401).
+
+**Tests:**
+- **`LogoutRevocationTest` (6):** uses the real database session driver and encrypted session cookies:
+  - a restored copy of a logged-out session gets 401 from cart, orders and wishlist, and `null` from
+    `/api/auth/user`, and is destroyed;
+  - another session of the same user keeps working;
+  - logging in again works, while the old cookie stays refused;
+  - guest sessions are unaffected;
+  - rows expire and are pruned, and only hashes are stored;
+  - logout needs a signed-in session.
+- **Browser, `logout-test.mjs` (11):**
+  - a failed logout (server error) shows "still signed in" and keeps the session;
+  - logging out with cart writes in flight leaves the server signed out (user null, cart and orders 401) after the
+    delayed writes finish;
+  - tab A has no key code, checkout key or code in storage;
+  - tab B (showing a displayed key) is redirected to login at once, its page no longer contains the key, and its
+    requests get 401;
+  - the old cookie restored by hand gets 401, including for Display key;
+  - logging in again creates a new working session while the old cookie stays refused;
+  - no console errors.
+- **Race probe:** the 3/3 reproduction now gives cart 401 and user `null` every time.
 
 ## Verification
 

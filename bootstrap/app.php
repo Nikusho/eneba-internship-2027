@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\RejectRevokedSession;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -24,6 +26,12 @@ return Application::configure(basePath: dirname(__DIR__))
         // sees the real scheme (secure cookies, https:// URLs) and the real client IP (rate limits).
         // The app is only reachable through that proxy, so trusting it is safe.
         $middleware->trustProxies(at: '*');
+
+        // A logged-out session can never authenticate again, even if a delayed response restored its cookie
+        // (docs/AUTH.md § Logout). On every web and API request, after the session starts and before auth.
+        $middleware->web(append: RejectRevokedSession::class);
+        $middleware->api(append: RejectRevokedSession::class);
+        $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: RejectRevokedSession::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

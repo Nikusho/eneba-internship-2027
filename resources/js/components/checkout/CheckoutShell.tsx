@@ -2,6 +2,7 @@ import { Check } from 'lucide-react';
 import { useEffect } from 'react';
 import { Link, Outlet, useLocation, useSearchParams } from 'react-router';
 import { AccountCartSync, CartNotice } from '@/components/cart/AccountCartSync';
+import { useLogoutFromOtherTabs } from '@/lib/auth';
 import { ErrorBoundary } from '@/components/layout/ErrorBoundary';
 import { Logo } from '@/components/layout/Logo';
 import { Container } from '@/components/ui/Container';
@@ -12,6 +13,7 @@ import { Container } from '@/components/ui/Container';
  * footer. The step comes from the route, so it always matches the real stage of the purchase.
  */
 export function CheckoutShell() {
+    useLogoutFromOtherTabs(); // a logout in another tab signs this one out too
     const { pathname } = useLocation();
     useEffect(() => {
         window.scrollTo({ top: 0 });

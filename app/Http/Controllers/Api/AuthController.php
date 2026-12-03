@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Auth\SessionRevocation;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegisterRequest;
@@ -42,9 +43,14 @@ class AuthController extends Controller
         return response()->json(['data' => $this->present(Auth::guard('web')->user())]);
     }
 
-    /** POST /api/auth/logout: end the session completely. */
+    /**
+     * POST /api/auth/logout: end this session completely. Its ID is revoked server-side first, so a
+     * request still in flight that saves the old session again can't sign the browser back in
+     * (docs/AUTH.md § Logout). Other sessions of the same user (other browsers) are not affected.
+     */
     public function logout(Request $request): Response
     {
+        SessionRevocation::revoke($request->session()->getId());
         Auth::guard('web')->logout();
         $request->session()->invalidate();      // drop all session data
         $request->session()->regenerateToken(); // new CSRF token

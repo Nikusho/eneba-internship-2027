@@ -1,12 +1,14 @@
 import { useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { AccountCartSync, CartNotice } from '@/components/cart/AccountCartSync';
+import { useLogoutFromOtherTabs } from '@/lib/auth';
 import { ErrorBoundary } from './ErrorBoundary';
 import { Footer } from './Footer';
 import { Header } from './Header';
 
 /** Every page: skip link, demo notice, header, main content, footer. */
 export function AppShell() {
+    useLogoutFromOtherTabs(); // a logout in another tab signs this one out too
     const { pathname } = useLocation();
     useEffect(() => {
         window.scrollTo({ top: 0 });

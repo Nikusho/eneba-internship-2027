@@ -50,12 +50,17 @@ export function AccountPage() {
                         variant="outline"
                         size="lg"
                         disabled={logout.isPending}
-                        onClick={() => logout.mutate(undefined, { onSettled: () => navigate('/', { replace: true }) })}
+                        onClick={() => logout.mutate(undefined, { onSuccess: () => navigate('/', { replace: true }) })}
                     >
                         <LogOut className="size-5" />
                         Log out
                     </Button>
                 </div>
+                {logout.isError && (
+                    <p role="alert" className="mt-3 text-sm font-semibold text-accent">
+                        You’re still signed in: logging out didn’t work. Check your connection and try again.
+                    </p>
+                )}
             </section>
         </Container>
     );

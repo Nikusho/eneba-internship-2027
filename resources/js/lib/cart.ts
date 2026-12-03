@@ -467,6 +467,16 @@ export function checkoutKey(purchase: string): { key: string; rotate: () => stri
     };
 }
 
+/** Drop every stored checkout key (on logout): the next person on this browser starts clean. */
+export function forgetCheckoutKeys() {
+    memoryKeys.clear();
+    try {
+        for (const name of Object.keys(sessionStorage)) if (name.startsWith(KEY_PREFIX)) sessionStorage.removeItem(name);
+    } catch {
+        // sessionStorage unavailable: only the in-memory keys existed.
+    }
+}
+
 /** What a checkout buys, as a stable string (items sorted), for checkoutKey(). */
 export function purchaseSignature(source: CheckoutSource, items: CartItem[]): string {
     return `${source}:${[...items].sort((a, b) => a.offer_id - b.offer_id).map((i) => `${i.offer_id}x${i.quantity}`).join(',')}`;

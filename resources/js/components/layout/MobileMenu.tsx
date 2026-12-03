@@ -24,11 +24,16 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => vo
                             <li>
                                 <button
                                     type="button"
-                                    onClick={() => logout.mutate(undefined, { onSettled: onClose })}
+                                    onClick={() => logout.mutate(undefined, { onSuccess: onClose })}
                                     className="flex min-h-11 w-full items-center text-left text-base font-semibold hover:text-accent"
                                 >
                                     Log out
                                 </button>
+                                {logout.isError && (
+                                    <p role="alert" className="mt-3 text-sm font-semibold text-accent">
+                                        You’re still signed in: logging out didn’t work. Check your connection and try again.
+                                    </p>
+                                )}
                             </li>
                         </>
                     ) : (

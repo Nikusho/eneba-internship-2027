@@ -187,7 +187,7 @@ the production database has not been touched since day 3.
 
 ## Test results
 
-**PHP: 274 tests.** The last full run (day 5, after the order keys work) passed all 274 tests (8,676 assertions) against the
+**PHP: 282 tests.** The last full run (day 5, after the logout fix) passed all 282 tests (8,730 assertions) against the
 Neon test branch. A full run takes about 15 minutes.
 
 | Suite | Covers |
@@ -263,19 +263,10 @@ profiles → favicon and polish. Commit after each item; push and redeploy only 
 
 ## Remaining assignment requirements
 
-- **Open security issue (found 3 December 2026, pre-existing, fix awaiting approval): logout can be undone by
-  requests still in flight.**
-  - **What happens:** if API requests (for example account cart updates) are still being processed when the user logs
-    out, they finish afterwards. Each one saves the old, signed-in session and returns its cookie, so the browser is
-    signed in again.
-  - **Evidence:** reproduced 3 out of 3 times with `~/eneba-internship-browser-tests/tools/race-probe.mjs`, both on
-    `fc69795` and on the current code.
-  - **Effect on tests:** it also explains the account cart suite's logout failure.
-  - **Mitigation today:** the UI waits for pending cart and wishlist writes before logging out (`flushCart`), so
-    normal use rarely hits it. Other requests in flight, or the 8-second flush timeout, still can.
-  - **Proposed fix:** a server-side check, `docs/AUTH.md`.
-- **Dev data:** repeated browser-test purchases have used up most keys of the top products (stock 2–3), which breaks
-  the account cart suite's "rapid clicks" expectation. The browser suites should create their own fixtures (below).
+- **Logout race fixed (day 5):** a logged-out session is revoked server-side and can never authenticate again
+  (`docs/AUTH.md` § Logout).
+- **Dev data:** the purchasing browser suites now top up stock with `php artisan e2e:stock` (local only), so they
+  no longer depend on earlier purchases (`docs/TESTING.md`).
 
 - **Production deploy** of days 4–5, with approval, in the order below.
 - **Browser tests reproducible:** move the scripts into the repository with a shared helper, read the URL and browser
@@ -313,13 +304,13 @@ image **never migrates automatically** (`AUTORUN_LARAVEL_MIGRATION=false`). If w
 live while the database still lacks `cart_items`, `wishlist_items`, `devices`, `system_requirements` and the new
 columns, and the product, cart, wishlist, seller and homepage endpoints would fail. So the schema goes first.
 
-**Why that's safe:** all seven migrations since `v0.1.0` are additive and backward compatible with the running v0.1.0
+**Why that's safe:** all eight migrations since `v0.1.0` are additive and backward compatible with the running v0.1.0
 code (checked 3 December 2026).
 
 - They create new tables (`wishlist_items`, `cart_items`, `devices`, `product_device`, `system_requirements`) and
   add **nullable or defaulted** columns (seller `member_since` and `about`; banner `placement`, `eyebrow` and
   `image_variants`; product `features` and `console_details`; key `revealed_at`, whose CHECK only constrains non-null
-  values, so every existing key passes it). v0.1.0 still returns codes on its order page; after the deploy, codes come
+  values, so every existing key passes it; and the new `revoked_sessions` table). v0.1.0 still returns codes on its order page; after the deploy, codes come
   only from "Display key".
 - The banner `slug` becomes NOT NULL only after every existing row is backfilled, and v0.1.0 never writes banners at
   runtime.
@@ -330,11 +321,11 @@ code (checked 3 December 2026).
 1. **Turn off Auto-Deploy** for the Render service (Settings → Build & Deploy) so a push can't deploy early. *(owner,
    in the Render dashboard)*
 2. **Prepare and check, read-only:** recreate `.env.production` for this step only (`docs/DEPLOYMENT.md`), confirm it
-   points at the production branch, then run `php artisan migrate:status --env=production`. Expect the seven new
+   points at the production branch, then run `php artisan migrate:status --env=production`. Expect the eight new
    migrations pending and nothing else. Never `migrate --pretend`.
 3. **Migrate:** `php artisan migrate --env=production --force` from the local `main` (wishlist_items, cart_items, the
-   banner and seller columns, devices, product_device, the product detail columns, system_requirements and
-   `product_keys.revealed_at`). Check `migrate:status` again,
+   banner and seller columns, devices, product_device, the product detail columns, system_requirements,
+   `product_keys.revealed_at` and `revoked_sessions`). Check `migrate:status` again,
    and check that the live v0.1.0 site still works (`/api/health`, a product page, the store).
 4. **Push** `main` to GitHub. With auto-deploy off, nothing deploys yet.
 5. **Manual Deploy** of the latest commit in Render. Wait for the health check (`/up`), then check `/api/health`, the
@@ -362,7 +353,7 @@ migration also has a `down()` method, but rolling back the schema isn't needed t
 
 - Start Claude Code **from the repository root** so the session is saved with the others (`docs/TRANSCRIPTS.md`).
 - Herd must be running: check `http://eneba-internship-2027.test/api/health`.
-- Run `php artisan test` before changing anything. Expect **274** passing tests.
+- Run `php artisan test` before changing anything. Expect **282** passing tests.
 - Check the live site: `https://eneba-internship-2027.onrender.com/api/health`.
 - Never paste connection strings into chat. Filter database test output (see `docs/TESTING.md`).
 - **Production database:** only with explicit approval. Recreate `.env.production` (gitignored) for the approved step,

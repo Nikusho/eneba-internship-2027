@@ -61,6 +61,17 @@ full suite takes about 3.5 minutes. Run one file while working, e.g. `php artisa
 `23505` unique, `23514` check, `23503` foreign key, and `23001` for `ON DELETE RESTRICT`. That way a test can't pass
 because of some unrelated error.
 
+## Browser tests: controlled stock
+
+The browser suites that buy keys (checkout, Buy now, account cart, order keys, logout) first run
+`php artisan e2e:stock --min=10`. It makes sure every active offer has at least 10 **available** demo keys, so a suite
+no longer depends on how many keys earlier runs bought.
+
+- It only adds fictional keys, with deterministic `DEMO-…` codes and `insertOrIgnore`. It never resets or deletes
+  anything, and never changes sold keys, orders, offers or prices.
+- It **refuses to run unless `APP_ENV=local`**, so it can't touch production (`EnsureTestStockTest`).
+- Run the suites from the repository root.
+
 ## Keeping connection details out of output
 
 Laravel's `QueryException` messages include the database host. When sharing test output (for example in AI chat
