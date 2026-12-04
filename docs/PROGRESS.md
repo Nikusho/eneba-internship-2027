@@ -131,6 +131,11 @@ app, `public/hot` moved aside and restored byte-identical). All links in the REA
    - wake the Render service;
    - send the GitHub link, the URL and the transcripts before 7 December.
 
+**Maintenance (after the release, not blocking):** the first CI run on GitHub (`a014acd`, 5 December 2026) passed
+both jobs in 27 s, with two Node.js 20 deprecation warnings from the GitHub Actions used (`actions/checkout@v4`,
+`actions/setup-node@v4`, `shivammathur/setup-php@v2`). Update them to releases that run on a newer Node.js runtime,
+then confirm CI is still green.
+
 ## Day 4–5 checkpoint (3 December 2026)
 
 **State:** working tree clean; 19 local commits not pushed; production unchanged (`v0.1.0`). Nothing is deployed and
