@@ -27,6 +27,10 @@ What the Free plan offers ([Neon plans](https://neon.com/docs/introduction/plans
 Production is small (the development branch, with extra test data, is about 11 MB of the 1 GB limit), so none of
 these comes near a Free limit.
 
+**Confirmed by the owner (4 December 2026):** production is the **root and default** branch, so the manual snapshot is
+available; the project has three branches (production, test, development), so the backup branch and any restore
+branch fit within the limit of 10; production storage is 34.09 MB of the 1 GB limit.
+
 **Procedure, immediately before migrating** *(owner, in the Neon console; approval)*:
 1. Check the project's branch list: confirm which branch is production, whether it is the **root** branch, and how
    many branches exist (a restore adds one backup branch; the limit is 10).
