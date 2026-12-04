@@ -136,6 +136,13 @@ both jobs in 27 s, with two Node.js 20 deprecation warnings from the GitHub Acti
 `actions/setup-node@v4`, `shivammathur/setup-php@v2`). Update them to releases that run on a newer Node.js runtime,
 then confirm CI is still green.
 
+**Maintenance (found during the v0.2.0 deploy checks, not blocking):**
+- Production sends `X-Frame-Options`, `X-Content-Type-Options` and `Referrer-Policy` twice with identical values:
+  once from the `serversideup/php` image (nginx) and once from our Laravel middleware. Harmless, but one source
+  should be dropped.
+- `tests/Browser/product-page.test.mjs` crashes (instead of reporting a failure) when a product has no "Works on"
+  section, as on production before `compatibility:sync`. Make the layout check report a missing section clearly.
+
 ## Day 4–5 checkpoint (3 December 2026)
 
 **State:** working tree clean; 19 local commits not pushed; production unchanged (`v0.1.0`). Nothing is deployed and
