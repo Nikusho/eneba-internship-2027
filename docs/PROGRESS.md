@@ -81,6 +81,7 @@ release tag **`v0.1.0`** (commit `2bf8f4c`). The code is on GitHub at `Nikusho/e
 | README: overview, features, stack, architecture, installation, database isolation, testing, decisions and scope, security, limitations, AI usage, artwork disclosure, live URL | Done locally |
 | README refinements: no absolute guarantees (how constraints, the transaction and row locking prevent double-selling), Laravel 13's same-origin request forgery check, search extensions wording, verified minimums (PHP 8.4.1+ from the locked Symfony 8 packages, Node 22.22+ from React Router), three screenshots in `docs/screenshots/` (local build, throwaway account, fictional key, no personal data) | Done locally |
 | Browser suites updated: `covers-browser` checks listed products show artwork and the others the placeholder; `card-actions` waits for the cards instead of a fixed 2.5 s after clearing the cart (failed while the Vite dev server was running) | Done locally |
+| Version metadata aligned with the locked dependencies: `composer.json` requires PHP `^8.4.1` (was `^8.3`; lock `platform` and `content-hash` refreshed, all 111 package versions unchanged); `package.json` declares `engines.node >=22.22.0` (lock root entry only) | Done locally |
 | Unpublished history cleanup (withdrawn images out of every published commit) | Planned, waits for approval; done first in a separate repository copy |
 
 **Test results (day 7):** PHP 303 tests, 9,079 assertions, all passing. Browser: favicon 14/14, covers-browser 16/16,
