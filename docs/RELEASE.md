@@ -41,7 +41,7 @@ branch fit within the limit of 10; production storage is 34.09 MB of the 1 GB li
 4. Write down the time (UTC) just before migrating. That is the target for an instant restore, and it stays usable
    for 6 hours, so the migrations and data steps run inside that window.
 5. Optional, independent copy: with the owner's approval, install the PostgreSQL 18 client tools and run
-   `pg_dump --format=custom` into `~/eneba-internship-private/backups/` (outside the repository; it contains account
+   `pg_dump --format=custom` into a private folder outside the repository (it contains account
    emails and password hashes, so it stays private and is deleted after the release).
 
 **Restoring, if needed** (each one approved; least disruptive first):
@@ -82,7 +82,7 @@ development and must **not** be set in production.
 
 ## 3. Read-only verification script
 
-`~/eneba-internship-private/release/prod-readonly-check.php` (kept outside the repository because it contains branch
+`prod-readonly-check.php`, kept privately outside the repository (it contains branch
 fingerprints). It loads `.env.production` exactly like `--env=production`, switches the session to READ ONLY before
 any query, and prints only PASS/FAIL, counts and short hashes:
 - `before`: the production branch fingerprint; 10 migrations applied and the 8 above pending; none of the new tables;
