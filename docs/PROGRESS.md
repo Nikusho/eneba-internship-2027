@@ -1,10 +1,66 @@
 # Progress
 
-Checkpoint at the **end of day 6 (4 December 2026)**. Production still runs **`v0.1.0`** (day 3); everything since is
-**committed locally and not pushed** (`main` is 28 commits ahead of `origin/main`). Deadline: **7 December 2026** (internal
-target 6 December). Read this first when resuming. Details live in the linked docs.
+Checkpoint at the **end of the release day (5 December 2026, local time; the production steps ran on 4 December, UTC)**.
+**Production runs the v0.2.0 code** (Render deploy of commit `a014acd`, Auto-Deploy **Off**); every migration and
+targeted data step is applied and verified. **Not yet tagged.** Local `main` is 3 commits ahead of GitHub (docs only).
+Deadline: **7 December 2026**. Read this first when resuming. Details live in the linked docs.
+
+## Release checkpoint (5 December 2026)
+
+**Done, in order** (each step approved by the owner, verified read-only before and after; runbook `docs/RELEASE.md`):
+
+| # | Step | Result |
+|---|---|---|
+| 1 | Version constraints aligned with the lock files | PHP `^8.4.1`, Node `>=22.22.0`; no package changed |
+| 2 | Unpublished history cleanup (withdrawn artwork) | Rehearsed in a separate copy, then applied; mapping in `docs/HISTORY.md`; private backup ref and bundle kept |
+| 3 | Render Auto-Deploy | **Off** (stays off until the release is tagged) |
+| 4 | Credential rotation on v0.1.0 | Production database role password reset and new `APP_KEY` (option B: everyone signed out), applied with Save and deploy; v0.1.0 verified healthy afterwards |
+| 5 | Production identity and backups | Read-only identity check passed; Neon snapshot `pre-v0.2.0` and branch `backup-pre-v0.2.0` (owner); restore point 2026-12-04 20:27:48 UTC |
+| 6 | 8 additive migrations | All applied (18/18); existing data and checksums identical; v0.1.0 kept working |
+| 7 | Push `main` | Fast-forward `6fc748a..a014acd`, pre-push guard passed; repository still **private**; CI green (27 s) with two Node.js 20 deprecation warnings |
+| 8 | Manual Deploy of `a014acd` | Live in 55 s; status-only health, CSP, Permissions-Policy and HSTS verified; read-only CSP browser check with a control |
+| 9 | `covers:sync` | 20 products get the 18 kept covers; 17 keep the placeholder (ran twice by mistake; the second run was a no-op) |
+| 10 | `HomepageSeeder` | 3 blocks, 6 banners (4 hero, 2 side) with artwork; all links lead to results |
+| 11 | `SellerProfileSeeder` | 5 sellers: member since, about, realistic review counts |
+| 12 | `compatibility:sync` | 8 devices, 61 links, 38 products; "Works on" correct for all 37 active products |
+| 13 | `catalog:sync-details` | 38 descriptions, 145 features, console details for 16 products, 58 requirement rows for 22 PC products |
+
+- **Integrity:** after every step, the order, order item and key counts and the key-assignment and offer-price
+  checksums were compared with the baseline. The only change was the owner's own manual test purchase (2 items,
+  keys displayed), confirmed and adopted as the new baseline: 20 orders, 24 order items, keys 761 available / 26 sold.
+- **Browser suites run read-only against production:** favicon 14/14, covers-browser 16/16, home-banners 40/40,
+  seller 20/20, details 15/15, product-page 47/47, plus a read-only CSP check of 12 pages. Writing suites never run
+  against production.
+- **Inactive product** (Halo: The Master Chief Collection) stays hidden: 404, not listed, not searchable.
+- **`.env.production` was deleted** at the end of the day; recreate it only for an approved production step.
+- **Known issue (fix planned first tomorrow):** `compatibility:sync` stores every device with display position 1
+  (an arrow function increments a copy of the counter). The display order is currently correct only because
+  PostgreSQL returns the links in insertion order.
+
+## Remaining tasks (6 December 2026, in order; each production step needs the owner's approval)
+
+1. **Device position fix:** one isolated commit (plain loop in `Compatibility::sync()`), a dry run that reports
+   devices whose name or position differs, regression tests (positions 1–8, corruption detected and repaired, API
+   order follows position, device tables only).
+2. **Nevio branding with the geometric N logo:** replace the marketplace name and mark (header, checkout header,
+   favicon, Apple touch icon, page titles, README); scope to be proposed before implementing.
+3. **Final regression testing:** full PHP suite and every browser suite locally.
+4. **GitHub push and CI verification.**
+5. **Final Render deployment** (Manual Deploy) and the **device position correction** on production
+   (`compatibility:sync` dry run, then the sync; only `devices.position` changes).
+6. **Production verification and security review:** read-only checks, the read-only browser suites, headers, a
+   whole-history secret scan; decide on re-enabling Auto-Deploy; delete the backup branch when no longer needed.
+7. **Release tagging:** `v0.2.0` on the deployed commit, pushed on purpose.
+8. **Complete AI conversation export and submission:** main conversation and every subagent transcript, redacted
+   submission copies without images, then reviewer access and the submission before 7 December.
+
+**Maintenance, not blocking:** GitHub Actions Node.js 20 deprecation warnings; duplicate security headers (nginx and
+Laravel); `product-page` browser suite should report a missing "Works on" section instead of crashing.
 
 ## Where we are
+
+**Since 5 December 2026 every row below marked "Done locally, not pushed" is deployed to production (v0.2.0 code,
+commit `a014acd`), with its migration and data step applied.** The table is kept as the feature history.
 
 **The marketplace is live** at <https://eneba-internship-2027.onrender.com> (Render, Frankfurt, free tier), built from
 release tag **`v0.1.0`** (commit `2bf8f4c`). The code is on GitHub at `Nikusho/eneba-internship-2027` (private for now).
@@ -42,9 +98,9 @@ release tag **`v0.1.0`** (commit `2bf8f4c`). The code is on GitHub at `Nikusho/e
 | Store discount filter: All products / Any discount / 10% / 25% / 50% or more, server-side, in the URL, with counts; Winter Sale and Top deals link to it | ✅ **Done locally (day 4)**, not pushed. No migration; production needs only the planned `HomepageSeeder` step (`docs/API.md` § Discount) |
 | Homepage banners: 4-slide hero carousel (arrows, dots, autoplay with pause, swipe), 2 secondary banners, responsive AI artwork, distinct platform icons with game counts | ✅ **Done locally (day 4)**, not pushed. **Needs a production migration** (`banners` columns) and `db:seed --class=HomepageSeeder`, with approval (`docs/HOMEPAGE.md`) |
 | Account cart: signed-in carts on the server, guest cart merged at login, both restored at login, logout flushes then hides; desktop hearts revealed on hover/focus; product page heart beside the title | ✅ **Done locally (day 4)**, not pushed. **Needs a production migration** (`cart_items`) with approval (`docs/CHECKOUT.md`) |
-| **Visual and catalog improvements** (planned below) | ⏭️ **In progress (day 4)** |
+| **Visual and catalog improvements** (planned below) | ✅ Done (days 4–5) and deployed |
 | README | ✅ **Done locally (day 7)** (`README.md`) |
-| Final transcript export, reviewer access, submission | ⏳ Day 7 (§ Release preparation) |
+| Final transcript export, reviewer access, submission | ⏳ 6 December (§ Remaining tasks) |
 
 ## Day 6 checkpoint (4 December 2026)
 
@@ -89,6 +145,9 @@ home-banners 40/40, card-actions 38/38, product-page 47/47, details 15/15, facet
 app, `public/hot` moved aside and restored byte-identical). All links in the README and `docs/` resolve.
 
 ## Release preparation (priority order; each step needs the owner's approval)
+
+**Status 5 December 2026:** steps 1–5 below are done (see § Release checkpoint); the rest continues as § Remaining
+tasks.
 
 1. **Artwork review:** ✅ done locally on day 7. 16 covers withdrawn (placeholders), 18 kept byte-identical,
    `covers:sync` resets withdrawn covers (`docs/ARTWORK.md` § Artwork review). The one-time cleanup of the unpublished
