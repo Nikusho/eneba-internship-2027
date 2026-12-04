@@ -54,13 +54,13 @@ release tag **`v0.1.0`** (commit `2bf8f4c`). The code is on GitHub at `Nikusho/e
 
 | Work | Commit(s) |
 |---|---|
-| Assignment audit, requirements traceability (`docs/TRACEABILITY.md`; original text kept privately) | `2a9b1ac` |
-| Display key (no codes before an explicit reveal, first reveal recorded), reliable Copy, activation steps, shared order line; isolated rate-limit counters | `2a9b1ac` |
-| Logout can't be undone by in-flight requests (server-side session revocation; cleared private data; other tabs signed out) | `c3bcc1b` |
-| Security hardening: CSP, Permissions-Policy, 240/min API limit, status-only health, patched `sharp`, credential rotation plan | `a6c4e40` |
-| Browser-test stock fixture keeping designed out/low stock; guarded to the declared development database | `340b969`, `6d6e18e` |
-| Pint formatting (separate commit) | `91af473` |
-| Reproducible browser suites in `tests/Browser`, `npm run test:browser`; lightweight GitHub Actions without database credentials | `6d6e18e`, `c6ba01b` |
+| Assignment audit, requirements traceability (`docs/TRACEABILITY.md`; original text kept privately) | `c060b6a` |
+| Display key (no codes before an explicit reveal, first reveal recorded), reliable Copy, activation steps, shared order line; isolated rate-limit counters | `c060b6a` |
+| Logout can't be undone by in-flight requests (server-side session revocation; cleared private data; other tabs signed out) | `d8dbd1d` |
+| Security hardening: CSP, Permissions-Policy, 240/min API limit, status-only health, patched `sharp`, credential rotation plan | `619da79` |
+| Browser-test stock fixture keeping designed out/low stock; guarded to the declared development database | `3deef96`, `f45877f` |
+| Pint formatting (separate commit) | `a8a1eab` |
+| Reproducible browser suites in `tests/Browser`, `npm run test:browser`; lightweight GitHub Actions without database credentials | `f45877f`, `00bffb5` |
 | Browser runner can't run writing suites against production | *(this commit)* |
 
 **Test results (4 December 2026):**
@@ -82,7 +82,7 @@ release tag **`v0.1.0`** (commit `2bf8f4c`). The code is on GitHub at `Nikusho/e
 | README refinements: no absolute guarantees (how constraints, the transaction and row locking prevent double-selling), Laravel 13's same-origin request forgery check, search extensions wording, verified minimums (PHP 8.4.1+ from the locked Symfony 8 packages, Node 22.22+ from React Router), three screenshots in `docs/screenshots/` (local build, throwaway account, fictional key, no personal data) | Done locally |
 | Browser suites updated: `covers-browser` checks listed products show artwork and the others the placeholder; `card-actions` waits for the cards instead of a fixed 2.5 s after clearing the cart (failed while the Vite dev server was running) | Done locally |
 | Version metadata aligned with the locked dependencies: `composer.json` requires PHP `^8.4.1` (was `^8.3`; lock `platform` and `content-hash` refreshed, all 111 package versions unchanged); `package.json` declares `engines.node >=22.22.0` (lock root entry only) | Done locally |
-| Unpublished history cleanup (withdrawn images out of every published commit) | Planned, waits for approval; done first in a separate repository copy |
+| Unpublished history cleanup (withdrawn images out of every published commit): commits after `6fc748a` rewritten once, covers only; authors, dates and messages kept; mapping in `docs/HISTORY.md` | Done (rehearsed and verified in a separate repository copy first) |
 
 **Test results (day 7):** PHP 303 tests, 9,079 assertions, all passing. Browser: favicon 14/14, covers-browser 16/16,
 home-banners 40/40, card-actions 38/38, product-page 47/47, details 15/15, facet 18/18, seller 20/20, checkout 18/18, buynow 25/25, order-keys 18/18 in both modes, csp 8/8 (built
@@ -91,10 +91,8 @@ app, `public/hot` moved aside and restored byte-identical). All links in the REA
 ## Release preparation (priority order; each step needs the owner's approval)
 
 1. **Artwork review:** ✅ done locally on day 7. 16 covers withdrawn (placeholders), 18 kept byte-identical,
-   `covers:sync` resets withdrawn covers (`docs/ARTWORK.md` § Artwork review). **Still open:** the one-time cleanup of
-   the unpublished history so the withdrawn images are never published. It is performed first in a separate copy of
-   the repository, with a private backup, and needs the owner's approval
-   (`~/eneba-internship-private/history-cleanup-plan.md`).
+   `covers:sync` resets withdrawn covers (`docs/ARTWORK.md` § Artwork review). The one-time cleanup of the unpublished
+   history is done too, so no commit we publish contains a withdrawn image (`docs/HISTORY.md`, old-to-new commit IDs).
 2. **README:** ✅ done locally on day 7 (`README.md`). Originally planned contents:
    - setup and how to run the tests (link `docs/TESTING.md`);
    - architecture, scope decisions and justifications (link `docs/TRACEABILITY.md`);
@@ -141,20 +139,20 @@ the production database has not been touched since day 3.
 | Feature | Commit(s) | Doc |
 |---|---|---|
 | Transcript personal-term redaction fix | `831f205` | `docs/TRANSCRIPTS.md` |
-| Original AI-generated covers (WebP), `covers:sync` | `0819fe7` | `docs/ARTWORK.md` |
-| Product card quick actions (Add to cart, View offers) | `2c80e4d`, `0998ca2` | `docs/DESIGN.md` |
-| Wishlist (hearts, page, counter, per account) | `f7c89f5` | `docs/WISHLIST.md` |
-| Account cart (saved per account, guest merge) | `4d12eda` | `docs/CHECKOUT.md` |
-| Homepage banners with artwork | `5e5a958` | `docs/HOMEPAGE.md` |
-| Discount filter | `63b6e2f` | `docs/API.md` |
-| Header fix (1024–1180 px) and faceted filter counts | `171da5b`, `b854b32` | `docs/DESIGN.md`, `docs/API.md` |
-| Seller profiles and seller-scoped catalogue | `b213f0e`, `7a6da31` | `docs/SELLERS.md` |
-| Buy now on every offer (express checkout), new offer rows | `6e84f98` | `docs/CHECKOUT.md` |
-| Verified "Works on" device compatibility; details in About | `b628a35` | `docs/COMPATIBILITY.md` |
-| Product facts and "Works on" beside the cover | `69d0d38` | `docs/DESIGN.md` |
-| Favicon, SVG icon, Apple touch icon | `f48f5f3` | `docs/DESIGN.md` §7 |
-| Original descriptions and verified system requirements | `41c3ce0` | `docs/PRODUCT_DETAILS.md` |
-| Checkout layout with steps, richer summary and confirmation | `9767da0` | `docs/CHECKOUT.md` § Layout |
+| Original AI-generated covers (WebP), `covers:sync` | `052e999` | `docs/ARTWORK.md` |
+| Product card quick actions (Add to cart, View offers) | `078e269`, `7b7b22f` | `docs/DESIGN.md` |
+| Wishlist (hearts, page, counter, per account) | `b18943f` | `docs/WISHLIST.md` |
+| Account cart (saved per account, guest merge) | `01ee709` | `docs/CHECKOUT.md` |
+| Homepage banners with artwork | `9081368` | `docs/HOMEPAGE.md` |
+| Discount filter | `0a3865d` | `docs/API.md` |
+| Header fix (1024–1180 px) and faceted filter counts | `4419a19`, `fdc01a4` | `docs/DESIGN.md`, `docs/API.md` |
+| Seller profiles and seller-scoped catalogue | `b53428c`, `040976d` | `docs/SELLERS.md` |
+| Buy now on every offer (express checkout), new offer rows | `a2b5e47` | `docs/CHECKOUT.md` |
+| Verified "Works on" device compatibility; details in About | `7b31d17` | `docs/COMPATIBILITY.md` |
+| Product facts and "Works on" beside the cover | `b44f1fc` | `docs/DESIGN.md` |
+| Favicon, SVG icon, Apple touch icon | `c57d005` | `docs/DESIGN.md` §7 |
+| Original descriptions and verified system requirements | `f5f0097` | `docs/PRODUCT_DETAILS.md` |
+| Checkout layout with steps, richer summary and confirmation | `a2701c7` | `docs/CHECKOUT.md` § Layout |
 
 **Test results (last full runs, 3 December 2026):**
 
@@ -206,7 +204,7 @@ the production database has not been touched since day 3.
 | `2bf6426` | Homepage "See all" links served by the backend |
 | `2bf8f4c` | Dockerfile and production configuration for Render — **tag `v0.1.0`, first production release** |
 | `6fc748a` | Day 3 checkpoint (last commit on GitHub) |
-| `831f205` … `9767da0` | Days 4–5, local only: see the checkpoint table above |
+| `831f205` … `a2701c7` | Days 4–5, local only: see the checkpoint table above |
 | *(this commit)* | Day 5 checkpoint |
 
 ## Today (day 3): deployment

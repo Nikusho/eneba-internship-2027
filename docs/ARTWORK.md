@@ -131,5 +131,5 @@ tom-clancys-rainbow-six-siege (no logos, text or specific character designs).
   the image columns; other image URLs are left alone). On development this reset exactly 17 products. Production never
   received the covers, so there it only fills in the 18 kept covers.
 - `CoversTest` checks that none of the 16 keys is listed or shipped again.
-- The original images are preserved privately (outside the repository) and aren't part of the published history
-  (`docs/PROGRESS.md` § Release preparation).
+- The original images are preserved privately (outside the repository) and aren't part of the published history:
+  the unpublished commits were rewritten once so that none of them contains a withdrawn image (`docs/HISTORY.md`).

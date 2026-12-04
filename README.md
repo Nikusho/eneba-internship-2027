@@ -282,3 +282,4 @@ Details and the review record: [`docs/ARTWORK.md`](docs/ARTWORK.md).
 | [`docs/PRODUCT_DETAILS.md`](docs/PRODUCT_DETAILS.md), [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md) | Product information and its official sources |
 | [`docs/ARTWORK.md`](docs/ARTWORK.md) | Artwork pipeline and review |
 | [`docs/PROGRESS.md`](docs/PROGRESS.md) | Development log and release checklist |
+| [`docs/HISTORY.md`](docs/HISTORY.md) | One-time cleanup of unpublished commits (withdrawn artwork) and old-to-new commit IDs |
