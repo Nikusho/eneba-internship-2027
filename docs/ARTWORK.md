@@ -1,15 +1,14 @@
 # Product artwork
 
 Product covers are **original AI-generated artwork**, not publisher or Eneba assets. This page explains where they come
-from, how they're built and served, how they reach a database, and which images still need review before the public
-release.
+from, how they're built and served, how they reach a database, and the review that withdrew 16 of them before the
+public release.
 
 ## Disclosure (for the README)
 
-> **Artwork.** Product cover images are original artwork generated with ChatGPT's image generation (OpenAI) for this
-> demo. They are not official game art, and no publisher, platform or Eneba assets are used. Game titles are used only
-> to identify the products. Some images still resemble official characters or include brand marks; they're listed in
-> `docs/ARTWORK.md` for review before the public release. Products without artwork show a generated placeholder.
+The README's "Artwork and intellectual property" section is the public summary. In short: 18 covers (20 products) are
+original images generated with ChatGPT image generation (OpenAI); 16 covers were withdrawn after the review below, and
+those 17 products show the generated placeholder. No claim of ownership or IP clearance is made for AI output.
 
 **Homepage banners** use the same approach: 6 original AI-generated images, processed by `npm run banners`. Details
 are in `docs/HOMEPAGE.md` § Banner artwork. Review notes from 2 December 2026: no text, logos or recognisable
@@ -34,8 +33,9 @@ eneba-covers-source/ (outside the repo, never modified)        scripts/covers.js
 ```
 
 - **Sources** stay outside the repository (default `../eneba-covers-source`; or `npm run covers -- <folder>`, or
-  `COVERS_SOURCE`). File names are the cover keys: `<key>.png|jpg|jpeg|webp`, at least 900 × 1200. The script only
-  reads them.
+  `COVERS_SOURCE`). Since the review, the build uses `~/eneba-covers-source-approved`, which holds copies of the 18
+  approved sources only (the build rejects unlisted source files). The original folder with all 34 is kept, unchanged.
+  File names are the cover keys: `<key>.png|jpg|jpeg|webp`, at least 900 × 1200. The script only reads them.
 - **Validation before writing:** a missing, unmatched or too small source, a duplicate key, or a product listed under
   two covers stops the build, and nothing is written.
 - **Output:** each file name includes the first 8 hex characters of the file's SHA-256, so a changed image gets a new
@@ -46,7 +46,7 @@ eneba-covers-source/ (outside the repo, never modified)        scripts/covers.js
 - **Database columns** (`products`): `cover_image_url` is the relative URL (`/covers/<file>`, the same on every
   environment), `image_license` is the manifest's licence text, and `image_source_url` is `null` because there's no
   external source. Products not in the manifest keep `cover_image_url = null` and `image_license = 'placeholder'`. This
-  applies to the delisted Halo: The Master Chief Collection.
+  applies to the 17 products of the withdrawn covers and the delisted Halo: The Master Chief Collection.
 
 ## `php artisan covers:sync`
 
@@ -81,41 +81,55 @@ suggestions and the cart.
 - `alt=""`: decorative, because the title is always shown as text.
 - If the image fails to load, the generated `CoverPlaceholder` takes its place in the same frame.
 
-## Flagged artwork (review before the public release)
+## Artwork review and withdrawn covers (decision of 4 December 2026)
 
-From the visual review on 2 December 2026. These covers are integrated for development; replacing them only needs new
-source files, `npm run covers` and `covers:sync`.
+All 34 covers were reviewed visually on 2 December and again on 4 December 2026. **Decision (owner, 4 December): the 16
+covers below are withdrawn and their products use the generated placeholder.** Regenerating them was considered (prompts
+were prepared) but deferred, to spend the remaining time before the deadline on release quality. This is a deliberate
+scope and intellectual property decision, recorded in the README.
 
-**Real logos, brand names or text**
+**Withdrawn: real logos, brand names or text**
 
-| Cover | Issue |
+| Cover | Reason |
 |---|---|
-| `gran-turismo-7` | "PORSCHE" on the windscreen, a Porsche crest, Michelin and Mobil 1 logos |
-| `the-legend-of-zelda-tears-of-the-kingdom` | The kingdom's official crest on a banner; a Link-like glider |
-| `pokemon-scarlet`, `pokemon-violet` | Poké Ball emblems on the backpacks (and Violet's tower); Ash-style cap |
-| `hogwarts-legacy` | Gryffindor-style lion crest on the scarf, film-style castle, white owl, Harry-like boy |
-| `ea-sports-fc-25` | Shirt number "25"; branded-looking purple LED boards |
+| `gran-turismo-7` | Real car brand marks (manufacturer name and crest, sponsor logos) |
+| `the-legend-of-zelda-tears-of-the-kingdom` | The kingdom's official crest on a banner; a recognisable hero with the paraglider |
+| `pokemon-scarlet`, `pokemon-violet` | Franchise ball emblems; a trainer in the series' signature outfit |
+| `hogwarts-legacy` | House-style crest and scarf, film-like castle, white owl, a recognisable boy wizard |
+| `ea-sports-fc-25` | The product's number on the shirt; pitch-side boards suggesting league branding |
 
-**Clearly official characters or game designs**
+**Withdrawn: official characters or game-specific designs**
 
 | Cover | Resembles |
 |---|---|
-| `hollow-knight` | The Knight itself, with its mask emblem on the banners |
-| `okami-hd` | Amaterasu |
-| `halo-infinite` | Master Chief's armour |
-| `god-of-war-ragnarok` | Kratos and Atreus |
-| `horizon-forbidden-west` | Aloy, plus a Tallneck-like machine |
-| `super-mario-bros-wonder` | ? blocks, coins, green pipes, Peach's castle |
-| `mario-kart-8-deluxe` | ? item boxes, Rainbow Road, the castle |
+| `hollow-knight` | The main character and its mask emblem |
+| `okami-hd` | The main character (white wolf with red markings) |
+| `halo-infinite` | The main character's armour |
+| `god-of-war-ragnarok` | The two main characters |
+| `horizon-forbidden-west` | The main character and a signature machine |
+| `super-mario-bros-wonder` | Signature blocks, coins, pipes and castle |
+| `mario-kart-8-deluxe` | Signature item boxes, rainbow track and castle |
 
-**Recognisable, less direct (owner's call):** `the-witcher-3-wild-hunt` (Geralt silhouette), `assassins-creed-mirage`
-(the white-hooded assassin), `hades` (Zagreus-like laurel figure), `resident-evil-4` (Leon-like), and mildly
-`sekiro-shadows-die-twice` and `elden-ring`.
+**Withdrawn: medium risk (strongly associated look)**
 
-**Clear (15):** cyberpunk-2077, baldurs-gate-3, red-dead-redemption-2, grand-theft-auto-v, stardew-valley, celeste,
-cities-skylines-ii, sid-meiers-civilization-vi, forza-horizon-5, starfield, marvels-spider-man-2,
-animal-crossing-new-horizons, battlefield-2042, far-cry-6, tom-clancys-rainbow-six-siege.
+| Cover | Resembles |
+|---|---|
+| `the-witcher-3-wild-hunt` (both editions) | The main character's silhouette (white hair, two swords) |
+| `assassins-creed-mirage` | The series' hooded silhouette |
+| `hades` | The main character (laurel, red cloak, sword) |
 
-**Options before the public release:** regenerate the flagged covers with the identifying traits removed (scene only,
-no characters, no emblems or text), or remove their keys from `scripts/covers.json` so those products fall back to
-the placeholder. Removing a key also needs a database step, because `covers:sync` only updates listed products.
+**Kept (18), approved on 4 December 2026:** `resident-evil-4`, `sekiro-shadows-die-twice`, `elden-ring` (low risk:
+generic figures or common fantasy motifs), and cyberpunk-2077, baldurs-gate-3, red-dead-redemption-2,
+grand-theft-auto-v, stardew-valley, celeste, cities-skylines-ii, sid-meiers-civilization-vi, forza-horizon-5,
+starfield, marvels-spider-man-2, animal-crossing-new-horizons, battlefield-2042, far-cry-6,
+tom-clancys-rainbow-six-siege (no logos, text or specific character designs).
+
+**How it was applied:**
+- The 16 keys were removed from `scripts/covers.json` and the covers rebuilt. The 18 kept files are byte-identical to
+  before (same SHA-256, so the same URLs).
+- `covers:sync` resets products that are no longer listed but still point into `/covers/` to the placeholder (only
+  the image columns; other image URLs are left alone). On development this reset exactly 17 products. Production never
+  received the covers, so there it only fills in the 18 kept covers.
+- `CoversTest` checks that none of the 16 keys is listed or shipped again.
+- The original images are preserved privately (outside the repository) and aren't part of the published history
+  (`docs/PROGRESS.md` § Release preparation).

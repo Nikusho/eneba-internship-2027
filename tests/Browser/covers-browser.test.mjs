@@ -57,8 +57,11 @@ await go('/store', 3500);
 if (catalogHasCards) {
   for (let y = 0; y < 15; y++) { await evaluate('window.scrollBy(0, 800)'); await sleep(300); }
   await sleep(1500);
-  const cat = await evaluate(`[...document.querySelectorAll('article.group')].map((a) => ({ img: !!a.querySelector('img[src^="/covers/"]'), ok: !!a.querySelector('img') && a.querySelector('img').naturalWidth === 450 }))`);
-  check('catalog: every product card shows loaded artwork', cat.every((c) => c.img && c.ok), `${cat.filter((c) => c.ok).length}/${cat.length} cards`);
+  // Products in the manifest show their loaded artwork; the others (withdrawn covers, docs/ARTWORK.md) the placeholder.
+  const listed = await evaluate(`fetch('/covers/manifest.json').then((r) => r.json()).then((m) => Object.values(m.covers).flatMap((c) => c.slugs))`);
+  const cat = await evaluate(`[...document.querySelectorAll('article.group')].map((a) => ({ slug: a.querySelector('h3 a').getAttribute('href').split('/').pop(), img: a.querySelector('img[src^="/covers/"]')?.naturalWidth ?? null, placeholder: !!a.querySelector('[aria-hidden="true"][style*="linear-gradient"]') }))`);
+  const wrong = cat.filter((c) => (listed.includes(c.slug) ? c.img !== 450 : c.img !== null || !c.placeholder));
+  check('catalog: listed products show loaded artwork, the others the placeholder', cat.length >= 20 && wrong.length === 0 && cat.some((c) => c.img === 450) && cat.some((c) => c.placeholder), `${cat.filter((c) => c.img === 450).length} artwork + ${cat.filter((c) => c.placeholder).length} placeholders of ${cat.length} cards; wrong: ${wrong.map((c) => c.slug).join(', ')}`);
 }
 
 // 3. Product page: the cover is eager with high priority.

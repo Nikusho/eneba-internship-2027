@@ -26,7 +26,12 @@ const click = async (x, y) => { await mouse('mousePressed', x, y); await mouse('
 const tab = async (shift = false) => { const p = { key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, modifiers: shift ? 8 : 0 }; await send('Input.dispatchKeyEvent', { type: 'keyDown', ...p }); await send('Input.dispatchKeyEvent', { type: 'keyUp', ...p }); await sleep(120); };
 const enter = async () => { const p = { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' }; await send('Input.dispatchKeyEvent', { type: 'keyDown', ...p }); await send('Input.dispatchKeyEvent', { type: 'keyUp', ...p }); await sleep(200); };
 const cartItems = () => ev(`JSON.parse(localStorage.getItem('marketplace-cart-v1') ?? '[]')`);
-const clearCart = async () => { await ev(`localStorage.removeItem('marketplace-cart-v1')`); await send('Page.reload'); await sleep(2500); };
+// Empty the guest cart and reload the current page; on the store, wait until the cards are rendered (no fixed wait).
+const clearCart = async () => {
+  await ev(`localStorage.removeItem('marketplace-cart-v1')`);
+  const here = await ev('location.pathname + location.search');
+  await goto(here, here.startsWith('/store') ? `document.querySelectorAll('article.group').length > 0` : undefined);
+};
 
 // Card geometry helper (n = index of the card on the page).
 const card = (n) => ev(`(() => {

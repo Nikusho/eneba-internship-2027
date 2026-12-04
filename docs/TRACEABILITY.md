@@ -26,7 +26,7 @@ Status: ✅ implemented · ⚠️ implemented, delivery pending · ➖ deliberat
 | Backend in PHP (or Go), REST or GraphQL | ✅ | Laravel 13 (PHP 8.5), REST under `/api` |
 | Any database; data model up to us | ✅ | PostgreSQL 18 (Neon) with database-enforced inventory rules (`docs/ARCHITECTURE.md`) |
 | Architecture, data model and scope are ours to decide; depth over breadth | ✅ | Focus on checkout reliability, search quality and visual fidelity (`docs/REQUIREMENTS.md` §1) |
-| AI use encouraged; must be able to explain the code | ⚠️ | Conventional patterns, documented decisions; the README with an AI-usage section is pending |
+| AI use encouraged; must be able to explain the code | ✅ | Conventional patterns, documented decisions; AI usage described in the README (§ AI usage) |
 
 ## Deliverables
 

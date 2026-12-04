@@ -25,7 +25,7 @@ release tag **`v0.1.0`** (commit `2bf8f4c`). The code is on GitHub at `Nikusho/e
 | Cart, atomic checkout (simulated payment), demo key delivery, order history | ✅ Done (`docs/CHECKOUT.md`) |
 | Homepage: banners, platform shortcuts, best sellers, deals; independent blocks; "See all" links from the backend | ✅ Done (`docs/HOMEPAGE.md`) |
 | Deployment: Dockerfile, trusted proxies, production settings, GitHub, Render, production database | ✅ **Done and verified** (`docs/DEPLOYMENT.md`) |
-| Product artwork: 34 AI-generated covers, manifest, `covers:sync`, lazy loading with placeholder fallback | ✅ **Done locally (day 4)**, not pushed; production still shows placeholders (`docs/ARTWORK.md`) |
+| Product artwork: AI-generated covers, manifest, `covers:sync`, lazy loading with placeholder fallback. After the IP review (day 7), 18 covers kept and 16 withdrawn (17 products use the placeholder) | ✅ **Done locally (days 4 and 7)**, not pushed; production still shows placeholders (`docs/ARTWORK.md`) |
 | Product card quick actions: "Add to cart" (cheapest offer) and "View offers" on hover, focus and touch | ✅ **Done locally (day 4)**, not pushed (`docs/DESIGN.md` `ProductCard`) |
 | Wishlist: hearts on covers and the product page, header counter, `/wishlist` page, saved per account | ✅ **Done locally (day 4)**, not pushed. **Needs a production migration** (`wishlist_items`) with approval (`docs/WISHLIST.md`) |
 | Responsive header fix: no logo/search overlap at 1024–1180 px; overflowing nav links hidden whole and listed in Categories | ✅ **Done locally (day 4)**, not pushed (`docs/DESIGN.md` Header) |
@@ -43,7 +43,8 @@ release tag **`v0.1.0`** (commit `2bf8f4c`). The code is on GitHub at `Nikusho/e
 | Homepage banners: 4-slide hero carousel (arrows, dots, autoplay with pause, swipe), 2 secondary banners, responsive AI artwork, distinct platform icons with game counts | ✅ **Done locally (day 4)**, not pushed. **Needs a production migration** (`banners` columns) and `db:seed --class=HomepageSeeder`, with approval (`docs/HOMEPAGE.md`) |
 | Account cart: signed-in carts on the server, guest cart merged at login, both restored at login, logout flushes then hides; desktop hearts revealed on hover/focus; product page heart beside the title | ✅ **Done locally (day 4)**, not pushed. **Needs a production migration** (`cart_items`) with approval (`docs/CHECKOUT.md`) |
 | **Visual and catalog improvements** (planned below) | ⏭️ **In progress (day 4)** |
-| README, final transcript export, reviewer access, submission | ⏳ Days 5–6 |
+| README | ✅ **Done locally (day 7)** (`README.md`) |
+| Final transcript export, reviewer access, submission | ⏳ Day 7 (§ Release preparation) |
 
 ## Day 6 checkpoint (4 December 2026)
 
@@ -72,12 +73,28 @@ release tag **`v0.1.0`** (commit `2bf8f4c`). The code is on GitHub at `Nikusho/e
 **History preserved:** the raw session, including all subagent transcripts, is snapshotted in
 `~/eneba-internship-transcripts/raw/snapshots/2026-12-04-day6/` (checksums; notes in `SNAPSHOTS.md`).
 
+## Day 7: release preparation (4 December 2026)
+
+| Work | Status |
+|---|---|
+| Artwork IP review: 16 covers withdrawn (placeholders instead of regenerated art, a deliberate scope decision), 18 kept byte-identical; `covers:sync` resets withdrawn covers; dev database synced (17 products) | Done locally |
+| README: overview, features, stack, architecture, installation, database isolation, testing, decisions and scope, security, limitations, AI usage, artwork disclosure, live URL | Done locally |
+| README refinements: no absolute guarantees (how constraints, the transaction and row locking prevent double-selling), Laravel 13's same-origin request forgery check, search extensions wording, verified minimums (PHP 8.4.1+ from the locked Symfony 8 packages, Node 22.22+ from React Router), three screenshots in `docs/screenshots/` (local build, throwaway account, fictional key, no personal data) | Done locally |
+| Browser suites updated: `covers-browser` checks listed products show artwork and the others the placeholder; `card-actions` waits for the cards instead of a fixed 2.5 s after clearing the cart (failed while the Vite dev server was running) | Done locally |
+| Unpublished history cleanup (withdrawn images out of every published commit) | Planned, waits for approval; done first in a separate repository copy |
+
+**Test results (day 7):** PHP 303 tests, 9,079 assertions, all passing. Browser: favicon 14/14, covers-browser 16/16,
+home-banners 40/40, card-actions 38/38, product-page 47/47, details 15/15, facet 18/18, seller 20/20, checkout 18/18, buynow 25/25, order-keys 18/18 in both modes, csp 8/8 (built
+app, `public/hot` moved aside and restored byte-identical). All links in the README and `docs/` resolve.
+
 ## Release preparation (priority order; each step needs the owner's approval)
 
-1. **Artwork review and replacement:** before anything is deployed, because the release makes the covers public.
-   Replace or fall back to the placeholder for the 13 flagged covers, and decide on the 6 "owner's call" covers
-   (`docs/ARTWORK.md` § Flagged artwork). Re-run `covers-browser` and `CoversTest`.
-2. **README:**
+1. **Artwork review:** ✅ done locally on day 7. 16 covers withdrawn (placeholders), 18 kept byte-identical,
+   `covers:sync` resets withdrawn covers (`docs/ARTWORK.md` § Artwork review). **Still open:** the one-time cleanup of
+   the unpublished history so the withdrawn images are never published. It is performed first in a separate copy of
+   the repository, with a private backup, and needs the owner's approval
+   (`~/eneba-internship-private/history-cleanup-plan.md`).
+2. **README:** ✅ done locally on day 7 (`README.md`). Originally planned contents:
    - setup and how to run the tests (link `docs/TESTING.md`);
    - architecture, scope decisions and justifications (link `docs/TRACEABILITY.md`);
    - known limitations (simulated payment, fictional plaintext keys, free-tier cold starts);
@@ -157,9 +174,9 @@ the production database has not been touched since day 3.
 - **Product data** was checked on 2–3 December 2026 against official pages; stores change their listings over time.
   - Xbox editions show no PC requirements, because xbox.com doesn't publish them.
   - Halo: The Master Chief Collection is inactive in the demo catalogue.
-- **Browser scripts** depend on dev-database stock (purchases deplete it), Herd's URL and the Edge install path.
+- **Browser scripts:** resolved on day 6 (repository suites, configurable URL and browser, controlled stock).
 - **Free tier:** Render sleeps after about 15 minutes idle, and Neon pauses idle compute.
-- **Flagged artwork** still needs review before the public release (below).
+- **Flagged artwork:** resolved on day 7. 16 covers withdrawn, their 17 products show the placeholder (`docs/ARTWORK.md`).
 
 **History preserved:**
 
@@ -323,7 +340,7 @@ Agreed scope. **Each item must work end to end:** no placeholder buttons or deco
 | Item | Scope | Notes |
 |---|---|---|
 | **Seller profiles** ✅ | A seller page (`/sellers/{slug}`): name, rating, sales count, member since, their offers; seller names on product pages link to it | Done locally (`docs/SELLERS.md`) |
-| **Product images** ✅ | Original AI-generated covers (ChatGPT image generation) for all 34 games, served as WebP from `public/covers` | Done locally (`docs/ARTWORK.md`). **Before the public release:** review the flagged artwork (below). **To go live (with approval):** push, then `covers:sync` on production |
+| **Product images** ✅ | Original AI-generated covers (ChatGPT image generation), served as WebP from `public/covers` | Done locally (`docs/ARTWORK.md`). Reviewed on day 7: 18 kept, 16 withdrawn. **To go live (with approval):** push, then `covers:sync` on production |
 | **Promotional banners** ✅ | Richer homepage banners closer to Eneba's hero carousel (artwork, call to action, slide controls, autoplay that pauses on hover/focus and respects reduced motion) | Done locally (`docs/HOMEPAGE.md` § Banners). The Winter Sale banner opens the discount filter |
 | **Product card hover actions** ✅ | On hover/focus: quick "Add to cart" (cheapest offer) and "View offers" | Done locally: Eneba-style slide-up panel, keyboard focus reveals it, touch shows it always, phones get an icon button; `cheapest_offer_id` in list items, so no extra requests |
 | **Favicon and app icons** | Our own icon (not Eneba's), `apple-touch-icon`, theme colour | |
@@ -425,7 +442,7 @@ migration also has a `down()` method, but rolling back the schema isn't needed t
 
 - Start Claude Code **from the repository root** so the session is saved with the others (`docs/TRANSCRIPTS.md`).
 - Herd must be running: check `http://eneba-internship-2027.test/api/health`.
-- Run `php artisan test` before changing anything. Expect **301** passing tests.
+- Run `php artisan test` before changing anything. Expect **303** passing tests.
 - Check the live site: `https://eneba-internship-2027.onrender.com/api/health`.
 - Never paste connection strings into chat. Filter database test output (see `docs/TESTING.md`).
 - **Production database:** only with explicit approval. Recreate `.env.production` (gitignored) for the approved step,

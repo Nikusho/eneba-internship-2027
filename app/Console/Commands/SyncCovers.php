@@ -11,9 +11,11 @@ use RuntimeException;
 /**
  * Applies public/covers/manifest.json to existing products without re-seeding (docs/ARTWORK.md).
  *
- * Only the image columns of the listed slugs change; nothing else is touched. Refuses the whole
- * update if the manifest is invalid, an image file is missing, or a slug doesn't exist. Runs in one
- * transaction and is idempotent: a second run reports nothing to change.
+ * Only image columns change; nothing else is touched. Listed slugs get their manifest image. Products
+ * that are no longer listed but still point into /covers/ (a cover that was withdrawn) are reset to the
+ * placeholder; any other image URL is left alone. Refuses the whole update if the manifest is invalid,
+ * an image file is missing, or a slug doesn't exist. Runs in one transaction and is idempotent: a
+ * second run reports nothing to change.
  */
 class SyncCovers extends Command
 {
@@ -27,6 +29,8 @@ class SyncCovers extends Command
     protected $description = 'Update product cover images from the covers manifest';
 
     private const COLUMNS = ['cover_image_url', 'image_license', 'image_source_url'];
+
+    private const PLACEHOLDER = ['cover_image_url' => null, 'image_license' => 'placeholder', 'image_source_url' => null];
 
     public function handle(): int
     {
@@ -56,10 +60,17 @@ class SyncCovers extends Command
             }
         }
 
-        $this->line(sprintf('%d products in the manifest, %d to update.', count($covers), count($changes)));
+        // Withdrawn covers: unlisted products still pointing at a generated cover file.
+        $withdrawn = DB::table('products')->whereNotIn('slug', array_keys($covers))
+            ->where('cover_image_url', 'like', '/covers/%')->orderBy('slug')->get(['slug', 'cover_image_url']);
+        foreach ($withdrawn as $row) {
+            $changes[$row->slug] = ['from' => $row->cover_image_url, 'image' => self::PLACEHOLDER];
+        }
+
+        $this->line(sprintf('%d products in the manifest, %d to update (%d reset to the placeholder).', count($covers), count($changes), $withdrawn->count()));
         if ($changes !== []) {
             $this->table(['Product', 'Current cover', 'New cover'], array_map(
-                fn ($slug, $change) => [$slug, $change['from'] ?? '(placeholder)', $change['image']['cover_image_url']],
+                fn ($slug, $change) => [$slug, $change['from'] ?? '(placeholder)', $change['image']['cover_image_url'] ?? '(placeholder)'],
                 array_keys($changes), $changes,
             ));
         }

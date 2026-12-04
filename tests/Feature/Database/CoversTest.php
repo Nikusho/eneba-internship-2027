@@ -19,6 +19,14 @@ class CoversTest extends TestCase
 
     private const ELDEN = ['elden-ring-steam-global', 'elden-ring-playstation-eu'];
 
+    /** Covers withdrawn after the IP review (docs/ARTWORK.md); these products show the placeholder. */
+    private const WITHDRAWN = [
+        'gran-turismo-7', 'the-legend-of-zelda-tears-of-the-kingdom', 'pokemon-scarlet', 'pokemon-violet',
+        'hogwarts-legacy', 'ea-sports-fc-25', 'hollow-knight', 'okami-hd', 'halo-infinite', 'god-of-war-ragnarok',
+        'horizon-forbidden-west', 'super-mario-bros-wonder', 'mario-kart-8-deluxe', 'the-witcher-3-wild-hunt',
+        'assassins-creed-mirage', 'hades',
+    ];
+
     private ?string $tempDir = null;
 
     protected function tearDown(): void
@@ -34,7 +42,7 @@ class CoversTest extends TestCase
     public function test_every_listed_cover_is_a_450x600_webp_and_no_unlisted_files_are_shipped(): void
     {
         $urls = array_unique(array_column(CoverManifest::load(checkFiles: true), 'cover_image_url'));
-        $this->assertCount(34, $urls);
+        $this->assertCount(18, $urls);
 
         foreach ($urls as $url) {
             $size = getimagesize(public_path($url));
@@ -44,6 +52,17 @@ class CoversTest extends TestCase
 
         $shipped = array_map(fn ($f) => CoverManifest::URL_PREFIX.$f->getFilename(), File::files(public_path('covers')));
         $this->assertEqualsCanonicalizing([...$urls, '/covers/manifest.json'], $shipped);
+    }
+
+    public function test_withdrawn_covers_are_neither_listed_nor_shipped(): void
+    {
+        $listed = json_decode(File::get(base_path('scripts/covers.json')), true)['covers'];
+        $files = array_map(fn ($f) => $f->getFilename(), File::files(public_path('covers')));
+
+        foreach (self::WITHDRAWN as $key) {
+            $this->assertArrayNotHasKey($key, $listed);
+            $this->assertSame([], array_values(array_filter($files, fn ($file) => str_starts_with($file, $key.'.'))), $key);
+        }
     }
 
     public function test_the_manifest_only_lists_seeded_products(): void
@@ -85,14 +104,22 @@ class CoversTest extends TestCase
         $covers = CoverManifest::load();
 
         foreach (Product::where('is_active', true)->get() as $product) {
-            $this->assertSame($covers[$product->slug]['cover_image_url'] ?? 'missing', $product->cover_image_url, $product->slug);
-            $this->assertSame($covers[$product->slug]['image_license'], $product->image_license);
+            $expected = $covers[$product->slug] ?? ['cover_image_url' => null, 'image_license' => 'placeholder'];
+            $this->assertSame($expected['cover_image_url'], $product->cover_image_url, $product->slug);
+            $this->assertSame($expected['image_license'], $product->image_license, $product->slug);
         }
 
-        // Both Witcher 3 editions share one cover.
-        $witcher = Product::where('slug', 'like', 'the-witcher-3-wild-hunt-%')->pluck('cover_image_url')->unique();
-        $this->assertCount(1, $witcher);
-        $this->assertStringStartsWith('/covers/the-witcher-3-wild-hunt.', $witcher->first());
+        // Both Elden Ring platforms share one cover.
+        $elden = Product::whereIn('slug', self::ELDEN)->pluck('cover_image_url')->unique();
+        $this->assertCount(1, $elden);
+        $this->assertStringStartsWith('/covers/elden-ring.', $elden->first());
+
+        // Products of withdrawn covers (both Witcher 3 editions included) keep the placeholder.
+        $withdrawn = Product::where(fn ($q) => array_map(fn ($key) => $q->orWhere('slug', 'like', $key.'-%'), self::WITHDRAWN))->get();
+        $this->assertCount(17, $withdrawn);
+        foreach ($withdrawn as $product) {
+            $this->assertSame([null, 'placeholder'], [$product->cover_image_url, $product->image_license], $product->slug);
+        }
 
         // The delisted product isn't in the manifest.
         $halo = Product::where('slug', 'halo-the-master-chief-collection-xbox-global')->firstOrFail();
@@ -143,6 +170,28 @@ class CoversTest extends TestCase
         $this->assertSame('Edited title', Product::where('slug', 'elden-ring-steam-global')->value('title'));
         $this->assertEquals($before, DB::table('products')->whereNotIn('slug', self::ELDEN)->orderBy('id')->get()->toArray());
 
+        $this->artisan('covers:sync')->expectsOutputToContain('Covers are already up to date.')->assertSuccessful();
+    }
+
+    public function test_sync_resets_withdrawn_covers_to_the_placeholder_and_leaves_other_urls_alone(): void
+    {
+        // A product still pointing at a withdrawn cover file, and one with an unrelated custom URL.
+        DB::table('products')->where('slug', 'hollow-knight-steam-global')
+            ->update(['cover_image_url' => '/covers/hollow-knight.11588a1e.webp', 'image_license' => 'AI-generated']);
+        DB::table('products')->where('slug', 'halo-the-master-chief-collection-xbox-global')->update(['cover_image_url' => '/custom.webp']);
+        $before = DB::table('products')->where('slug', '!=', 'hollow-knight-steam-global')->orderBy('id')->get()->toArray();
+
+        $this->artisan('covers:sync', ['--dry-run' => true])
+            ->expectsOutputToContain('1 to update (1 reset to the placeholder)')
+            ->expectsOutputToContain('hollow-knight-steam-global')
+            ->assertSuccessful();
+        $this->assertSame('/covers/hollow-knight.11588a1e.webp', Product::where('slug', 'hollow-knight-steam-global')->value('cover_image_url'));
+
+        $this->artisan('covers:sync')->expectsOutputToContain('Updated 1 products.')->assertSuccessful();
+
+        $product = Product::where('slug', 'hollow-knight-steam-global')->firstOrFail();
+        $this->assertSame([null, 'placeholder', null], [$product->cover_image_url, $product->image_license, $product->image_source_url]);
+        $this->assertEquals($before, DB::table('products')->where('slug', '!=', 'hollow-knight-steam-global')->orderBy('id')->get()->toArray());
         $this->artisan('covers:sync')->expectsOutputToContain('Covers are already up to date.')->assertSuccessful();
     }
 
