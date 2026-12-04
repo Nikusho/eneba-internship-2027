@@ -100,8 +100,9 @@ app, `public/hot` moved aside and restored byte-identical). All links in the REA
    - AI usage, and the AI artwork disclosure from `docs/ARTWORK.md`.
 
    It must not quote the original assignment text.
-3. **Database backup verification:** check the production branch's point-in-time restore window in Neon, and take a
-   branch snapshot of production immediately before migrating. Write down how a restore would be done.
+3. **Database backup verification:** procedure prepared (`docs/RELEASE.md` § 1): Free plan gives a 6-hour instant
+   restore window and 1 snapshot (root branch only); plus a `backup-pre-v0.2.0` branch right before migrating. The
+   owner confirms the branch layout in the Neon console.
 4. **Production deployment** (`§ Next production deploy` below):
    1. turn Auto-Deploy off;
    2. `.env.production` for this step only, with read-only checks and `migrate:status`;
@@ -385,6 +386,10 @@ for development now and review them before release.
 - Free tier: Render sleeps after about 15 minutes idle (first request 30–60 s); Neon pauses idle compute.
 
 ## Next production deploy (each step needs approval)
+
+**Superseded by `docs/RELEASE.md`** (4 December 2026), which adds the Neon Free-plan backup procedure, the
+read-only before/after checks, health checks, rollback options and the rotation impact. The notes below are kept for
+history.
 
 **Why the order matters:** Render auto-deploys on every push to `main` (`docs/DEPLOYMENT.md`, "On commit"), and the
 image **never migrates automatically** (`AUTORUN_LARAVEL_MIGRATION=false`). If we pushed first, the new code would go

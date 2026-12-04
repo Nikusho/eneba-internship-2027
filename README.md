@@ -277,6 +277,7 @@ Details and the review record: [`docs/ARTWORK.md`](docs/ARTWORK.md).
 | [`docs/AUTH.md`](docs/AUTH.md) | Authentication, logout revocation, security headers, rate limits |
 | [`docs/TESTING.md`](docs/TESTING.md) | Test isolation, reproducing the tests, browser suites, CI |
 | [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Render and Neon deployment, credential rotation |
+| [`docs/RELEASE.md`](docs/RELEASE.md) | v0.2.0 runbook: Neon Free-plan backups, migration review, deployment sequence, rollback, credential rotation |
 | [`docs/DESIGN.md`](docs/DESIGN.md) | Design tokens and components |
 | [`docs/HOMEPAGE.md`](docs/HOMEPAGE.md), [`docs/SELLERS.md`](docs/SELLERS.md), [`docs/WISHLIST.md`](docs/WISHLIST.md) | Feature details |
 | [`docs/PRODUCT_DETAILS.md`](docs/PRODUCT_DETAILS.md), [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md) | Product information and its official sources |

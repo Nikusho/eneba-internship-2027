@@ -133,7 +133,8 @@ push to `main` would serve new code against the old schema.
   the targeted data commands. **Never run CatalogSeeder on production.**
 - **Additive only:** a migration must stay compatible with the code that's live while it runs (new tables or nullable
   and defaulted columns; no drops or renames in the same release).
-- The full checklist for the days 4–5 release is in `docs/PROGRESS.md` § "Next production deploy".
+- The full runbook for the v0.2.0 release (backups, migration review, sequence, rollback, rotation) is in
+  `docs/RELEASE.md`.
 
 ## Step 6: End-to-end check on the public URL *(together)*
 
@@ -146,6 +147,9 @@ push to `main` would serve new code against the old schema.
 | Error page | No stack traces (`APP_DEBUG=false`) |
 
 ## Credential rotation plan
+
+The session and data impact of rotating `APP_KEY` and the Free-plan method for the production role are in
+`docs/RELEASE.md` § 7.
 
 **Rules:**
 - The owner changes every secret value, in the provider's dashboard or locally.
