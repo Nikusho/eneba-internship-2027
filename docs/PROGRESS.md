@@ -115,7 +115,8 @@ app, `public/hot` moved aside and restored byte-identical). All links in the REA
 5. **Production verification:** read-only checks (health, catalogue, search, product pages, headers). Then, only
    with approval, one throwaway purchase in the browser (never with the test runner, which refuses production).
 6. **Credential rotation** (`docs/DEPLOYMENT.md` § Credential rotation plan): the production database role and
-   `APP_KEY` (with `APP_PREVIOUS_KEYS`); the owner changes the values. Before the repository goes public.
+   `APP_KEY` (option B: no previous key, everyone signed out); the owner changes the values. **Decided 4 December:
+   before deploying v0.2.0**, on v0.1.0, then verify v0.1.0 still works (`docs/RELEASE.md` § 5, step 3).
 7. **Final security review before going public:**
    - a whole-history secret scan;
    - `.env*` untracked;

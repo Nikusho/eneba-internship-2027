@@ -107,17 +107,18 @@ released commit.
 |---|---|---|---|
 | 1 | Auto-Deploy **Off** (§4) | Owner | Settings shows Off |
 | 2 | Wake the service and record the baseline: `/up` 200, `/api/health` (v0.1.0 still returns details) | Claude, read-only | Both 200 |
-| 3 | Owner creates `.env.production` (`docs/DEPLOYMENT.md` § Step 5); run `prod-readonly-check.php before` | Owner, then Claude | ALL CHECKS PASSED; row counts and signatures saved |
-| 4 | Neon backups (§1): snapshot if root, `backup-pre-v0.2.0` branch, note the UTC time | Owner *(approval)* | Both visible in the console |
-| 5 | `php artisan migrate --env=production --force` | Claude *(approval)* | Exit code 0 |
-| 6 | `prod-readonly-check.php after`; v0.1.0 still works (`/api/health`, a product page, the store) | Claude, read-only | 18 migrations; counts and signatures unchanged |
-| 7 | `git push origin main` (fast-forward; the pre-push guard runs) | Claude *(approval)* | GitHub `main` = local `main`; no deploy starts |
-| 8 | Render: **Manual Deploy → Deploy latest commit** | Owner *(approval)* | Deploy *Live*; `/up` 200 |
-| 9 | Health checks on the new version (below) | Claude, read-only | All pass |
-| 10 | Data steps, one at a time, each with a dry run first where it exists and `check after` between steps (below) | Claude *(approval each)* | Only the intended tables change |
-| 11 | Production verification: read-only checks, then one throwaway purchase **by hand** (the browser runner refuses writing suites against production) | Together *(approval)* | Key display, order history |
-| 12 | Delete `.env.production`; tag `v0.2.0` and push the tag | Claude *(approval)* | `git ls-files .env*` lists only examples |
-| 13 | Credential rotation (§7), before the repository goes public | Owner *(approval)* | Health and login still work |
+| 3 | **Credential rotation on v0.1.0** (§7): reset the production role password in Neon, new `APP_KEY` (option B, no previous key), both updated in Render with **Save and deploy** (reuses the existing v0.1.0 build) | Owner *(approval)* | Deploy *Live* |
+| 4 | v0.1.0 still works with the new credentials: `/up`, `/api/health` database ok, store, a product page | Claude, read-only | All pass |
+| 5 | Owner creates `.env.production` with the **new** connection string (`docs/DEPLOYMENT.md` § Step 5); run `prod-readonly-check.php before` (production identity) | Owner, then Claude | ALL CHECKS PASSED; row counts and signatures saved |
+| 6 | Neon backups (§1): snapshot if production is the root branch, `backup-pre-v0.2.0` branch, note the UTC time | Owner *(approval)* | Both visible in the console |
+| 7 | `php artisan migrate --env=production --force` | Claude *(approval)* | Exit code 0 |
+| 8 | `prod-readonly-check.php after`; v0.1.0 still works (`/api/health`, a product page, the store) | Claude, read-only | 18 migrations; counts and signatures unchanged |
+| 9 | `git push origin main` (fast-forward; the pre-push guard runs) | Claude *(approval)* | GitHub `main` = local `main`; no deploy starts; repository stays private |
+| 10 | Render: **Manual Deploy → Deploy latest commit** | Owner *(approval)* | Deploy *Live*; `/up` 200 |
+| 11 | Health checks on the new version (below) | Claude, read-only | All pass |
+| 12 | Data steps, one at a time, each with a dry run first where it exists and `check after` between steps (below) | Claude *(approval each)* | Only the intended tables change |
+| 13 | Production verification: read-only checks, then one throwaway purchase **by hand** (the browser runner refuses writing suites against production) | Together *(approval)* | Key display, order history |
+| 14 | Delete `.env.production`; tag `v0.2.0` and push the tag | Claude *(approval)* | `git ls-files .env*` lists only examples |
 
 **Health checks after the deploy (step 9):**
 - `/up` → 200, and `/api/health` → exactly `{"status":"ok"}` (the detailed v0.1.0 response is gone, which confirms
@@ -155,16 +156,22 @@ needed to return to v0.1.0.
 
 ## 7. Credential rotation
 
-Before the repository becomes public, and whenever a value may have been exposed. The owner changes every value.
+**Decided 4 December 2026:** rotate the production role and `APP_KEY` **before deploying v0.2.0** (step 3 of §5),
+with `APP_KEY` option B (no previous key), and check that v0.1.0 still works afterwards. Rotate again whenever a
+value may have been exposed. The owner changes every value.
 Record only the date and the credential's name in `docs/DEPLOYMENT.md`, never a value.
 
 **Production database role (Neon):**
 - The application tables belong to the production role, so the simplest safe method on the Free plan is a
-  **password reset** for that role in the Neon console (Roles → Reset password). The old password stops working at
-  once.
+  **password reset** for that role in the Neon console (Roles → Reset password). New connections need the new
+  password immediately.
 - **Impact:** between the reset and Render picking up the new `DB_URL`, database requests fail (a few minutes for a
-  redeploy). Do it in a quiet moment, right after the release verification.
-- **Steps:** 1. Reset the password in Neon. 2. In Render → Environment, update `DB_URL` and choose to save and deploy.
+  redeploy). Neon roles are per branch, so the reset doesn't affect the development or test branches
+  ([Neon roles](https://neon.com/docs/manage/roles)). Connections that are already open stay open until the
+  service restarts, which the deploy does.
+- **Steps:** 1. Reset the password in Neon. 2. In Render → Environment, update `DB_URL` (and `APP_KEY`, if rotating both) and choose **Save and deploy**,
+  which redeploys the existing build with the new values (no rebuild, no new code;
+  [Render environment variables](https://render.com/docs/configure-environment-variables)).
   3. Check `/api/health`, log in, open an order. 4. Any `.env.production` copy is now useless; delete it anyway.
 - A zero-downtime alternative (a second role with the same privileges, switch, then drop the old one) needs
   ownership and default-privilege grants on every table and isn't worth the risk for this demo.
