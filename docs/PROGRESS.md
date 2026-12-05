@@ -33,13 +33,13 @@ Deadline: **7 December 2026**. Read this first when resuming. Details live in th
   against production.
 - **Inactive product** (Halo: The Master Chief Collection) stays hidden: 404, not listed, not searchable.
 - **`.env.production` was deleted** at the end of the day; recreate it only for an approved production step.
-- **Known issue (fix planned first tomorrow):** `compatibility:sync` stores every device with display position 1
-  (an arrow function increments a copy of the counter). The display order is currently correct only because
-  PostgreSQL returns the links in insertion order.
+- **Known issue, fixed locally on 5 December:** `compatibility:sync` stored every device with display position 1
+  (an arrow function incremented a copy of the counter). Production still has the old positions until the fix is
+  deployed and the sync is run once more (`docs/COMPATIBILITY.md`).
 
-## Remaining tasks (6 December 2026, in order; each production step needs the owner's approval)
+## Remaining tasks (5 December 2026, in order; each production step needs the owner's approval)
 
-1. **Device position fix:** one isolated commit (plain loop in `Compatibility::sync()`), a dry run that reports
+1. ✅ **Device position fix** (done locally, 5 December): one isolated commit (plain loop in `Compatibility::sync()`), a dry run that reports
    devices whose name or position differs, regression tests (positions 1–8, corruption detected and repaired, API
    order follows position, device tables only).
 2. **Nevio branding with the geometric N logo:** replace the marketplace name and mark (header, checkout header,
@@ -100,7 +100,7 @@ release tag **`v0.1.0`** (commit `2bf8f4c`). The code is on GitHub at `Nikusho/e
 | Account cart: signed-in carts on the server, guest cart merged at login, both restored at login, logout flushes then hides; desktop hearts revealed on hover/focus; product page heart beside the title | ✅ **Done locally (day 4)**, not pushed. **Needs a production migration** (`cart_items`) with approval (`docs/CHECKOUT.md`) |
 | **Visual and catalog improvements** (planned below) | ✅ Done (days 4–5) and deployed |
 | README | ✅ **Done locally (day 7)** (`README.md`) |
-| Final transcript export, reviewer access, submission | ⏳ 6 December (§ Remaining tasks) |
+| Final transcript export, reviewer access, submission | ⏳ 5 December (§ Remaining tasks) |
 
 ## Day 6 checkpoint (4 December 2026)
 

@@ -50,8 +50,38 @@ final class Compatibility
         return $changes;
     }
 
-    /** Upsert devices and replace the listed products' links, in one transaction. Returns the number of products changed. */
-    public static function sync(): int
+    /**
+     * Devices whose stored name or display position differs from the data file, independently of any
+     * product links: slug => [[current name, current position] or null if missing, [name, position]].
+     * Positions are 1, 2, 3… in the data file's order.
+     *
+     * @return array<string, array{0: array{0: string, 1: int}|null, 1: array{0: string, 1: int}}>
+     */
+    public static function deviceChanges(): array
+    {
+        $stored = DB::table('devices')->get(['slug', 'name', 'position'])->keyBy('slug');
+
+        $changes = [];
+        $position = 0;
+        foreach (self::data()['devices'] as $slug => $name) {
+            $position++;
+            $current = $stored->get($slug);
+            $before = $current ? [$current->name, (int) $current->position] : null;
+            if ($before !== [$name, $position]) {
+                $changes[$slug] = [$before, [$name, $position]];
+            }
+        }
+
+        return $changes;
+    }
+
+    /**
+     * Write the differing devices and replace the changed products' links, in one transaction.
+     * Nothing is written when both are already correct.
+     *
+     * @return array{devices: int, products: int} the number of devices and products changed
+     */
+    public static function sync(): array
     {
         $data = self::data();
         foreach ($data['products'] as $slug => $devices) {
@@ -59,16 +89,22 @@ final class Compatibility
                 throw new RuntimeException("{$slug}: unknown devices ".implode(', ', $unknown));
             }
         }
+        $deviceChanges = self::deviceChanges();
         $changes = self::changes();
+        if ($deviceChanges === [] && $changes === []) {
+            return ['devices' => 0, 'products' => 0];
+        }
 
-        DB::transaction(function () use ($data, $changes) {
+        DB::transaction(function () use ($deviceChanges, $changes) {
             $now = now();
-            $position = 0;
-            DB::table('devices')->upsert(
-                array_map(fn ($slug, $name) => ['slug' => $slug, 'name' => $name, 'position' => ++$position, 'created_at' => $now, 'updated_at' => $now], array_keys($data['devices']), $data['devices']),
-                ['slug'],
-                ['name', 'position', 'updated_at'],
-            );
+            // A plain loop: the old arrow function incremented a copy of the counter, so every device got position 1.
+            $rows = [];
+            foreach ($deviceChanges as $slug => [, [$name, $position]]) {
+                $rows[] = ['slug' => $slug, 'name' => $name, 'position' => $position, 'created_at' => $now, 'updated_at' => $now];
+            }
+            if ($rows !== []) {
+                DB::table('devices')->upsert($rows, ['slug'], ['name', 'position', 'updated_at']);
+            }
             if ($changes === []) {
                 return;
             }
@@ -84,6 +120,6 @@ final class Compatibility
             DB::table('product_device')->insert($links);
         });
 
-        return count($changes);
+        return ['devices' => count($deviceChanges), 'products' => count($changes)];
     }
 }

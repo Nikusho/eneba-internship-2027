@@ -17,11 +17,17 @@ Devices: Windows, macOS, Linux, PS4, PS5, Xbox One, Xbox Series X|S, Nintendo Sw
 
 - **The data:** `database/seeders/data/compatibility.php` holds the devices, a `product slug → [devices]` map, and
   `allowed` (which devices each activation platform can ever list).
-- **Applying it:** `App\Catalog\Compatibility` upserts the devices and replaces the links of the listed products, in
-  one transaction. **It touches only `devices` and `product_device`.**
+- **Applying it:** `App\Catalog\Compatibility` writes the devices whose name or display position differs (positions
+  1–8 in the data file's order) and replaces the links of the products whose devices differ, in one transaction.
+  When both are already correct, nothing is written. **It touches only `devices` and `product_device`.**
 - **Development and tests:** `CatalogSeeder` calls it.
 - **Production:** `php artisan compatibility:sync` (`--dry-run` lists the changes first; confirmation is required in
-  production). It's a targeted update, so products, offers, keys and orders are never touched.
+  production). The dry run checks **devices on their own** (current and new name and position) and then the product
+  links, so a wrong position shows even when every link is correct.
+- **Fixed 5 December 2026:** until then the sync stored every device with position 1, because an arrow function
+  incremented a copy of the counter. The order on the site was right only because PostgreSQL happened to return
+  equal positions in insertion order. Databases synced before the fix are corrected by running the sync once more;
+  it updates only `devices.position` (7 devices: Windows was already 1). It's a targeted update, so products, offers, keys and orders are never touched.
 
 **API:** `GET /api/products/{slug}` includes `works_on: [{ name, slug }]` in display order, or `[]`. It's loaded
 together with the product's other related data (a fixed number of queries).
@@ -59,12 +65,16 @@ One, Series X|S; Nintendo eShop: Switch).
 
 ## Tests
 
-- **`tests/Feature/Api/CompatibilityTest.php` (8):**
+- **`tests/Feature/Api/CompatibilityTest.php` (13):**
   - data integrity, and devices consistent with each store;
   - API order, and an empty list for a product without verified devices;
   - re-running the sync changes nothing, and corrections are restored;
   - `compatibility:sync` (dry run, update, already up to date) touches only device tables, with products, offers,
     keys and orders compared before and after;
+  - device positions: stored as 1–8 in the data file's order; the API order follows position, not link insertion
+    order; with the old all-1 positions, the dry run reports exactly the 7 wrong devices while the links are correct,
+    one sync repairs them without touching links, products, offers, keys, orders or the correct device, and device
+    and link corrections are committed in one transaction;
   - `SellerProfileSeeder` only changes seller profile fields;
   - a fixed query count.
 - **Browser (47 checks):**

@@ -25,12 +25,22 @@ class SyncCompatibility extends Command
     {
         try {
             $changes = Compatibility::changes();
+            $deviceChanges = Compatibility::deviceChanges();
         } catch (RuntimeException $e) {
             $this->error($e->getMessage());
 
             return self::FAILURE;
         }
 
+        // Devices are checked on their own, so a wrong name or position shows even when every link is correct.
+        $this->line(sprintf('%d devices listed, %d to update.', count(Compatibility::data()['devices']), count($deviceChanges)));
+        if ($deviceChanges !== []) {
+            $show = fn (?array $device) => $device === null ? '(missing)' : "{$device[0]}, position {$device[1]}";
+            $this->table(['Device', 'Current', 'New'], array_map(
+                fn ($slug, $change) => [$slug, $show($change[0]), $show($change[1])],
+                array_keys($deviceChanges), $deviceChanges,
+            ));
+        }
         $this->line(sprintf('%d products listed, %d to update.', count(Compatibility::data()['products']), count($changes)));
         if ($changes !== []) {
             $this->table(['Product', 'Current', 'New'], array_map(
@@ -54,7 +64,15 @@ class SyncCompatibility extends Command
 
             return self::FAILURE;
         }
-        $this->info($updated === 0 ? 'Compatibility is already up to date.' : "Updated {$updated} products.");
+        if ($updated['devices'] === 0 && $updated['products'] === 0) {
+            $this->info('Compatibility is already up to date.');
+        }
+        if ($updated['devices'] > 0) {
+            $this->info("Updated {$updated['devices']} devices.");
+        }
+        if ($updated['products'] > 0) {
+            $this->info("Updated {$updated['products']} products.");
+        }
 
         return self::SUCCESS;
     }
