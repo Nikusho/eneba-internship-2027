@@ -62,7 +62,7 @@ Paste it **only** into the two places below, and never into chat or code:
    | Name | Value | Notes |
    |---|---|---|
    | `PORT` | `8080` | Where Render sends traffic; nginx listens there |
-   | `APP_NAME` | `Marketplace Demo` | |
+   | `APP_NAME` | `Nevio` | Shown in the page title ("Nevio – Digital Games Marketplace") and metadata |
    | `APP_ENV` | `production` | |
    | `APP_DEBUG` | `false` | Never `true` in production: error pages would show internals |
    | `APP_KEY` | *(generate, below)* | Encrypts sessions and cookies |

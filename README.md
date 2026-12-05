@@ -1,6 +1,7 @@
-# Digital game key marketplace (Eneba Internship Assignment 2027)
+# Nevio: a digital game key marketplace (Eneba Internship Assignment 2027)
 
-A full-stack marketplace for digital game keys, built as the Eneba Internship Assignment 2027. Customers browse and
+**Nevio** ("Unlock your next adventure.") is a full-stack marketplace for digital game keys, built as the Eneba
+Internship Assignment 2027. Customers browse and
 search a catalogue, compare offers from several sellers, check out with a simulated payment and receive fictional
 digital keys.
 
@@ -9,7 +10,8 @@ a quiet period can take 30–60 seconds while the service wakes up.
 
 > **This is a demo.** Payments are simulated, the sellers are fictional, and every key is a fictional
 > `DEMO-XXXX-XXXX-XXXX` code that can't be redeemed anywhere. Game titles are used only to identify products. This
-> project isn't affiliated with Eneba or with any publisher or platform.
+> project isn't affiliated with Eneba or with any publisher or platform. **Nevio is a fictional brand** created for this
+> assignment; it is not Eneba and not a real shop.
 
 ## Contents
 
@@ -149,7 +151,7 @@ Details: [`docs/TESTING.md`](docs/TESTING.md) and [`docs/DEPLOYMENT.md`](docs/DE
 | Level | What it covers | Command |
 |---|---|---|
 | **CI checks** (GitHub Actions, no database needed) | Type checking, production build, Pint formatting, npm and Composer audits | `npm run typecheck && npm run build && npm audit --audit-level=high`, `vendor/bin/pint --test && composer audit` |
-| **PHP tests** (303) | API, search, checkout, concurrency (two buyers, last key), idempotency, database rules, auth, logout revocation, rate limits, security headers | `php artisan test` |
+| **PHP tests** (308) | API, search, checkout, concurrency (two buyers, last key), idempotency, database rules, auth, logout revocation, rate limits, security headers | `php artisan test` |
 | **Browser tests** (17 suites, about 450 checks) | Real Chromium against the running app: layouts from 320 to 1920 px, cart, checkout, Buy now, Display key and Copy, logout across tabs, CSP | `npm run test:browser` |
 
 **PHP tests** need their own empty PostgreSQL database:
@@ -260,7 +262,8 @@ This project was built with **Claude Code** (Anthropic) as an AI pair programmer
   products deliberately use our generated placeholder (a gradient in the marketplace colours with the game title).
   This was a scope decision to focus the remaining time on release quality.
 - **Homepage banners** were generated the same way and show scenes without text, logos or recognisable characters.
-- **Branding:** the marketplace logo and favicon are our own; the Eneba logo isn't used.
+- **Branding:** the Nevio name, logo (a gradient diamond with a geometric N) and favicon are our own; the Eneba logo
+  isn't used. The icons are rebuilt from their SVG sources with `npm run icons`.
 - **Game titles and platform names** are used only to identify products. They belong to their respective owners.
 
 Details and the review record: [`docs/ARTWORK.md`](docs/ARTWORK.md).

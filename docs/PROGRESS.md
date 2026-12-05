@@ -42,7 +42,7 @@ Deadline: **7 December 2026**. Read this first when resuming. Details live in th
 1. ✅ **Device position fix** (done locally, 5 December): one isolated commit (plain loop in `Compatibility::sync()`), a dry run that reports
    devices whose name or position differs, regression tests (positions 1–8, corruption detected and repaired, API
    order follows position, device tables only).
-2. **Nevio branding with the geometric N logo:** replace the marketplace name and mark (header, checkout header,
+2. ✅ **Nevio branding with the geometric N logo** (done locally, 5 December; variant A, no DEMO tag): replace the marketplace name and mark (header, checkout header,
    favicon, Apple touch icon, page titles, README); scope to be proposed before implementing.
 3. **Final regression testing:** full PHP suite and every browser suite locally.
 4. **GitHub push and CI verification.**
@@ -91,7 +91,7 @@ release tag **`v0.1.0`** (commit `2bf8f4c`). The code is on GitHub at `Nikusho/e
 | Order keys: hidden until "Display key" (owner-only POST endpoint, first reveal recorded per key, no-store), reliable Copy (fallback for plain HTTP, visible success/failure), platform activation steps, one shared order line on the confirmation and the order page, history thumbnails; rate limits isolated per endpoint | ✅ **Done locally (day 5)**, not pushed. **Needs a production migration** (`product_keys.revealed_at`) (`docs/CHECKOUT.md` § Key reveal) |
 | Checkout redesign: simplified checkout layout with logo and Cart → Payment → Get your product steps (Cart skipped for Buy now), order summary with artwork, seller, platform, region, quantity and price, confirmation page with the product and its keys | ✅ **Done locally (day 5)**, not pushed. No migration |
 | Product details: original descriptions and features with Read more / Read less, System requirements (PC tabs for Windows / macOS / Linux, or console facts), all verified against official store pages and documented | ✅ **Done locally (day 5)**, not pushed. Needs a production migration and `catalog:sync-details`, with approval (`docs/PRODUCT_DETAILS.md`) |
-| Favicon and browser branding: our marketplace mark as SVG icon (pixel-grid M, legible at 16 px), ICO (16/32/48) and 180 px Apple touch icon; theme colour | ✅ **Done locally (day 4)**, not pushed. No migration (`docs/DESIGN.md` §7) |
+| Favicon and browser branding: the Nevio mark (since 5 December; before that an M) as SVG icon (pixel-grid N, legible at 16 px), ICO (16/32/48) and 180 px Apple touch icon; theme colour | ✅ **Done locally (day 4)**, not pushed. No migration (`docs/DESIGN.md` §7) |
 | Buy now on every offer (express checkout of that seller's offer; the cart is untouched), redesigned offer rows, compact seller profile bar | ✅ **Done locally (day 4)**, not pushed. No migration (`docs/CHECKOUT.md` § Buy now) |
 | Seller profiles: `/sellers/{slug}` with avatar, rating, verified, member since, about, completed sales (from paid orders), offer counts; the store catalog scoped to the seller (their prices, stock, offers, faceted counts); seller links on product pages | ✅ **Done locally (day 4)**, not pushed. **Needs a production migration** (`sellers` columns) and `db:seed --class=SellerProfileSeeder` for the new seller data (only seller columns), with approval (`docs/SELLERS.md`) |
 | Faceted filter counts: each group counts with the other groups' filters (OR within, AND between), zero options disabled unless selected, price range follows other filters, one counts query | ✅ **Done locally (day 4)**, not pushed. No migration (`docs/API.md` § Filter counts) |
@@ -518,7 +518,7 @@ migration also has a `down()` method, but rolling back the schema isn't needed t
 
 - Start Claude Code **from the repository root** so the session is saved with the others (`docs/TRANSCRIPTS.md`).
 - Herd must be running: check `http://eneba-internship-2027.test/api/health`.
-- Run `php artisan test` before changing anything. Expect **303** passing tests.
+- Run `php artisan test` before changing anything. Expect **308** passing tests.
 - Check the live site: `https://eneba-internship-2027.onrender.com/api/health`.
 - Never paste connection strings into chat. Filter database test output (see `docs/TESTING.md`).
 - **Production database:** only with explicit approval. Recreate `.env.production` (gitignored) for the approved step,

@@ -183,7 +183,7 @@ These are our own React components (TypeScript), built from the tokens above. Th
 | `PurchasedItem` | One order line, identical on the confirmation and the order page: thumbnail, title link, platform · region, a Seller / Quantity / Price list, line total; masked keys (`••••-••••-••••-••••`) and an `accent` **Display key(s)** button (44 px); after reveal each code with Copy ("Copied" or a visible failure message with the key selected) and "First displayed …" in small secondary text; "How to activate on …" as a numbered list. Order history rows show stacked thumbnails (`docs/CHECKOUT.md` § Key reveal) |
 | `CheckoutShell` | `/cart`, `/checkout`, `/checkout/complete/:ref`: demo bar, a header with only the logo and `CheckoutSteps`, a slim footer (`docs/CHECKOUT.md` § Layout) |
 | `CheckoutSteps` | `nav` "Checkout progress" with an `ol`: 28 px circles (done: `highlight` with a check; current: `accent` with its number; skipped: dashed outline with "–" and "(skipped)"; upcoming: outlined), connectors `highlight` once reached. Phones: labels under the circles; from `sm`: inline |
-| `Header` | Desktop: logo (never shrinks), `SearchBox` (takes the remaining space, up to 550 px; about 400 px at 1024 px), wishlist, cart and account actions, plus `CategoryNav`: navigation links that don't fit are hidden whole (`visibility: hidden`, so never focusable) and are all in the Categories menu (Browse, Platforms, Genres). Checked every 20 px from 320 to 1920, guest and signed in. Below `lg`: hamburger, logo, icon actions (search, wishlist, cart, account; 44 px each), search opens as a full-width overlay. The logo's "demo" tag shows from 440 px, the wordmark is 16 px below 375 px and hidden below 360 px, so the icons always fit |
+| `Header` | Desktop: logo (never shrinks), `SearchBox` (takes the remaining space, up to 550 px; about 400 px at 1024 px), wishlist, cart and account actions, plus `CategoryNav`: navigation links that don't fit are hidden whole (`visibility: hidden`, so never focusable) and are all in the Categories menu (Browse, Platforms, Genres). Checked every 20 px from 320 to 1920, guest and signed in. Below `lg`: hamburger, logo, icon actions (search, wishlist, cart, account; 44 px each), search opens as a full-width overlay. The logo has no tag; the wordmark is 16 px below 375 px and hidden below 360 px, so the icons always fit |
 | `WishlistButton` | **Cards:** heart in the top-right corner of the cover: 44 px button, 32 px `surface-footer` circle. On hover devices (`md`+) it fades in with the quick actions on hover or keyboard focus; touch screens always show it. **Product page:** a 44 px outlined square right of the title section (no public counter). Outline heart, filled `accent` when saved; `aria-pressed`. Errors appear in a small panel under it. `WishlistHeaderLink`: header heart with an `accent` count badge, like the cart (`docs/WISHLIST.md`) |
 | `CategoryNav` | Second row of links, built from `/api/products/filters` (platforms → `/store?platform[]=…`), so nothing is hardcoded |
 | `Footer` | Our own link columns (store, help, project: GitHub and the assignment), the demo disclaimer, no payment logos |
@@ -264,20 +264,22 @@ UI doesn't pretend they exist.
 
 | Reference element | Our version |
 |---|---|
-| Eneba logo and wordmark | **Our own wordmark**: the product name in Metropolis 800, lowercase, with a simple geometric mark built from our palette (`Logo`: a rounded diamond with an `accent` → `highlight` gradient and a dark `surface-card` "M") |
+| Eneba logo and wordmark | **Our own brand, Nevio**: the lowercase wordmark "nevio" in Metropolis 800 with a simple geometric mark built from our palette (`Logo`: a rounded diamond with an `accent` → `highlight` gradient and a dark `surface-card` geometric "N"). No tag next to it; the demo disclaimers are in the notice bar and the footers |
 | Eneba favicon | **Our mark** (see below) |
 
 **Favicon and browser branding** (`resources/views/app.blade.php`):
 
 | File | Use | Notes |
 |---|---|---|
-| `public/favicon.svg` | Browser tabs (modern browsers) | The logo's diamond, enlarged to fill the 32-unit box, transparent around it so the yellow → teal shape stands out on light and dark tabs. The M is drawn on the 16 px pixel grid (2 px legs, 1 px diagonals): a stroked M closes its V at 16 px and reads as an "H" |
+| `public/favicon.svg` | Browser tabs (modern browsers) | The logo's diamond, enlarged to fill the 32-unit box, transparent around it so the yellow → teal shape stands out on light and dark tabs. The N is drawn on the 16 px pixel grid (2 px legs, a 1 px diagonal stepping one pixel per column), so it stays sharp and legible in a 16 px tab |
 | `public/favicon.ico` | Fallback (`sizes="32x32"`) | 16, 32 and 48 px PNG images rendered from `favicon.svg` |
 | `public/apple-touch-icon.png` | iOS home screen, 180 × 180 | From `resources/branding/apple-touch-icon.svg`: the smooth logo mark on `surface-page` (iOS fills transparency with black and rounds the corners itself) |
 | `<meta name="theme-color" content="#4618ac">` | Mobile browser bars | The header colour (`surface-page`) |
 
-The PNGs are regenerated from the SVG sources with sharp (ICO entries are PNG images). `tests/Feature/BrandingTest.php`
-checks the head tags on SPA routes and the files' sizes and palette.
+The PNGs are rebuilt from the SVG sources with `npm run icons` (`scripts/build-icons.mjs`, sharp; ICO entries are PNG
+images). `tests/Feature/BrandingTest.php` checks the title ("Nevio – Digital Games Marketplace"), the description,
+`application-name` and the icon tags on SPA routes, and the files' sizes and palette; the `favicon` browser suite checks
+the rendered 16 px N, the wordmark, page titles ("Cart · Nevio"), the tagline and the disclaimers.
 | Game artwork | Original AI-generated artwork (`ProductCover`, `docs/ARTWORK.md`); `CoverPlaceholder` (generated gradient + title) as the fallback |
 | Banner artwork | Original AI-generated artwork (`docs/HOMEPAGE.md` § Banners), with text as real HTML over or below it; our gradients as the fallback |
 | Platform icons on the homepage | Generic Lucide icons per platform (`MonitorPlay`, `Gamepad2`, `Joystick`, `Gamepad`, `Trophy`, `Swords`), never platform logos |
@@ -302,7 +304,7 @@ checks the head tags on SPA routes and the files' sizes and palette.
 
 | # | Question | Decision |
 |---|---|---|
-| 1 | Product name and wordmark shown in the header | Keep the existing app name: lowercase **"marketplace"** in Metropolis 800, with a small "demo" tag next to it. It's neutral, can't be mistaken for Eneba, and doesn't clash with real products |
+| 1 | Product name and wordmark shown in the header | **Nevio** (since 5 December 2026; before that, the neutral "marketplace" with a "demo" tag): lowercase **"nevio"** in Metropolis 800, tagline "Unlock your next adventure.". A fictional name that can't be mistaken for Eneba |
 | 2 | Font | **Metropolis** (the same free, public-domain typeface), with Montserrat as fallback |
 | 3 | Icon set | **Lucide** |
 | 4 | Product page container width | **1360 px**, as in the reference |
