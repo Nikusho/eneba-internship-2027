@@ -1,9 +1,10 @@
 # Progress
 
-Checkpoint at the **end of the release day (5 December 2026, local time; the production steps ran on 4 December, UTC)**.
-**Production runs the v0.2.0 code** (Render deploy of commit `a014acd`, Auto-Deploy **Off**); every migration and
-targeted data step is applied and verified. **Not yet tagged.** Local `main` is 3 commits ahead of GitHub (docs only).
-Deadline: **7 December 2026**. Read this first when resuming. Details live in the linked docs.
+Checkpoint on **5 December 2026 (evening)**. **The live site is Nevio** at <https://nevio-marketplace.onrender.com> (Render service
+`nevio-marketplace`, commit `b6c1848`, Auto-Deploy **Off**), on the same Neon production database. Every migration and
+data step is applied and verified, the device positions are corrected, and the owner has checked the site by hand.
+**Not yet tagged.** The original `eneba-internship-2027.onrender.com` service still runs and will be suspended after
+the review. Deadline: **7 December 2026**. Read this first when resuming. Details live in the linked docs.
 
 ## Release checkpoint (5 December 2026)
 
@@ -24,6 +25,13 @@ Deadline: **7 December 2026**. Read this first when resuming. Details live in th
 | 11 | `SellerProfileSeeder` | 5 sellers: member since, about, realistic review counts |
 | 12 | `compatibility:sync` | 8 devices, 61 links, 38 products; "Works on" correct for all 37 active products |
 | 13 | `catalog:sync-details` | 38 descriptions, 145 features, console details for 16 products, 58 requirement rows for 22 PC products |
+| 14 | Device position fix (`b6be8a9`) | Plain loop in `Compatibility::sync()`, a device check in the dry run independent of links, 5 regression tests (reproduced first) |
+| 15 | Nevio branding (`aaf3fb1`, docs `b6c1848`) | Variant A (yellow → teal diamond, geometric N), "nevio" wordmark without a tag, icons via `npm run icons`, titles and metadata, tagline, Nevio disclaimer; README screenshots retaken |
+| 16 | Final regression (local) | **PHP 308 tests, 9,124 assertions; 17 browser suites passing** (order-keys in both modes; CSP 8/8 on the built app with `public/hot` moved aside and restored) |
+| 17 | Push `main` | Fast-forward `a014acd..b6c1848` after a pre-push review (no secrets, private data or withdrawn artwork; guard active); CI green (23 s) |
+| 18 | New Render service `nevio-marketplace` | Created by the owner (fresh `APP_KEY`, same production `DB_URL`, Auto-Deploy Off, build context `.`); `b6c1848` live; read-only checks: health, branding, headers, cookies, catalogue identical to the old service; favicon 20/20, covers-browser 16/16, home-banners 40/40, seller 20/20, details 15/15, product-page 47/47, CSP check of 12 pages with a control |
+| 19 | Device position correction on production | Dry run "7 devices, 0 products"; `compatibility:sync` once: "Updated 7 devices."; positions 1–8, 61 links unchanged, dry run afterwards 0/0, integrity identical, "Works on" 37/37 in order on both services, product-page 47/47 |
+| 20 | Manual production verification on Nevio (owner) | All nine checks passed: login, wishlist, cart, simulated checkout, Display key, Copy, order history, logout and login again |
 
 - **Integrity:** after every step, the order, order item and key counts and the key-assignment and offer-price
   checksums were compared with the baseline. The only change was the owner's own manual test purchase (2 items,
@@ -33,9 +41,12 @@ Deadline: **7 December 2026**. Read this first when resuming. Details live in th
   against production.
 - **Inactive product** (Halo: The Master Chief Collection) stays hidden: 404, not listed, not searchable.
 - **`.env.production` was deleted** at the end of the day; recreate it only for an approved production step.
-- **Known issue, fixed locally on 5 December:** `compatibility:sync` stored every device with display position 1
-  (an arrow function incremented a copy of the counter). Production still has the old positions until the fix is
-  deployed and the sync is run once more (`docs/COMPATIBILITY.md`).
+- **Device positions, fixed:** `compatibility:sync` used to store every device with display position 1 (an arrow
+  function incremented a copy of the counter). Fixed in `b6be8a9` and corrected on production on 5 December
+  (`docs/COMPATIBILITY.md`).
+- **Baseline after the manual verification:** the owner's checks on Nevio included a simulated purchase, so the order
+  and key counts have moved on from the last recorded baseline (20 orders, keys 761 / 26). The next read-only check
+  records the new numbers.
 
 ## Remaining tasks (5 December 2026, in order; each production step needs the owner's approval)
 
@@ -44,12 +55,13 @@ Deadline: **7 December 2026**. Read this first when resuming. Details live in th
    order follows position, device tables only).
 2. ✅ **Nevio branding with the geometric N logo** (done locally, 5 December; variant A, no DEMO tag): replace the marketplace name and mark (header, checkout header,
    favicon, Apple touch icon, page titles, README); scope to be proposed before implementing.
-3. **Final regression testing:** full PHP suite and every browser suite locally.
-4. **GitHub push and CI verification.**
-5. **Final Render deployment** (Manual Deploy) and the **device position correction** on production
-   (`compatibility:sync` dry run, then the sync; only `devices.position` changes).
-6. **Production verification and security review:** read-only checks, the read-only browser suites, headers, a
-   whole-history secret scan; decide on re-enabling Auto-Deploy; delete the backup branch when no longer needed.
+3. ✅ **Final regression testing:** PHP 308 tests, 9,124 assertions; 17 browser suites passing.
+4. ✅ **GitHub push and CI verification:** `b6c1848`, CI green.
+5. ✅ **Final Render deployment and device position correction:** the new `nevio-marketplace` service, then
+   `compatibility:sync` on production (7 devices).
+6. **Production verification and security review:** ✅ read-only checks and the owner's nine manual checks on Nevio.
+   Still open: the security review (a whole-history secret scan, headers), deciding on re-enabling Auto-Deploy,
+   deleting the backup branch when no longer needed, and **suspending the original service** (not deleting it).
 7. **Release tagging:** `v0.2.0` on the deployed commit, pushed on purpose.
 8. **Complete AI conversation export and submission:** main conversation and every subagent transcript, redacted
    submission copies without images, then reviewer access and the submission before 7 December.
@@ -62,8 +74,9 @@ Laravel); `product-page` browser suite should report a missing "Works on" sectio
 **Since 5 December 2026 every row below marked "Done locally, not pushed" is deployed to production (v0.2.0 code,
 commit `a014acd`), with its migration and data step applied.** The table is kept as the feature history.
 
-**The marketplace is live** at <https://eneba-internship-2027.onrender.com> (Render, Frankfurt, free tier), built from
-release tag **`v0.1.0`** (commit `2bf8f4c`). The code is on GitHub at `Nikusho/eneba-internship-2027` (private for now).
+**The marketplace is live as Nevio** at <https://nevio-marketplace.onrender.com> (Render, Frankfurt, free tier, commit `b6c1848`). Until
+5 December it ran at `https://eneba-internship-2027.onrender.com`, first from release tag **`v0.1.0`** (commit
+`2bf8f4c`) and then the v0.2.0 code (`a014acd`); that service is kept until it's suspended. The code is on GitHub at `Nikusho/eneba-internship-2027` (private for now).
 
 | Area | Status |
 |---|---|
@@ -519,7 +532,7 @@ migration also has a `down()` method, but rolling back the schema isn't needed t
 - Start Claude Code **from the repository root** so the session is saved with the others (`docs/TRANSCRIPTS.md`).
 - Herd must be running: check `http://eneba-internship-2027.test/api/health`.
 - Run `php artisan test` before changing anything. Expect **308** passing tests.
-- Check the live site: `https://eneba-internship-2027.onrender.com/api/health`.
+- Check the live site: `https://nevio-marketplace.onrender.com/api/health`.
 - Never paste connection strings into chat. Filter database test output (see `docs/TESTING.md`).
 - **Production database:** only with explicit approval. Recreate `.env.production` (gitignored) for the approved step,
   verify the branch read-only first (`docs/DEPLOYMENT.md`), and delete it afterwards.

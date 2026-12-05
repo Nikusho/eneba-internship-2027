@@ -5,7 +5,7 @@ Internship Assignment 2027. Customers browse and
 search a catalogue, compare offers from several sellers, check out with a simulated payment and receive fictional
 digital keys.
 
-**Live demo:** <https://eneba-internship-2027.onrender.com>. It runs on Render's free tier, so the first request after
+**Live demo:** <https://nevio-marketplace.onrender.com>. It runs on Render's free tier, so the first request after
 a quiet period can take 30–60 seconds while the service wakes up.
 
 > **This is a demo.** Payments are simulated, the sellers are fictional, and every key is a fictional
@@ -151,8 +151,8 @@ Details: [`docs/TESTING.md`](docs/TESTING.md) and [`docs/DEPLOYMENT.md`](docs/DE
 | Level | What it covers | Command |
 |---|---|---|
 | **CI checks** (GitHub Actions, no database needed) | Type checking, production build, Pint formatting, npm and Composer audits | `npm run typecheck && npm run build && npm audit --audit-level=high`, `vendor/bin/pint --test && composer audit` |
-| **PHP tests** (308) | API, search, checkout, concurrency (two buyers, last key), idempotency, database rules, auth, logout revocation, rate limits, security headers | `php artisan test` |
-| **Browser tests** (17 suites, about 450 checks) | Real Chromium against the running app: layouts from 320 to 1920 px, cart, checkout, Buy now, Display key and Copy, logout across tabs, CSP | `npm run test:browser` |
+| **PHP tests** (308 tests, 9,124 assertions) | API, search, checkout, concurrency (two buyers, last key), idempotency, database rules, auth, logout revocation, rate limits, security headers | `php artisan test` |
+| **Browser tests** (17 suites, about 450 checks; all passing in the final run on 5 December 2026) | Real Chromium against the running app: layouts from 320 to 1920 px, cart, checkout, Buy now, Display key and Copy, logout across tabs, CSP | `npm run test:browser` |
 
 **PHP tests** need their own empty PostgreSQL database:
 
@@ -238,6 +238,10 @@ Details: [`docs/AUTH.md`](docs/AUTH.md) and [`docs/CHECKOUT.md`](docs/CHECKOUT.m
 - **No email features:** no verification, password reset or order emails.
 - **Order history** shows each item's title, seller and price as purchased, but its artwork, platform and region
   from the current product.
+- **Two Render services for a while:** Render's `onrender.com` address can't be renamed, so the Nevio site runs as a
+  second free service (`nevio-marketplace`) on the same production database. The original
+  `eneba-internship-2027.onrender.com` service (release v0.1.0 and the first v0.2.0 deploy, without the Nevio
+  branding) is kept until the new one is fully verified and will then be suspended.
 
 ## AI usage
 

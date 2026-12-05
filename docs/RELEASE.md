@@ -3,9 +3,12 @@
 Prepared 4 December 2026. Production runs `v0.1.0` (Render, Neon production branch); `main` is 31 commits ahead.
 **Every step marked *(approval)* waits for the owner's explicit go-ahead.**
 
-**Status (5 December 2026):** steps 1–13 of §5 are done and verified, including every data step; `.env.production` is
-deleted. Still open: the device position fix and its production correction, final verification and the `v0.2.0` tag
-(`docs/PROGRESS.md` § Remaining tasks). No step needs a paid service.
+**Status (5 December 2026):** steps 1–13 of §5 are done and verified, including every data step. After that: the
+device position fix and the Nevio branding were pushed (`b6c1848`, CI green), deployed to the new
+`nevio-marketplace` service (<https://nevio-marketplace.onrender.com>, `docs/DEPLOYMENT.md` § Moving to the Nevio address), the device
+positions were corrected on production with `compatibility:sync` (7 devices, links unchanged), and the owner verified
+the site by hand. `.env.production` is deleted. Still open: the security review, the `v0.2.0` tag and suspending the
+original service (`docs/PROGRESS.md` § Remaining tasks). No step needs a paid service.
 
 **Rules for the whole release:**
 - No credential, connection string or key value ever appears in chat, commits, transcripts or terminal output. The
