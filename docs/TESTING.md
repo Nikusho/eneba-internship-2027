@@ -69,7 +69,7 @@ There are three levels. None of them needs access to our Neon project: any Postg
 | Level | What it needs | Command |
 |---|---|---|
 | **CI checks** (types, build, formatting, dependency audit) | Node 22.22+ (CI uses 24), PHP 8.4.1+ with Composer | `npm ci && npm run typecheck && npm run build && npm audit --audit-level=high`, `composer install && vendor/bin/pint --test && composer audit` |
-| **PHP tests** (308: API, checkout, concurrency, database rules, security) | A **separate, disposable** test database | `php artisan test` |
+| **PHP tests** (319: API, checkout, concurrency, database rules, security) | A **separate, disposable** test database | `php artisan test` |
 | **Browser tests** (17 suites, about 450 checks) | The app running on a **development** database, a Chromium-based browser | `npm run test:browser` |
 
 **PHP tests:**

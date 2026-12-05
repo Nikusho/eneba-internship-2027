@@ -151,7 +151,7 @@ Details: [`docs/TESTING.md`](docs/TESTING.md) and [`docs/DEPLOYMENT.md`](docs/DE
 | Level | What it covers | Command |
 |---|---|---|
 | **CI checks** (GitHub Actions, no database needed) | Type checking, production build, Pint formatting, npm and Composer audits | `npm run typecheck && npm run build && npm audit --audit-level=high`, `vendor/bin/pint --test && composer audit` |
-| **PHP tests** (308 tests, 9,124 assertions) | API, search, checkout, concurrency (two buyers, last key), idempotency, database rules, auth, logout revocation, rate limits, security headers | `php artisan test` |
+| **PHP tests** (319 tests, 9,221 assertions) | API, search, checkout, concurrency (two buyers, last key), idempotency, database rules, auth, logout revocation, rate limits, security headers | `php artisan test` |
 | **Browser tests** (17 suites, about 450 checks; all passing in the final run on 5 December 2026) | Real Chromium against the running app: layouts from 320 to 1920 px, cart, checkout, Buy now, Display key and Copy, logout across tabs, CSP | `npm run test:browser` |
 
 **PHP tests** need their own empty PostgreSQL database:
@@ -207,7 +207,8 @@ decision log is in [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md).
 - **Sessions:** HttpOnly cookie sessions, no tokens in JavaScript or browser storage; session ID regenerated at login.
 - **CSRF:** Laravel 13's request forgery middleware accepts a state-changing request when the browser marks it as
   same-origin (`Sec-Fetch-Site: same-origin`, sent over HTTPS), or when it carries a valid XSRF token; the SPA always
-  sends the token, which also covers plain-HTTP local development. Session cookies are `SameSite=Lax`.
+  sends the token, which also covers plain-HTTP local development. Session cookies are `SameSite=Lax`. Register and
+  login refuse requests that don't come from our own frontend (419) before checking a password or creating an account.
 - **Logout:** the session is invalidated server-side and its ID recorded as revoked, so a delayed request or a copied
   old cookie is rejected (tested with concurrent requests); other open tabs are signed out too.
 - **Authorisation:** every order query is scoped to its owner (another user's order returns 404). Keys are never

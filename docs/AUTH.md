@@ -60,6 +60,7 @@ password, signs them in and regenerates the session.
 |---|---|
 | Stolen tokens (XSS) | No tokens in JavaScript. The session cookie is `HttpOnly`; nothing is kept in `localStorage`/`sessionStorage` |
 | Cross-site request forgery | Every state-changing request needs the `X-XSRF-TOKEN` header, whose value only our own pages can read from the cookie; otherwise 419. Plus `SameSite=Lax` cookies |
+| Login or registration from another site | Sanctum starts the session (and checks CSRF) only for requests whose `Referer` or `Origin` is one of our stateful domains. `RequireFrontendSession` makes register and login refuse every other request (a foreign origin, a lookalike host, no headers) with the same **419** as a missing CSRF token, **before** the password is checked, an account is created or a rate limiter counts it (§ Cross-origin requests) |
 | Session fixation | The session id is regenerated after login and registration |
 | Using a session after logout | Logout invalidates the session on the server. A copied old cookie no longer works (verified) |
 | Password guessing | 5 login attempts per minute **per account** (any IP, so spoofed proxy headers can't reset it), and 20 per minute per IP (429) |
@@ -113,6 +114,30 @@ limited to 10 requests per minute per IP.
 longer reveals the environment, database driver or extensions. The details are shown only with `APP_ENV=local`.
 Render's health check uses `/up`.
 
+## Cross-origin requests
+
+**Fixed 5 December 2026** (found in the final security review). Sanctum's `EnsureFrontendRequestsAreStateful` treats a
+request as coming from our frontend only when its `Referer` or `Origin` matches a stateful domain (`APP_URL`'s host,
+plus `localhost` and `127.0.0.1` for development). Any other request is handled as a stateless API call: **no session
+and no CSRF check**. This app has no token API, so for register and login that meant:
+
+- a foreign site's login with a wrong password got the normal 422 (passwords could be tried without CSRF), and with the
+  correct one the controller failed with a 500 ("Session store not set") after checking it; no session was created;
+- a foreign registration **created the account** before the same 500.
+
+`app/Http/Middleware/RequireFrontendSession.php` now runs on `POST /api/auth/register` and `/login`. Without a session
+it throws Laravel's own `TokenMismatchException`, so the response is the usual
+`419 {"message":"CSRF token mismatch.","code":"session_expired"}`. It's registered in the middleware priority list
+before `ThrottleRequests` (`bootstrap/app.php`); otherwise Laravel would sort the rate limiters first and a foreign site
+could use up someone's 5 login attempts. Refused requests do no database work.
+
+**Unchanged for our own frontend:** browsers always send `Origin` with a POST, and our referrer policy keeps a
+same-origin `Referer`, so the SPA stays stateful and its CSRF token is checked as before. Every other route either
+needs a signed-in session (401 without one) or changes nothing. Lookalike hosts (`localhost.evil.example`,
+`localhost@evil.example`, our host in the path, `Origin: null`, the production host as a prefix) don't match Sanctum's
+stateful patterns and are refused (tested). A request with our `Referer` but a foreign `Origin` and no token is
+stateful, so Laravel's CSRF check refuses it with 419 (verified over HTTP).
+
 ## Logout
 
 **The problem (found 3 December 2026, pre-existing):** Laravel saves the session at the end of every request and sends
@@ -164,10 +189,12 @@ It was reproduced 3 out of 3 times.
 
 ## Verification
 
-- **`tests/Feature/Api/AuthTest.php` (14 tests):**
+- **`tests/Feature/Api/AuthTest.php` (26 tests):**
   - registration, including validation, case-insensitive emails and that the password is never returned;
   - login, including a new session id, identical errors for unknown emails and wrong passwords, and the rate limit;
-  - the current user, and logout.
+  - the current user, and logout;
+  - cross-origin requests (§ Cross-origin requests): foreign registration creates no account, foreign login checks no
+    password and uses no login attempts, no headers, five lookalike hosts, and a production-style stateful list.
 - **Over real HTTP against the running app**, because Laravel turns CSRF checks off in automated tests:
   - login without the CSRF header → **419**;
   - the cookie flags (`HttpOnly`, `SameSite=Lax`);

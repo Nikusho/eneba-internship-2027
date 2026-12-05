@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\ProductFilterController;
 use App\Http\Controllers\Api\SearchSuggestionController;
 use App\Http\Controllers\Api\SellerController;
 use App\Http\Controllers\Api\WishlistController;
+use App\Http\Middleware\RequireFrontendSession;
 use Illuminate\Support\Facades\Route;
 
 // Documented in docs/API.md (catalog) and docs/AUTH.md (authentication).
@@ -33,10 +34,11 @@ Route::get('/home/banners', [HomeController::class, 'banners'])->name('api.home.
 Route::get('/home/best-sellers', [HomeController::class, 'bestSellers'])->name('api.home.best-sellers');
 Route::get('/home/deals', [HomeController::class, 'deals'])->name('api.home.deals');
 
-// Authentication (session cookie + CSRF; see docs/AUTH.md)
+// Authentication (session cookie + CSRF; see docs/AUTH.md). Register and login refuse requests that don't
+// come from our own frontend (no session) before their rate limits run.
 Route::prefix('auth')->name('api.auth.')->group(function () {
-    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1,register')->name('register');
-    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('login');
+    Route::post('/register', [AuthController::class, 'register'])->middleware([RequireFrontendSession::class, 'throttle:10,1,register'])->name('register');
+    Route::post('/login', [AuthController::class, 'login'])->middleware([RequireFrontendSession::class, 'throttle:login'])->name('login');
     Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum')->name('logout');
     Route::get('/user', [AuthController::class, 'user'])->name('user'); // { data: user | null }
 });

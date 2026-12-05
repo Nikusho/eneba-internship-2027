@@ -32,6 +32,7 @@ the review. Deadline: **7 December 2026**. Read this first when resuming. Detail
 | 18 | New Render service `nevio-marketplace` | Created by the owner (fresh `APP_KEY`, same production `DB_URL`, Auto-Deploy Off, build context `.`); `b6c1848` live; read-only checks: health, branding, headers, cookies, catalogue identical to the old service; favicon 20/20, covers-browser 16/16, home-banners 40/40, seller 20/20, details 15/15, product-page 47/47, CSP check of 12 pages with a control |
 | 19 | Device position correction on production | Dry run "7 devices, 0 products"; `compatibility:sync` once: "Updated 7 devices."; positions 1–8, 61 links unchanged, dry run afterwards 0/0, integrity identical, "Works on" 37/37 in order on both services, product-page 47/47 |
 | 20 | Manual production verification on Nevio (owner) | All nine checks passed: login, wishlist, cart, simulated checkout, Display key, Copy, order history, logout and login again |
+| 21 | Cross-origin register/login fix (local, found in the security review) | `RequireFrontendSession` on register and login: requests without our frontend's session get 419 before any password check, account creation or rate-limit count (`docs/AUTH.md` § Cross-origin requests). 11 regression cases written first (10 failed: account created then 500, password checked, 422 instead of 419). PHP **319 tests, 9,221 assertions**; browser suites wishlist, account-cart, checkout, buynow, order-keys (both modes) and logout passing. Needs push and a Manual Deploy of `nevio-marketplace` |
 
 - **Integrity:** after every step, the order, order item and key counts and the key-assignment and offer-price
   checksums were compared with the baseline. The only change was the owner's own manual test purchase (2 items,
@@ -60,7 +61,8 @@ the review. Deadline: **7 December 2026**. Read this first when resuming. Detail
 5. ✅ **Final Render deployment and device position correction:** the new `nevio-marketplace` service, then
    `compatibility:sync` on production (7 devices).
 6. **Production verification and security review:** ✅ read-only checks and the owner's nine manual checks on Nevio.
-   Still open: the security review (a whole-history secret scan, headers), deciding on re-enabling Auto-Deploy,
+   ✅ Security review (history scan, headers, audits); its one finding, cross-origin register/login, is fixed locally
+   (row 21) and still needs deploying. Still open: deciding on re-enabling Auto-Deploy,
    deleting the backup branch when no longer needed, and **suspending the original service** (not deleting it).
 7. **Release tagging:** `v0.2.0` on the deployed commit, pushed on purpose.
 8. **Complete AI conversation export and submission:** main conversation and every subagent transcript, redacted
@@ -531,7 +533,7 @@ migration also has a `down()` method, but rolling back the schema isn't needed t
 
 - Start Claude Code **from the repository root** so the session is saved with the others (`docs/TRANSCRIPTS.md`).
 - Herd must be running: check `http://eneba-internship-2027.test/api/health`.
-- Run `php artisan test` before changing anything. Expect **308** passing tests.
+- Run `php artisan test` before changing anything. Expect **319** passing tests.
 - Check the live site: `https://nevio-marketplace.onrender.com/api/health`.
 - Never paste connection strings into chat. Filter database test output (see `docs/TESTING.md`).
 - **Production database:** only with explicit approval. Recreate `.env.production` (gitignored) for the approved step,

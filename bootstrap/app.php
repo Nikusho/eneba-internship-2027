@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\RejectRevokedSession;
+use App\Http\Middleware\RequireFrontendSession;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
@@ -8,6 +9,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -33,6 +35,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: RejectRevokedSession::class);
         $middleware->api(append: RejectRevokedSession::class);
         $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: RejectRevokedSession::class);
+
+        // Register and login refuse requests without our frontend's session (docs/AUTH.md § Cross-origin requests)
+        // before any rate limiter counts them, so a foreign site can't use up someone's login attempts.
+        $middleware->prependToPriorityList(before: ThrottleRequests::class, prepend: RequireFrontendSession::class);
 
         // Security hardening (docs/AUTH.md): CSP and Permissions-Policy on every response, and a general
         // per-user/IP ceiling for the whole API on top of the stricter per-endpoint limits.
