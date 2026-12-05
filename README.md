@@ -151,8 +151,8 @@ Details: [`docs/TESTING.md`](docs/TESTING.md) and [`docs/DEPLOYMENT.md`](docs/DE
 | Level | What it covers | Command |
 |---|---|---|
 | **CI checks** (GitHub Actions, no database needed) | Type checking, production build, Pint formatting, npm and Composer audits | `npm run typecheck && npm run build && npm audit --audit-level=high`, `vendor/bin/pint --test && composer audit` |
-| **PHP tests** (319 tests, 9,221 assertions) | API, search, checkout, concurrency (two buyers, last key), idempotency, database rules, auth, logout revocation, rate limits, security headers | `php artisan test` |
-| **Browser tests** (17 suites, about 450 checks; all passing in the final run on 5 December 2026) | Real Chromium against the running app: layouts from 320 to 1920 px, cart, checkout, Buy now, Display key and Copy, logout across tabs, CSP | `npm run test:browser` |
+| **PHP tests** (319 tests, 9,221 assertions, all passing) | API, search, checkout, concurrency (two buyers, last key), idempotency, database rules, auth, logout revocation, rate limits, security headers | `php artisan test` |
+| **Browser tests** (17 suites, about 450 checks; all passing in the last full run on 5 December 2026, and the six sign-in suites again after the final security fix) | Real Chromium against the running app: layouts from 320 to 1920 px, cart, checkout, Buy now, Display key and Copy, logout across tabs, CSP | `npm run test:browser` |
 
 **PHP tests** need their own empty PostgreSQL database:
 
@@ -239,10 +239,9 @@ Details: [`docs/AUTH.md`](docs/AUTH.md) and [`docs/CHECKOUT.md`](docs/CHECKOUT.m
 - **No email features:** no verification, password reset or order emails.
 - **Order history** shows each item's title, seller and price as purchased, but its artwork, platform and region
   from the current product.
-- **Two Render services for a while:** Render's `onrender.com` address can't be renamed, so the Nevio site runs as a
-  second free service (`nevio-marketplace`) on the same production database. The original
-  `eneba-internship-2027.onrender.com` service (release v0.1.0 and the first v0.2.0 deploy, without the Nevio
-  branding) is kept until the new one is fully verified and will then be suspended.
+- **A second Render service:** Render's `onrender.com` address can't be renamed, so Nevio runs as a new free service
+  (`nevio-marketplace`) on the same production database. The original `eneba-internship-2027.onrender.com` service
+  (v0.1.0 and the first v0.2.0 deploy, without the Nevio branding) is **suspended** and answers 503.
 
 ## AI usage
 

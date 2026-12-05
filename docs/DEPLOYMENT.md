@@ -47,7 +47,7 @@ Paste it **only** into the two places below, and never into chat or code:
 
 **Live service (since 5 December 2026):** `nevio-marketplace` at <https://nevio-marketplace.onrender.com>, created with the settings below,
 Auto-Deploy **Off** and the Docker build context set to `.` (the first build failed while it was "Default"). The
-original `eneba-internship-2027` service was set up the same way for v0.1.0 and is kept until it's suspended
+original `eneba-internship-2027` service was set up the same way for v0.1.0 and is now **suspended**
 (§ Moving to the Nevio address).
 
 1. Render dashboard → **New → Web Service** → connect GitHub → choose the repository.
@@ -165,7 +165,8 @@ Render fixes a service's `onrender.com` address when the service is created; ren
 3. Verified read-only (health, branding, security headers, cookies, catalogue data, read-only browser suites, a CSP
    check), then by the owner by hand: login, wishlist, cart, simulated checkout, Display key, Copy, order history,
    logout and login again.
-4. The original service is kept until the new one is fully verified, then **suspended** (not deleted).
+4. The original service was kept until the new one was fully verified, then **suspended** by the owner on
+   5 December 2026 (not deleted). It answers 503 "Service Suspended" and no longer reaches the database.
 
 The session cookie is named after `APP_NAME` (`nevio-session`) and belongs to the exact host, so sign-ins never
 cross between the two services.

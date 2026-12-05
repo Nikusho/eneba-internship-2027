@@ -6,6 +6,10 @@ permitted. Our own plan and decisions are in `docs/REQUIREMENTS.md`.
 
 Status: ✅ implemented · ⚠️ implemented, delivery pending · ➖ deliberately out of scope (with the reason).
 
+**State on 6 December 2026:** final application version **`88e5890`**, deployed and verified on production. PHP
+**319 tests, 9,221 assertions** passing; all 17 browser suites passed in the last full run, and the six sign-in suites
+passed again after the final security fix (`docs/TESTING.md`).
+
 ## Functional parts
 
 | Assignment requirement (paraphrased) | Status | Implementation | Evidence |
@@ -15,7 +19,7 @@ Status: ✅ implemented · ⚠️ implemented, delivery pending · ➖ deliberat
 | **Search:** from anywhere; copes with typos and partial names | ✅ | Header search with suggestions (`/api/search/suggest`). Normalised titles, `pg_trgm` word similarity, accent and case insensitive, ranked exact → prefix → fuzzy | `docs/API.md` § Search; `SearchTest` (23) |
 | **Product page:** details and offers from several sellers to compare | ✅ | `/product/{slug}`: details, verified "Works on", original description, system requirements, offers cheapest first with seller rating, stock, Add to cart and Buy now | `docs/COMPATIBILITY.md`, `docs/PRODUCT_DETAILS.md`; `CatalogApiTest`, `ProductDetailsTest`; product page browser suite |
 | **Checkout:** cart, pay (simulated or test mode), receive the purchased digital key | ✅ | Cart (guest and account), quote, one-transaction checkout with a server price check, `SKIP LOCKED` and an idempotency key, simulated payment; keys delivered and shown on request ("Display key") with activation steps | `docs/CHECKOUT.md`; `CheckoutTest`, `CheckoutConcurrencyTest`, `BuyNowTest`, `OrderKeysTest`; checkout and order keys browser suites |
-| **Authentication:** sign up and sign in; checkout and order history for signed-in users only | ✅ | Sanctum cookie sessions, register, login, logout; checkout, orders, account cart and wishlist need sign-in (401 / redirect) | `docs/AUTH.md`; `AuthTest`, `RateLimitIsolationTest` |
+| **Authentication:** sign up and sign in; checkout and order history for signed-in users only | ✅ | Sanctum cookie sessions, register, login, logout; checkout, orders, account cart and wishlist need sign-in (401 / redirect); register and login refuse requests from other origins (419); logged-out sessions are revoked | `docs/AUTH.md`; `AuthTest`, `LogoutRevocationTest`, `RateLimitIsolationTest`; logout browser suite |
 | **Eneba styling:** colours, typography, spacing and components following the design reference | ✅ | Tokens measured from eneba.com, our own components and branding (no Eneba logo), responsive from 320 px | `docs/DESIGN.md`; browser suites at several widths |
 
 ## Technical requirements
@@ -32,9 +36,9 @@ Status: ✅ implemented · ⚠️ implemented, delivery pending · ➖ deliberat
 
 | Deliverable (paraphrased) | Status | Notes |
 |---|---|---|
-| GitHub link | ⚠️ | Private repository until the final security review (owner's decision) |
-| Public URL on a free-tier host | ⚠️ | Live on Render (v0.1.0); the days 4–5 release waits for approval (`docs/PROGRESS.md` § Next production deploy) |
-| Full agent chat history (prompts and responses) | ⚠️ | Main session and all subagent transcripts preserved privately; redacted submission copies to be exported (`docs/TRANSCRIPTS.md`) |
+| Public URL on a free-tier host | ✅ | **<https://nevio-marketplace.onrender.com>** (Render free tier, Frankfurt; Neon free tier), serving `88e5890`: CI green, deployed by hand, verified read-only on production (health, headers, catalogue, branding, cross-origin login refused with 419) and by the owner by hand (sign-in, cart, checkout, Display key, order history). The original `eneba-internship-2027.onrender.com` service is **suspended**. The first request after idle takes about 30 s (free-tier cold start) |
+| GitHub link | ⚠️ | `Nikusho/eneba-internship-2027`: `main` = `88e5890`. The final security review is done (no secrets, personal data or withdrawn artwork in the history; dependency audits clean). **Still private**: the owner makes it public after reviewing the submission materials |
+| Full agent chat history (prompts and responses) | ⚠️ | Main session and all subagent transcripts preserved privately with checksums. **Pending:** the redacted submission export including every subagent transcript, images left out, redactions listed (`docs/TRANSCRIPTS.md`) |
 
 ## Not requested by the assignment (scope decisions)
 
@@ -44,4 +48,4 @@ Status: ✅ implemented · ⚠️ implemented, delivery pending · ➖ deliberat
 | Product and inventory management interface | ➖ (the inventory itself ✅) | Inventory is real: one row per key, stock calculated from available keys, database rules against double-selling. Content changes go through reviewed data files and targeted commands (`covers:sync`, `catalog:sync-details`, `compatibility:sync`), not a CRUD UI. |
 | Account inventory ("my keys") | ✅ via order history | Every order keeps its keys; "Display key" shows them again at any time. There's no separate all-keys page. |
 | Account balance or wallet | ➖ | Not requested. A wallet means a financial ledger (top-ups, refunds, reconciliation); the payment is a single simulated action instead. |
-| Extras beyond the assignment | ✅ | Wishlist, account cart, seller profiles, faceted counts, discount filter, Buy now, verified compatibility and system requirements, favicon |
+| Extras beyond the assignment | ✅ | Wishlist, account cart, seller profiles, faceted counts, discount filter, Buy now, verified compatibility and system requirements, Nevio branding and icons |

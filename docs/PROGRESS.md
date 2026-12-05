@@ -1,10 +1,11 @@
 # Progress
 
-Checkpoint on **5 December 2026 (evening)**. **The live site is Nevio** at <https://nevio-marketplace.onrender.com> (Render service
-`nevio-marketplace`, commit `b6c1848`, Auto-Deploy **Off**), on the same Neon production database. Every migration and
-data step is applied and verified, the device positions are corrected, and the owner has checked the site by hand.
-**Not yet tagged.** The original `eneba-internship-2027.onrender.com` service still runs and will be suspended after
-the review. Deadline: **7 December 2026**. Read this first when resuming. Details live in the linked docs.
+Checkpoint on **6 December 2026**. **The submission website is Nevio** at <https://nevio-marketplace.onrender.com> (Render service
+`nevio-marketplace`, final application version **`88e5890`**, Auto-Deploy **Off**), on the Neon production database.
+Every migration and data step is applied and verified, the final security review is done and its one finding fixed and
+deployed, and the owner has checked the site by hand. The original `eneba-internship-2027.onrender.com` service is
+**suspended**. **Not yet tagged**; the repository is still private and the transcript export is pending. Deadline:
+**7 December 2026**. Read this first when resuming. Details live in the linked docs.
 
 ## Release checkpoint (5 December 2026)
 
@@ -32,7 +33,11 @@ the review. Deadline: **7 December 2026**. Read this first when resuming. Detail
 | 18 | New Render service `nevio-marketplace` | Created by the owner (fresh `APP_KEY`, same production `DB_URL`, Auto-Deploy Off, build context `.`); `b6c1848` live; read-only checks: health, branding, headers, cookies, catalogue identical to the old service; favicon 20/20, covers-browser 16/16, home-banners 40/40, seller 20/20, details 15/15, product-page 47/47, CSP check of 12 pages with a control |
 | 19 | Device position correction on production | Dry run "7 devices, 0 products"; `compatibility:sync` once: "Updated 7 devices."; positions 1–8, 61 links unchanged, dry run afterwards 0/0, integrity identical, "Works on" 37/37 in order on both services, product-page 47/47 |
 | 20 | Manual production verification on Nevio (owner) | All nine checks passed: login, wishlist, cart, simulated checkout, Display key, Copy, order history, logout and login again |
-| 21 | Cross-origin register/login fix (local, found in the security review) | `RequireFrontendSession` on register and login: requests without our frontend's session get 419 before any password check, account creation or rate-limit count (`docs/AUTH.md` § Cross-origin requests). 11 regression cases written first (10 failed: account created then 500, password checked, 422 instead of 419). PHP **319 tests, 9,221 assertions**; browser suites wishlist, account-cart, checkout, buynow, order-keys (both modes) and logout passing. Needs push and a Manual Deploy of `nevio-marketplace` |
+| 21 | Cross-origin register/login fix (`88e5890`, found in the security review) | `RequireFrontendSession` on register and login: requests without our frontend's session get 419 before any password check, account creation or rate-limit count (`docs/AUTH.md` § Cross-origin requests). 11 regression cases written first (10 failed: account created then 500, password checked, 422 instead of 419). PHP **319 tests, 9,221 assertions**; wishlist, account-cart, checkout, buynow, order-keys (both modes) and logout browser suites passing |
+| 22 | Push, CI and deploy of `88e5890` | Fast-forward `78d1729..88e5890`; CI green (22 s); Manual Deploy of `nevio-marketplace` (live in 36 s) |
+| 23 | Production security verification (read-only) | Health ok; login from a foreign origin, a foreign Referer, a lookalike host, `Origin: null` or with no headers → 419 `session_expired` without a session cookie; same-origin login without a CSRF token → 419; signed-out orders, cart, wishlist, checkout → 401; security headers, `nevio-session` cookie flags, Nevio title and favicon, 37 products (20 covers, 17 placeholders), search, 6 banners unchanged |
+| 24 | Original service suspended (owner) | `eneba-internship-2027.onrender.com` answers 503 "Service Suspended" (not deleted); Nevio healthy |
+| 25 | Final production baseline (read-only, 6 December) | Production branch, read-only session, write refused, 18/0 migrations. Users 7, products 38, sellers 5, offers 107, **orders 21, order items 25, keys 760 / 27 / 787**, banners 6, home blocks 3; key signature `0a0b641ff392`, price signature `575a5794b0e7` unchanged. The only change since row 19 is the owner's manual test order (one item, one key). `.env.production` deleted |
 
 - **Integrity:** after every step, the order, order item and key counts and the key-assignment and offer-price
   checksums were compared with the baseline. The only change was the owner's own manual test purchase (2 items,
@@ -45,28 +50,30 @@ the review. Deadline: **7 December 2026**. Read this first when resuming. Detail
 - **Device positions, fixed:** `compatibility:sync` used to store every device with display position 1 (an arrow
   function incremented a copy of the counter). Fixed in `b6be8a9` and corrected on production on 5 December
   (`docs/COMPATIBILITY.md`).
-- **Baseline after the manual verification:** the owner's checks on Nevio included a simulated purchase, so the order
-  and key counts have moved on from the last recorded baseline (20 orders, keys 761 / 26). The next read-only check
-  records the new numbers.
+- **Final baseline (6 December):** 21 orders, 25 order items, keys 760 / 27 / 787 (row 25). The owner's manual
+  verification added exactly one order; offers and prices are unchanged.
 
-## Remaining tasks (5 December 2026, in order; each production step needs the owner's approval)
+## Remaining tasks (6 December 2026, in order; each production step needs the owner's approval)
 
 1. ✅ **Device position fix** (done locally, 5 December): one isolated commit (plain loop in `Compatibility::sync()`), a dry run that reports
    devices whose name or position differs, regression tests (positions 1–8, corruption detected and repaired, API
    order follows position, device tables only).
 2. ✅ **Nevio branding with the geometric N logo** (done locally, 5 December; variant A, no DEMO tag): replace the marketplace name and mark (header, checkout header,
    favicon, Apple touch icon, page titles, README); scope to be proposed before implementing.
-3. ✅ **Final regression testing:** PHP 308 tests, 9,124 assertions; 17 browser suites passing.
-4. ✅ **GitHub push and CI verification:** `b6c1848`, CI green.
+3. ✅ **Final regression testing:** PHP 308 tests, 9,124 assertions; 17 browser suites passing. After the security
+   fix: PHP **319 tests, 9,221 assertions**, and the six sign-in browser suites passing again.
+4. ✅ **GitHub push and CI verification:** `b6c1848`, then the security fix `88e5890`, both CI green.
 5. ✅ **Final Render deployment and device position correction:** the new `nevio-marketplace` service, then
    `compatibility:sync` on production (7 devices).
-6. **Production verification and security review:** ✅ read-only checks and the owner's nine manual checks on Nevio.
-   ✅ Security review (history scan, headers, audits); its one finding, cross-origin register/login, is fixed locally
-   (row 21) and still needs deploying. Still open: deciding on re-enabling Auto-Deploy,
-   deleting the backup branch when no longer needed, and **suspending the original service** (not deleting it).
+6. ✅ **Production verification and security review:** read-only checks and the owner's nine manual checks on Nevio;
+   the security review (history scan, headers, audits) and its one finding fixed and deployed (`88e5890`, rows 21–23);
+   the original service **suspended** (row 24); the final baseline recorded (row 25). Optional, after submission:
+   re-enabling Auto-Deploy, deleting the Neon backup branch and snapshot.
 7. **Release tagging:** `v0.2.0` on the deployed commit, pushed on purpose.
-8. **Complete AI conversation export and submission:** main conversation and every subagent transcript, redacted
-   submission copies without images, then reviewer access and the submission before 7 December.
+8. **Complete AI conversation export and submission:** extend the exporter to every subagent transcript, export
+   redacted copies without images and with every redaction listed, owner review; then the final pre-publication check,
+   the owner makes the repository public, and the submission (GitHub link, live URL, conversation history) before
+   7 December.
 
 **Maintenance, not blocking:** GitHub Actions Node.js 20 deprecation warnings; duplicate security headers (nginx and
 Laravel); `product-page` browser suite should report a missing "Works on" section instead of crashing.
@@ -76,9 +83,9 @@ Laravel); `product-page` browser suite should report a missing "Works on" sectio
 **Since 5 December 2026 every row below marked "Done locally, not pushed" is deployed to production (v0.2.0 code,
 commit `a014acd`), with its migration and data step applied.** The table is kept as the feature history.
 
-**The marketplace is live as Nevio** at <https://nevio-marketplace.onrender.com> (Render, Frankfurt, free tier, commit `b6c1848`). Until
+**The marketplace is live as Nevio** at <https://nevio-marketplace.onrender.com> (Render, Frankfurt, free tier, commit `88e5890`). Until
 5 December it ran at `https://eneba-internship-2027.onrender.com`, first from release tag **`v0.1.0`** (commit
-`2bf8f4c`) and then the v0.2.0 code (`a014acd`); that service is kept until it's suspended. The code is on GitHub at `Nikusho/eneba-internship-2027` (private for now).
+`2bf8f4c`) and then the v0.2.0 code (`a014acd`); that service is now suspended. The code is on GitHub at `Nikusho/eneba-internship-2027` (private for now).
 
 | Area | Status |
 |---|---|

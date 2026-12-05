@@ -7,8 +7,10 @@ Prepared 4 December 2026. Production runs `v0.1.0` (Render, Neon production bran
 device position fix and the Nevio branding were pushed (`b6c1848`, CI green), deployed to the new
 `nevio-marketplace` service (<https://nevio-marketplace.onrender.com>, `docs/DEPLOYMENT.md` § Moving to the Nevio address), the device
 positions were corrected on production with `compatibility:sync` (7 devices, links unchanged), and the owner verified
-the site by hand. `.env.production` is deleted. Still open: the security review, the `v0.2.0` tag and suspending the
-original service (`docs/PROGRESS.md` § Remaining tasks). No step needs a paid service.
+the site by hand. The final security review found one issue (cross-origin register/login); the fix `88e5890` was
+pushed (CI green), deployed to `nevio-marketplace` and verified read-only on production. The original service is
+**suspended**, and the final read-only baseline was recorded on 6 December. `.env.production` is deleted. Still open:
+the `v0.2.0` tag (`docs/PROGRESS.md` § Remaining tasks). No step needs a paid service.
 
 **Rules for the whole release:**
 - No credential, connection string or key value ever appears in chat, commits, transcripts or terminal output. The
