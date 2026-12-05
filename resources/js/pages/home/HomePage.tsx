@@ -22,7 +22,7 @@ export function HomePage() {
 
     return (
         <>
-            <h1 className="sr-only">marketplace demo: game keys from verified sellers</h1>
+            <h1 className="sr-only">Nevio: Unlock your next adventure.</h1>
             {layout.isPending ? (
                 <Container className="space-y-10 pt-5 pb-4 lg:pt-6">
                     <BannersSkeleton />

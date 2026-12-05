@@ -32,15 +32,17 @@ export function Footer() {
                 </Column>
                 <div className="sm:col-span-2">
                     <h2 className="mb-3 text-base font-extrabold">About this demo</h2>
+                    <p className="mb-2 text-sm font-bold text-fg">Unlock your next adventure.</p>
                     <p className="max-w-prose text-sm text-fg-secondary">
-                        A marketplace built for the Eneba Intern Assignment 2027. It is not affiliated with Eneba. Sellers, prices and
-                        digital keys are fictional, keys can’t be redeemed, and no real payments are taken.
+                        Nevio is a fictional marketplace built for the Eneba Intern Assignment 2027. It is not affiliated with, endorsed by or
+                        connected to Eneba. Sellers, prices and digital keys are fictional, keys can’t be redeemed, and no real payments are
+                        taken.
                     </p>
                 </div>
             </Container>
             <div className="border-t border-surface-nav">
                 <Container className="py-5 text-xs text-fg-secondary">
-                    © 2026 marketplace demo. Game titles and names are trademarks of their respective owners and are used for
+                    © 2026 Nevio (demo project). Game titles and names are trademarks of their respective owners and are used for
                     identification only.
                 </Container>
             </div>

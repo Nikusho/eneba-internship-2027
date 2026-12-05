@@ -40,7 +40,7 @@ export function CheckoutShell() {
             </main>
             <footer className="bg-surface-footer">
                 <Container className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-5 text-xs text-fg-secondary">
-                    <p>© 2026 marketplace demo. Payments are simulated; keys are fictional.</p>
+                    <p>© 2026 Nevio (demo project). Payments are simulated; keys are fictional.</p>
                     <Link to="/store" className="font-semibold text-fg hover:underline">
                         Continue shopping
                     </Link>

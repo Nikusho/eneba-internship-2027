@@ -76,14 +76,14 @@ for (const who of ['guest', 'signedIn']) {
   console.log(`${who}: ${results[who].length} widths, ${bad.length} with problems`);
   for (const r of bad) console.log('   ', r.w, r.problems.join('; '));
 }
-// Wide screens keep the previous appearance (measured before the fix).
-const before = { 1280: [298, 338, 888], 1366: [341, 381, 931] };
-for (const [w, [lr, sl, sr]] of Object.entries(before)) {
-  await send('Emulation.setDeviceMetricsOverride', { width: +w, height: 900, deviceScaleFactor: 1, mobile: false }); await sleep(350);
+// Wide screens keep the previous appearance (measured before the fix): a 550px search box 40px after the logo.
+// The positions themselves follow the wordmark's width ("nevio" since the rebrand), so they aren't pinned.
+for (const w of [1280, 1366]) {
+  await send('Emulation.setDeviceMetricsOverride', { width: w, height: 900, deviceScaleFactor: 1, mobile: false }); await sleep(350);
   const r = await ev(measure);
-  const same = r.searchLeft === sl && r.searchRight === sr && r.searchWidth === 550;
+  const same = r.searchWidth === 550 && r.searchLeft - r.logoRight === 40;
   if (!same) failures++;
-  console.log(`${same ? 'PASS' : 'FAIL'}  ${w}px unchanged: logo ${r.logoRight}, search ${r.searchLeft}–${r.searchRight} (${r.searchWidth}px; before ${sl}–${sr})`);
+  console.log(`${same ? 'PASS' : 'FAIL'}  ${w}px unchanged: logo ${r.logoRight}, search ${r.searchLeft}–${r.searchRight} (${r.searchWidth}px wide, ${r.searchLeft - r.logoRight}px after the logo)`);
 }
 const g = results.guest.filter((r) => r.layout === 'desktop');
 console.log('desktop search width at 1020–1200:', g.filter((r) => r.w <= 1200).map((r) => `${r.w}:${r.searchWidth}`).join(' '));
