@@ -252,8 +252,13 @@ This project was built with **Claude Code** (Anthropic) as an AI pair programmer
 - **How it was controlled:** the developer approved every design proposal before implementation, reviewed the
   results, and approved every push and production change explicitly. Each feature was tested (PHP and browser
   suites) and committed separately, so the history shows the step-by-step process.
-- **Transcripts:** the complete AI session history, including subagent sessions, is submitted alongside the code,
-  with personal and sensitive details redacted. How it's captured and exported: [`docs/TRANSCRIPTS.md`](docs/TRANSCRIPTS.md).
+- **Transcripts:** the complete Claude Code session history, including all 16 subagent sessions, is submitted
+  alongside the code, with personal and sensitive details redacted. How it's captured and exported:
+  [`docs/TRANSCRIPTS.md`](docs/TRANSCRIPTS.md).
+- **ChatGPT** (OpenAI) was also used, for planning, reviewing proposals and results, and generating the artwork
+  (§ Artwork and intellectual property). Those conversations are private and contain confidential information
+  unrelated to the project, so they aren't submitted; relevant redacted excerpts can be provided on request. All code,
+  tests and documentation were written in the Claude Code sessions.
 
 ## Artwork and intellectual property
 

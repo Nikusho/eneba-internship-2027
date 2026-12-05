@@ -50,8 +50,8 @@ The script:
    tool result, summary, hand-back and notification appears in the Markdown in full and in the original order,
    and that the number of headings of each kind matches the source. If anything is missing, changed or out of
    order, it lists the problem and exits with code 1.
-4. **Writes the reports** into `submission/`: `README.md` (how to read it, what's left out, how to add ChatGPT
-   conversations), `MANIFEST.md` (source checksums and sizes, counts, every exported file with its SHA-256) and
+4. **Writes the reports** into `submission/`: `README.md` (how to read it, what's left out, and why ChatGPT
+   conversations aren't included), `MANIFEST.md` (source checksums and sizes, counts, every exported file with its SHA-256) and
    `REDACTIONS.md` (replacements by rule and by file, omitted images, and the injected entries that aren't
    exported).
 

@@ -72,8 +72,8 @@ deployed, and the owner has checked the site by hand. The original `eneba-intern
 7. **Release tagging:** `v0.2.0` on the deployed commit, pushed on purpose.
 8. **Complete AI conversation export and submission:** ✅ exporter extended to every subagent transcript; redacted
    export with images omitted and a redaction report in `export-2026-12-06/submission/` (outside the repository),
-   all 17 transcripts verified. Still open: owner review, adding the ChatGPT conversations, a final re-export just
-   before submission; then the final pre-publication check,
+   all 17 transcripts verified. The ChatGPT conversations are not submitted (owner's decision: private and
+   confidential; their use is disclosed in the README). Still open: a final re-export just before submission; then the final pre-publication check,
    the owner makes the repository public, and the submission (GitHub link, live URL, conversation history) before
    7 December.
 
