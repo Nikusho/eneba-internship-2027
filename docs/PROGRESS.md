@@ -70,8 +70,10 @@ deployed, and the owner has checked the site by hand. The original `eneba-intern
    the original service **suspended** (row 24); the final baseline recorded (row 25). Optional, after submission:
    re-enabling Auto-Deploy, deleting the Neon backup branch and snapshot.
 7. **Release tagging:** `v0.2.0` on the deployed commit, pushed on purpose.
-8. **Complete AI conversation export and submission:** extend the exporter to every subagent transcript, export
-   redacted copies without images and with every redaction listed, owner review; then the final pre-publication check,
+8. **Complete AI conversation export and submission:** ✅ exporter extended to every subagent transcript; redacted
+   export with images omitted and a redaction report in `export-2026-12-06/submission/` (outside the repository),
+   all 17 transcripts verified. Still open: owner review, adding the ChatGPT conversations, a final re-export just
+   before submission; then the final pre-publication check,
    the owner makes the repository public, and the submission (GitHub link, live URL, conversation history) before
    7 December.
 

@@ -34,20 +34,30 @@ node scripts/export-transcripts.mjs
 
 The script:
 
-1. **Keeps the originals.** It copies each `.jsonl` byte-for-byte into `raw/`, checks the copy's SHA-256
-   against the original, and makes the copy read-only. It never modifies the files under `~/.claude`, and
-   never deletes or shrinks a copy it already has.
-2. **Exports to Markdown.** It writes one file per session to `markdown/<date>_<session-id>.md`, with every
-   user prompt (verbatim) and assistant response (verbatim) in chronological order, grouped into turns.
-   Tool calls and their output are included in collapsible sections.
-3. **Checks the export.** It re-reads the original JSONL and confirms that every prompt and response
-   appears in the Markdown in full and in the original order, and that the prompt counts match.
-   If anything is missing, changed or out of order, it lists the problem and exits with code 1.
-4. **Writes `MANIFEST.md`.** This lists each export with its prompt/response counts, check result and the
-   SHA-256 of the raw transcript it came from.
+1. **Keeps the originals.** It copies each session `.jsonl` and every subagent transcript
+   (`<session-id>/subagents/agent-*.jsonl` with its `.meta.json`) byte-for-byte into `raw/`, checks each copy's
+   SHA-256 against the original, and makes it read-only. It never modifies the files under `~/.claude`, and never
+   deletes or shrinks a copy it already has. `raw/` is unredacted and contains images: it stays private.
+2. **Exports to Markdown** in `submission/`, the redacted copy meant for sharing:
+   - `sessions/<session-id>/<day>.md`: the main conversation, one file per UTC day of its prompts;
+   - `sessions/<session-id>/subagents/<agent-id>.md`: each subagent's task and every step it took;
+   - `sessions/<session-id>/README.md`: an index with counts, days and subagents.
 
-Output goes to `%USERPROFILE%\eneba-internship-transcripts\`, **outside this repository**. The script
-refuses to write anywhere inside the repo.
+   Every user prompt (verbatim), assistant response (verbatim), tool call and tool result is included in order,
+   plus Claude Code's context summaries (marked as such), subagent hand-backs and background task notifications.
+   Each Agent call links to its subagent's file, and each subagent links back.
+3. **Checks the export.** It re-reads every original JSONL and confirms that each prompt, response, tool call,
+   tool result, summary, hand-back and notification appears in the Markdown in full and in the original order,
+   and that the number of headings of each kind matches the source. If anything is missing, changed or out of
+   order, it lists the problem and exits with code 1.
+4. **Writes the reports** into `submission/`: `README.md` (how to read it, what's left out, how to add ChatGPT
+   conversations), `MANIFEST.md` (source checksums and sizes, counts, every exported file with its SHA-256) and
+   `REDACTIONS.md` (replacements by rule and by file, omitted images, and the injected entries that aren't
+   exported).
+
+Output goes to `%USERPROFILE%\eneba-internship-transcripts\` by default, **outside this repository**; the final
+export used `--out` with a dated folder (`export-2026-12-06`), which leaves the earlier export and the snapshots
+untouched. The script refuses to write anywhere inside the repo.
 
 | Option | Effect |
 |---|---|
@@ -62,11 +72,14 @@ refuses to write anywhere inside the repo.
   not part of the conversation.
 - **The model's internal reasoning.** It is stored only in encrypted form, so it can't be exported. Each
   file's header says how many reasoning blocks there were.
-- **Subagent conversations.** If any exist, the file header says so.
+- **Images.** Image attachments and images embedded in text (data URIs, for example in fetched web pages) are
+  replaced in place by `[image attachment omitted: …]` or `[embedded image omitted: …]`. The raw transcripts
+  include screenshots and the review sheets of withdrawn cover artwork, so only the submission copy may be shared.
 
 ### Redacting personal details
 
-Besides the built-in rules (emails, secrets, database connection details), the export redacts any terms listed in
+Besides the built-in rules (emails, secrets, connection strings, `APP_KEY` and cookie values, Neon hosts and IDs,
+Render service IDs, account IDs), the export redacts any terms listed in
 `redact-terms.txt` in the export folder, outside the repository: names, usernames and similar. Put one term per
 line; matching is case-insensitive, and terms of up to 5 characters only match whole words. A term directly after a
 text escape (`\n`, `\t`, `\r`, `\b`) or a terminal colour code also counts as a whole word, because transcripts often
@@ -91,8 +104,8 @@ words, and review any match.
 3. If you redact more by hand, replace text with `[REDACTED]`, never delete whole messages, and write
    down what you changed (for example in the submission notes). The automatic check only applies to the
    generated files, so hand-edited files won't pass it if you re-run the check against them.
-4. Only after reviewing them, copy the reviewed files from `markdown/` (and `MANIFEST.md`) to wherever the
-   submission needs them. The `raw/` folder stays private and is never committed: it is unredacted.
+4. Only after reviewing them, share the reviewed `submission/` folder (it already holds `README.md`,
+   `MANIFEST.md` and `REDACTIONS.md`). The `raw/` folder stays private and is never committed: it is unredacted.
 
 `.gitignore` also blocks `*.jsonl` and `transcripts/` as a second safeguard against committing transcripts
 by accident.
